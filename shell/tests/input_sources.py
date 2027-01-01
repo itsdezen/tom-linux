@@ -4,6 +4,11 @@ Usage: input_sources.py <repository> <temporary directory> [<screenshot director
 """
 
 import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
 
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
@@ -105,4 +110,27 @@ check(wait(lambda: js("inputSources.current") == "unikey"), "an edit of the prof
 
 window().close()
 QTest.qWait(50)
+
+# --- helper profile contract: defaults to English (US), Telex is inactive ----
+with tempfile.TemporaryDirectory() as isolated:
+    root = Path(isolated)
+    (root / "config/tom").mkdir(parents=True)
+    (root / "config/tom/language.conf").write_text("language = en\nregion = vi-VN\n")
+    env = {**os.environ, "HOME": isolated, "XDG_CONFIG_HOME": str(root / "config")}
+    env.pop("TOM_VCONSOLE_CONF", None)
+    subprocess.run([sys.executable, str(harness.REPO / "shell/services/input-sources.py"), "seed"],
+                   env=env, check=True)
+    profile = root / "config/fcitx5/profile"
+    text = profile.read_text()
+    check("Name=keyboard-us" in text and "Name=unikey" in text and "DefaultIM=keyboard-us" in text,
+          "a seeded Vietnam profile adds Telex next to the inactive English (US) keyboard")
+    check(text.index("[GroupOrder]") > text.index("Name=unikey"),
+          "the Fcitx profile keeps GroupOrder at the end")
+    (root / "config/tom/language.conf").write_text("language = en\nregion = en-US\n")
+    profile.unlink()
+    subprocess.run([sys.executable, str(harness.REPO / "shell/services/input-sources.py"), "seed"],
+                   env=env, check=True)
+    text = profile.read_text()
+    check("Name=keyboard-us" in text and "Name=unikey" not in text,
+          "other regions seed only the English (US) keyboard")
 finish()

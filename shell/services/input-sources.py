@@ -98,6 +98,26 @@ def system_layout():
     return "us"
 
 
+def language_conf():
+    values = {}
+    path = config_home() / "tom" / "language.conf"
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return values
+    for line in lines:
+        match = re.match(r"^\s*([A-Za-z0-9_.-]+)\s*=\s*(.*)$", line)
+        if match:
+            value = re.sub(r"\s+#.*$", "", match.group(2)).strip()
+            values[match.group(1)] = value
+    return values
+
+
+def region_is_vietnam(value):
+    text = str(value or "").strip().lower().replace("_", "-")
+    return text in ("vn", "vi-vn") or text.startswith("vi-vn") or text.startswith("vi-vn.")
+
+
 def parse_profile(text):
     sections = OrderedDict()
     current = None
@@ -151,10 +171,12 @@ def profile_data():
 def write_profile(sections):
     path = profile_path()
     path.parent.mkdir(parents=True, exist_ok=True)
+    names = [name for name in sections if name != "GroupOrder"]
+    names += [name for name in sections if name == "GroupOrder"]
     lines = []
-    for name, entries in sections.items():
+    for name in names:
         lines.append(f"[{name}]")
-        for key, value in entries.items():
+        for key, value in sections[name].items():
             lines.append(f"{key}={value}")
         lines.append("")
     text = "\n".join(lines).rstrip() + "\n"
@@ -306,7 +328,11 @@ def main(argv):
     if command == "add" and len(argv) >= 2:
         target = argv[1]
         if target in engines and not any(item["id"] == target for item in items):
-            items.append({"id": target, "layout": "us" if engines[target].get("layout") else ""})
+            group_layout = (group.get("Default Layout") or system_layout())
+            engine_layout = engines[target].get("layout", "")
+            if not engine_layout or group_layout == engine_layout or group_layout.split("-")[0] in ("kr", "jp"):
+                engine_layout = ""
+            items.append({"id": target, "layout": engine_layout})
             save(items)
         return 0
     if command == "remove" and len(argv) >= 2:
@@ -364,9 +390,21 @@ def main(argv):
                 last = line
             time.sleep(0.5)
     if command == "seed":
-        if not path.exists():
-            layout = group.get("Default Layout") or system_layout()
-            base = [item for item in items if item["id"].startswith("keyboard-")] or [{"id": f"keyboard-{layout}", "layout": ""}]
+        try:
+            existing = path.read_text(encoding="utf-8")
+        except OSError:
+            existing = ""
+        if not existing.strip():
+            layout = system_layout()
+            base = [{"id": f"keyboard-{layout}", "layout": ""}]
+            conf = language_conf()
+            region = conf.get("region") or conf.get("locale") or ""
+            if region_is_vietnam(region):
+                engine = engines.get("unikey", {})
+                engine_layout = engine.get("layout", "")
+                if not engine_layout or layout == engine_layout or layout.split("-")[0] in ("kr", "jp"):
+                    engine_layout = ""
+                base.append({"id": "unikey", "layout": engine_layout})
             save(base, base[0]["id"])
         return 0
     print("usage: input-sources.py list | add <id> | remove <id> | move <id> <up|down> | activate <id> | next | current | seed", file=sys.stderr)

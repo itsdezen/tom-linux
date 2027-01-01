@@ -659,7 +659,7 @@
     "shell.module.dictation.name": "Dictation",
     "shell.module.gaming.description": "Steam, Lutris, Wine, Gamescope and MangoHud for x86_64 gaming.",
     "shell.module.gaming.name": "Gaming",
-    "shell.module.input_methods.description": "Fcitx5 input method framework with Chinese, Korean, m17n and Vietnamese layouts.",
+    "shell.module.input_methods.description": "Additional Fcitx5 input engines with Chinese, Korean and m17n layouts.",
     "shell.module.input_methods.name": "Input methods",
     "shell.module.media.description": "FFmpeg, GStreamer codecs, VLC, mpv, yt-dlp, ImageMagick, video thumbnails and GNOME Camera.",
     "shell.module.media.name": "Media",

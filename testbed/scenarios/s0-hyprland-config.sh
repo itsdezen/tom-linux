@@ -59,6 +59,7 @@ assert_eq "$(hypr 'record.events["hyprland.start"]() print(table.concat(record.c
 # Welcome and Help float whatever language their titles are in.
 guides=$(hypr 'for _, rule in ipairs(record.rules) do if rule.name == "tom-guides" then print(rule.match.title) end end')
 for catalog in "$PROJECT_ROOT"/shell/i18n/*.json; do
+  [[ $(basename "$catalog") != manifest.json ]] || continue
   for key in shell.welcome.title shell.help.title; do
     title=$(jq -r --arg key "$key" '.strings[$key]' "$catalog")
     [[ $title =~ ^${guides}$ ]] || fail "$(basename "$catalog"): '$title' is not in the rule for the guides"
@@ -224,12 +225,12 @@ tom keyboard super-position win
 assert_eq "$(hypr 'print(record.config["input.kb_options"])')" "" "Super on the Windows key"
 tom keyboard super-position alt
 tom keyboard preset classic
-accent=$(jq -r '.colors.accent[1:]' "$CURRENT/theme/theme.json")
+border=$(jq -r '.colors.border[1:]' "$CURRENT/theme/theme.json")
 assert_eq "$(hypr 'local c = record.config
 print(c["general.col.active_border"], c["general.gaps_out"], c["input.kb_layout"], c["input.touchpad.natural_scroll"], c["input.repeat_rate"])
 print(c["input.kb_options"], tom.display_scale, record.binds["ALT + H"].options.description)
 record.commands = {} record.events["hyprland.start"]() print(#record.commands)')" \
-  "rgb($accent)	$(jq .window.gaps_out "$PROJECT_ROOT/styles/sleek/style.json")	us,vn	false	25
+  "rgb($border)	$(jq .window.gaps_out "$PROJECT_ROOT/styles/sleek/style.json")	us,vn	false	25
 altwin:swap_lalt_lwin	1.5	Focus the window on the left
 5" "theme, style, settings, Super position and preset"
 assert_eq "$(hypr 'print(#record.layers, record.layers[1].match.namespace, record.layers[1].blur)')" "3	^tom-bar$	true" "blur behind the shell of a see-through style"

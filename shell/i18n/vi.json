@@ -659,7 +659,7 @@
     "shell.module.dictation.name": "Đọc chính tả",
     "shell.module.gaming.description": "Steam, Lutris, Wine, Gamescope và MangoHud để chơi trò chơi x86_64.",
     "shell.module.gaming.name": "Trò chơi",
-    "shell.module.input_methods.description": "Bộ gõ Fcitx5 với các kiểu gõ tiếng Trung, Hàn, m17n và Việt.",
+    "shell.module.input_methods.description": "Bộ gõ bổ sung cho Fcitx5 với các kiểu gõ tiếng Trung, Hàn và m17n.",
     "shell.module.input_methods.name": "Bộ gõ",
     "shell.module.media.description": "FFmpeg, bộ giải mã GStreamer, VLC, mpv, yt-dlp, ImageMagick, ảnh thu nhỏ video và GNOME Camera.",
     "shell.module.media.name": "Đa phương tiện",
