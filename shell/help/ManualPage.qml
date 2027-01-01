@@ -154,8 +154,7 @@ Item {
     visible: scroller.activeFocus
     color: "transparent"
     radius: root.shell.skin.radius.field
-    border.width: 2
-    border.color: root.shell.theme.colors.accent
+    border.width: 0
   }
 
   // Text of the manual: escaped by the model, with code, bold and links.

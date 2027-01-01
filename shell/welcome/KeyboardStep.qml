@@ -30,8 +30,7 @@ Column {
         height: 40
         radius: root.shell.skin.radius.control
         color: modelData === "Super" ? root.shell.theme.colors.accent : root.shell.theme.colors.surface_raised
-        border.width: 1
-        border.color: root.shell.theme.colors.border
+        border.width: 0
         Label {
           shell: root.shell
           anchors.centerIn: parent

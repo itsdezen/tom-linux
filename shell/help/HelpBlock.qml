@@ -80,8 +80,7 @@ Loader {
       implicitHeight: Math.max(typed.implicitHeight + 16, 40)
       radius: root.shell.skin.radius.field
       color: root.shell.theme.colors.surface
-      border.width: 1
-      border.color: root.shell.theme.colors.border
+      border.width: 0
       Label {
         id: typed
         shell: root.shell

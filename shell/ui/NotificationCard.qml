@@ -24,7 +24,7 @@ Card {
   }
 
   implicitHeight: Math.max(body.implicitHeight, 32) + shell.skin.space.m * 2
-  border.color: item.urgency === 2 ? shell.theme.colors.red : shell.theme.colors.border
+  border.width: 0
   Accessible.role: Accessible.Notification
   Accessible.name: item.summary
   Accessible.onPressAction: follow()

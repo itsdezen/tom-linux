@@ -8,8 +8,7 @@ Rectangle {
 
   color: Qt.alpha(shell.theme.colors.surface_raised, floating ? shell.skin.material.panel.opacity : 1)
   radius: shell.skin.radius.panel
-  border.width: shell.theme.geometry.border_width
-  border.color: shell.theme.colors.border
+  border.width: 0
 
   // Clicks on the card must not reach the backdrop behind it.
   MouseArea { anchors.fill: parent; z: -1 }

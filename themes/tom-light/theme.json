@@ -1,36 +1,36 @@
 {
   "id": "tom-light",
   "name": "Tom Light",
-  "description": "Tom default light surfaces with a functional blue accent.",
+  "description": "Tom default light neutral surfaces with a functional blue accent.",
   "mode": "light",
   "colors": {
-    "background": "#eceef1",
-    "foreground": "#34383e",
-    "surface": "#f1f3f6",
-    "surface_raised": "#f8f9fb",
-    "border": "#dfe3e8",
-    "muted": "#626871",
+    "background": "#f2f2f2",
+    "foreground": "#2e2e2e",
+    "surface": "#f7f7f7",
+    "surface_raised": "#fdfdfd",
+    "border": "#e0e0e0",
+    "muted": "#666666",
     "accent": "#3478f6",
     "accent_foreground": "#ffffff",
-    "selection": "#d2dff6",
-    "selection_foreground": "#34383e",
-    "cursor": "#34383e",
-    "black": "#e3e7ec",
+    "selection": "#d8d8d8",
+    "selection_foreground": "#242424",
+    "cursor": "#2e2e2e",
+    "black": "#e5e5e5",
     "red": "#a9342d",
     "green": "#2f6b4d",
     "yellow": "#7d5a05",
     "blue": "#2f66a8",
     "magenta": "#8a479c",
     "cyan": "#1a6b6a",
-    "white": "#3b414a",
-    "bright_black": "#6f757d",
+    "white": "#3a3a3a",
+    "bright_black": "#767676",
     "bright_red": "#8c2620",
     "bright_green": "#24563d",
     "bright_yellow": "#674a02",
     "bright_blue": "#245590",
     "bright_magenta": "#763787",
     "bright_cyan": "#115a59",
-    "bright_white": "#1b1e22"
+    "bright_white": "#1b1b1b"
   },
   "typography": {
     "ui_family": "Inter",
@@ -40,21 +40,21 @@
   },
   "geometry": {
     "radius_small": 10,
-    "radius": 20,
-    "radius_large": 24,
+    "radius": 22,
+    "radius_large": 26,
     "border_width": 0,
     "spacing": 8
   },
   "effects": {
     "shadow": {
-      "color": "#2a323c",
-      "opacity": 0.12,
-      "range": 28,
-      "offset_y": 8
+      "color": "#000000",
+      "opacity": 0.14,
+      "range": 32,
+      "offset_y": 10
     },
     "blur": {
-      "size": 8,
-      "passes": 2
+      "size": 10,
+      "passes": 3
     }
   },
   "icons": {

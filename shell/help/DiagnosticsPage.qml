@@ -110,8 +110,7 @@ Item {
         visible: root.all && !!root.help.report
         radius: root.shell.skin.radius.card
         color: root.shell.theme.colors.surface
-        border.width: 1
-        border.color: root.shell.theme.colors.border
+        border.width: 0
         Label {
           id: text
           shell: root.shell

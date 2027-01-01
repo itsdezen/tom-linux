@@ -113,11 +113,11 @@ for group in ("active_colors", "inactive_colors", "disabled_colors"):
     # QPalette::NColorRoles is 22; qt6ct ignores shorter lists.
     assert len(roles) == 22 and all(re.fullmatch("#ff[0-9a-f]{6}", r) for r in roles), group
 roles = qt["ColorScheme"]["active_colors"].split(", ")
-for index, name in {0: "foreground", 9: "background", 12: "accent", 13: "accent_foreground", 20: "muted", 21: "accent"}.items():
+for index, name in {0: "foreground", 9: "background", 12: "selection", 13: "selection_foreground", 20: "muted", 21: "accent"}.items():
     assert roles[index] == "#ff" + colors[name][1:], f"qt role {index}"
 
 css = dict(re.findall(r"^@define-color (\S+) (\S+);$", open(f"{base}/gtk.css").read(), re.M))
-assert css["accent_bg_color"] == colors["accent"] and css["view_bg_color"] == colors["background"], "gtk"
+assert css["accent_bg_color"] == colors["accent"] and css["view_bg_color"] == colors["background"] and css["theme_selected_bg_color"] == colors["selection"], "gtk"
 PY
 pass "terminal, Qt and GTK files carry the theme palette"
 

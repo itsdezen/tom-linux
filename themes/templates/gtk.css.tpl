@@ -22,12 +22,12 @@
 @define-color view_fg_color {{ colors.foreground }};
 @define-color headerbar_bg_color {{ colors.surface }};
 @define-color headerbar_fg_color {{ colors.foreground }};
-@define-color headerbar_border_color {{ colors.border }};
+@define-color headerbar_border_color transparent;
 @define-color headerbar_backdrop_color {{ colors.surface }};
 @define-color sidebar_bg_color {{ colors.surface }};
 @define-color sidebar_fg_color {{ colors.foreground }};
 @define-color sidebar_backdrop_color {{ colors.surface }};
-@define-color sidebar_border_color {{ colors.border }};
+@define-color sidebar_border_color transparent;
 @define-color card_bg_color {{ colors.surface_raised }};
 @define-color card_fg_color {{ colors.foreground }};
 @define-color dialog_bg_color {{ colors.surface_raised }};
@@ -40,6 +40,11 @@
 @define-color theme_fg_color {{ colors.foreground }};
 @define-color theme_base_color {{ colors.background }};
 @define-color theme_text_color {{ colors.foreground }};
-@define-color theme_selected_bg_color {{ colors.accent }};
-@define-color theme_selected_fg_color {{ colors.accent_foreground }};
+@define-color theme_selected_bg_color {{ colors.selection }};
+@define-color theme_selected_fg_color {{ colors.selection_foreground }};
 @define-color borders {{ colors.border }};
+
+/* Quiet chrome: neutral fills, hairline separators where structure needs one. */
+headerbar, .titlebar, .navigation-sidebar, placessidebar, popover > contents { border-color: transparent; box-shadow: none; }
+headerbar { border-bottom: 1px solid alpha({{ colors.foreground }}, 0.08); }
+list > row:not(:last-child), .card { border-color: transparent; }

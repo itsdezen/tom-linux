@@ -17,9 +17,9 @@ Rectangle {
   implicitWidth: 220
   implicitHeight: shell.skin.space.control
   radius: shell.skin.radius.field
-  color: shell.theme.colors.background
-  border.width: input.activeFocus ? 2 : 1
-  border.color: input.activeFocus ? shell.theme.colors.accent : shell.theme.colors.border
+  color: Qt.alpha(shell.theme.colors.foreground, shell.theme.mode === "light" ? 0.06 : 0.08)
+  border.width: input.activeFocus ? 1 : 0
+  border.color: shell.theme.colors.accent
 
   onValueChanged: input.text = value
 

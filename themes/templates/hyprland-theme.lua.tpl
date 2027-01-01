@@ -8,13 +8,13 @@ hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
 hl.config({
   general = {
     col = {
-      active_border = "rgb({{ colors.accent.strip }})",
+      active_border = "rgb({{ colors.border.strip }})",
       inactive_border = "rgb({{ colors.border.strip }})",
     },
   },
   group = {
     col = {
-      border_active = "rgb({{ colors.accent.strip }})",
+      border_active = "rgb({{ colors.border.strip }})",
       border_inactive = "rgb({{ colors.border.strip }})",
     },
     groupbar = {

@@ -42,7 +42,7 @@ pass "style set does not record a theme choice"
 tom theme set tom-dark >/dev/null
 assert_eq "$(tom style set classic)" "style: classic (theme: tom-dark)" "classic keeps the theme, output"
 colors=$(cat "$CURRENT/theme/foot.ini" "$CURRENT/theme/gtk.css" "$CURRENT/theme/theme.json")
-assert_contains "$(cat "$CURRENT/style/hyprland.lua")" "rounding = 20," "classic window presentation"
+assert_contains "$(cat "$CURRENT/style/hyprland.lua")" "rounding = 22," "classic window presentation"
 assert_not_contains "$(cat "$CONFIG/gtk-4.0/settings.ini")" "gtk-decoration-layout" "classic GTK settings leave window controls to the toolkit"
 
 tom style set sleek >/dev/null
@@ -51,7 +51,7 @@ assert_eq "$(cat "$CURRENT/theme/foot.ini" "$CURRENT/theme/gtk.css" "$CURRENT/th
   "theme state after style change"
 assert_eq "$(jq -r .id "$CURRENT/style/style.json")" "sleek" "style state"
 out=$(cat "$CURRENT/style/hyprland.lua")
-assert_contains "$out" "rounding = 20," "sleek window presentation"
+assert_contains "$out" "rounding = 22," "sleek window presentation"
 assert_not_contains "$(cat "$CONFIG/gtk-4.0/settings.ini")" "gtk-decoration-layout" "sleek GTK settings leave window controls to the toolkit"
 # Appearance only: a style must not touch window management.
 for word in hl.bind window_rule layout exec; do

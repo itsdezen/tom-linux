@@ -11,7 +11,7 @@ Pressable {
   radius: shell.skin.pill(height)
   activeFocusOnTab: true
   color: on ? shell.theme.colors.accent : shell.theme.colors.border
-  border.width: activeFocus ? 2 : 0
+  border.width: activeFocus ? 1 : 0
   border.color: shell.theme.colors.accent
   Accessible.role: Accessible.CheckBox
   Accessible.checked: on

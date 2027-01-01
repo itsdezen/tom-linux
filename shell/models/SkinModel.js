@@ -25,22 +25,22 @@ var DEFAULTS = {
   source: {
     shape: {
       roundness: 100,
-      base: { window: 20, panel: 20, card: 14, menu: 14, control: 10, field: 10, item: 8, badge: 6, dock: 24 },
+      base: { window: 22, panel: 22, card: 16, menu: 16, control: 10, field: 12, item: 8, badge: 6, dock: 26 },
       overrides: {}
     },
-    effects: { transparency: true, blur: true, shadows: true, motion: "full", menu_bar_background: true },
-    opacity: { bar: 0.64, panel: 0.76, dock: 0.72 },
+    effects: { transparency: true, blur: true, shadows: true, motion: "full", glass: 50, menu_bar_background: true },
+    opacity: { bar: 0.62, panel: 0.80, dock: 0.70 },
     motion: { scale: 1, move: true }
   },
   window: { gaps_in: 6, gaps_out: 12, border: 0, shadow: true, blur: true },
-  size: { menu: 260, panel: 380, search: 680, panel_gap: 4 },
+  size: { menu: 264, panel: 380, search: 680, panel_gap: 4 },
   layout: {
     bar: {
       surface: "surface", position: "top", height: 30, floating: false,
       start: ["menu", "app-menu"], center: [],
       end: ["workspaces", "recording", "updates", "microphone", "tray", "keyboard-layout", "battery", "bluetooth", "network", "search", "action-center", "clock"]
     },
-    dock: { enabled: true, position: "bottom", autohide: false, icon_size: 52, launcher: "start", indicator: "dot", magnification: 100 },
+    dock: { enabled: true, position: "bottom", autohide: true, icon_size: 52, launcher: "off", indicator: "dot", magnification: 100 },
     launcher: "grid",
     switcher: { group: "apps", show: "icons" },
     search: { position: "upper", layout: "spacious" },
@@ -99,6 +99,8 @@ function withChanges(source, changes) {
       else if (whole(value, OVERRIDE_MAX)) source.shape.overrides[name] = value
     } else if (name === "motion") {
       if (MOTION.indexOf(value) >= 0) source.effects.motion = value
+    } else if (name === "glass") {
+      if (whole(value, 100)) source.effects.glass = value
     } else if (typeof source.effects[name] === "boolean" && typeof value === "boolean") {
       source.effects[name] = value
     }
@@ -124,16 +126,18 @@ function radii(shape) {
 
 function effective(source) {
   var clear = source.effects.transparency && source.effects.blur
+  var glass = 0.72 + (source.effects.glass / 100) * 0.56
   var material = {}
   for (var part in source.opacity) {
-    material[part] = { opacity: clear ? source.opacity[part] : 1, blur: clear && source.opacity[part] < 1 }
+    var opacity = clear ? Math.min(0.96, source.opacity[part] * glass) : 1
+    material[part] = { opacity: opacity, blur: clear && opacity < 1 }
   }
   if (source.effects.menu_bar_background === false) material.bar = { opacity: 0, blur: false }
   var motion = { move: source.effects.motion === "full" && source.motion.move }
   for (var name in DURATIONS) {
     motion[name] = source.effects.motion === "none" ? 0 : Math.round(DURATIONS[name] * source.motion.scale)
   }
-  return { radius: radii(source.shape), material: material, motion: motion }
+  return { radius: radii(source.shape), glass: source.effects.glass, material: material, motion: motion }
 }
 
 // text: skin.json. changes: settings to preview. plain: the CPU draws, so there

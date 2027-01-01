@@ -17,8 +17,7 @@ Overlay {
     anchors.centerIn: parent
     width: Math.min(parent.width - root.gap * 4, root.columnCount * 400)
     height: Math.min(parent.height - root.gap * 4, body.implicitHeight + root.gap * 6)
-    border.width: view.activeFocus ? 2 : root.shell.theme.geometry.border_width
-    border.color: view.activeFocus ? root.theme.colors.accent : root.shell.theme.colors.border
+    border.width: 0
 
     Flickable {
       id: view

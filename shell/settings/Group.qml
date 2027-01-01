@@ -8,8 +8,7 @@ Rectangle {
   height: column.implicitHeight
   radius: shell.skin.radius.card
   color: shell.theme.colors.surface
-  border.width: shell.theme.geometry.border_width
-  border.color: shell.theme.colors.border
+  border.width: 0
 
   Column { id: column; width: parent.width }
 }

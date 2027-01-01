@@ -102,7 +102,7 @@ Column {
     width: root.width
     height: line ? 9 : heading ? 28 : root.rowHeight
     opacity: enabled || line || heading ? 1 : 0.45
-    border.width: root.activeFocus && highlighted ? 2 : 0
+    border.width: 0
     Accessible.role: line ? Accessible.Separator : heading ? Accessible.StaticText : Accessible.MenuItem
     Accessible.name: entry.title || ""
     Accessible.checkable: entry.checked !== undefined

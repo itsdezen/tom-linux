@@ -44,7 +44,7 @@ Column {
         visible: root.glyph !== ""
         name: root.glyph
         size: 20
-        color: root.shell.theme.colors.accent
+        color: root.shell.theme.colors.foreground
       }
       Label {
         objectName: root.name + "-title"

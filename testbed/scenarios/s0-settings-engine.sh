@@ -213,11 +213,11 @@ part_appearance() {
 
   # Wherever the accent shows, a chosen one replaces that of the theme.
   local old new
-  old=$(jq -r '[.colors.accent[1:], .colors.selection[1:]] | join("|")' "$PROJECT_ROOT/themes/tom-dark/theme.json")
+  old=$(jq -r '.colors.accent[1:]' "$PROJECT_ROOT/themes/tom-dark/theme.json")
   for new in green orange "#c46a9f"; do
     settings set appearance.accent "$new" >/dev/null
-    if grep -rqiE "$old" "$CURRENT"; then fail "$new: the theme's accent is left in $(grep -rliE "$old" "$CURRENT")"; fi
-    assert_eq "$(jq -r '.colors | (.accent != .selection) and (.selection != .background)' "$CURRENT/theme/theme.json")" true "$new: chosen rows"
+    if grep -rqiF "$old" "$CURRENT/theme/theme.json" "$CURRENT/theme/gtk.css" "$CURRENT/theme/qt6ct-colors.conf"; then fail "$new: the theme's accent is left"; fi
+    assert_eq "$(jq -r '.colors | (.accent != .selection) and (.selection != .background)' "$CURRENT/theme/theme.json")" true "$new: selection stays neutral"
   done
   settings set appearance.accent green >/dev/null
   assert_eq "$(jq -r .colors.accent "$CURRENT/theme/theme.json")" "#82c974" "green on dark"
@@ -264,12 +264,12 @@ appearance.motion
 KEYS
   "$PROJECT_ROOT/bin/tom" theme apply >/dev/null
   assert_eq "$(jq -c '[.radius.window, .radius.panel, .radius.control, .radius.dock]' "$skin")" \
-    '[20,20,10,24]' "fixed default radii"
+    '[22,22,10,26]' "fixed default radii"
   assert_eq "$(jq -c '[.source.effects.transparency, .source.effects.blur, .source.effects.shadows, .source.effects.motion]' "$skin")" \
     '[true,true,true,"full"]' "fixed selective glass and motion"
   assert_eq "$(jq -c '[.material.bar.blur, .material.panel.blur, .material.dock.blur]' "$skin")" \
     '[true,true,true]' "selective glass stays on floating layers"
-  assert_contains "$(cat "$lua")" "rounding = 20" "Hyprland follows the fixed corners"
+  assert_contains "$(cat "$lua")" "rounding = 22" "Hyprland follows the fixed corners"
   assert_contains "$(cat "$lua")" "border_size = 0" "Hyprland windows are borderless"
   assert_contains "$(cat "$lua")" "blur = { enabled = true }" "selective glass reaches Hyprland"
   assert_eq "$(settings get appearance.mode) $(settings get appearance.accent) $(settings get appearance.menu-bar-background)" \

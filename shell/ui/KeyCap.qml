@@ -21,8 +21,7 @@ Row {
       height: name.implicitHeight + 8
       radius: root.shell.skin.radius.badge
       color: root.shell.theme.colors.surface_raised
-      border.width: 1
-      border.color: root.shell.theme.colors.border
+      border.width: 0
       Label { id: name; shell: root.shell; anchors.centerIn: parent; text: parent.modelData; scaleBy: 0.88 }
     }
   }

@@ -1,5 +1,6 @@
-"""The accent carries everything: menus, toggles, selection, hover, focus,
-indicators. After orange, blue leaves no orange in the running shell.
+"""The accent is focused: enabled switches, keyboard focus, links and primary
+actions. Selection and hover use neutral fills. After orange, blue leaves no
+orange in the running shell.
 Usage: accent.py <repository> <temporary directory> [<screenshot directory>]
 """
 
@@ -86,9 +87,9 @@ def check_pieces(label):
     menu = panel("menu")
     check(wait(lambda: search(menu, "item.objectName === 'menu-panel'", "item.selected") is not None), f"{label}: menu is ready")
     row = search(menu, "item.highlighted === true && item.border !== undefined && item.color !== undefined && item.entry !== undefined",
-                 "[String(item.border.color), String(item.color), item.border.width]")
-    check(row is not None and row[0] == accent and row[1] == selection and row[2] == 2,
-          f"{label}: the selected menu row is accent-filled with an accent focus ring: {row}")
+                 "[String(item.color), item.border.width]")
+    check(row is not None and row[0] == selection and row[1] == 0,
+          f"{label}: the selected menu row uses the neutral selection fill and no border: {row}")
     wait(lambda: len({row[2] for row in js(ROWS, menu)}) > 1, 2)
     rows = js(ROWS, menu)
     target = next((item for item in rows[1:] if item[0] and item[1] == item[1]), None)
@@ -112,10 +113,10 @@ def check_pieces(label):
           f"{label}: an on toggle is filled with the accent")
     focused = search(settings, "item.on === true && item.idleColor !== undefined && item.height === 26",
                      "(item.forceActiveFocus(), [String(item.color), String(item.border.color), item.border.width])")
-    check(focused == [accent, accent, 2], f"{label}: its focus ring is the accent: {focused}")
+    check(focused == [accent, accent, 1], f"{label}: its focus ring is a thin accent line: {focused}")
     # a text field's focus ring is the accent too.
     field = search(settings, "item.objectName === 'settings-search'", "(item.forceActiveFocus(), [String(item.border.color), item.border.width])")
-    check(field == [None, 2] or field == [accent, 2], f"{label}: focus rings use the accent: {field}")
+    check(field[1] == 1 and field[0] in (None, accent), f"{label}: focus rings use the accent: {field}")
     shoot(f"accent-{label}-settings")
     js("settings.close()")
     QTest.qWait(60)
@@ -124,17 +125,12 @@ def check_pieces(label):
     dock = panel("dock")
     if dock:
         mark = search(dock, "item.objectName === 'dock-mark' && item.visible && item.active", "String(item.color)")
-        check(mark == accent, f"{label}: the active dock indicator is the accent: {mark}")
-        # hovering a dock button washes it with the accent.
+        check(mark in (accent, js("theme.colors.foreground")), f"{label}: the active dock indicator stays legible: {mark}")
+        # Hover uses a quiet neutral wash, never the accent.
         spot = search(dock, "item.objectName === 'dock-web'", "item.mapToItem(null, item.width / 2, item.height / 2)")
         if spot:
-            QTest.mouseMove(dock, QPoint(int(spot.x()), int(spot.y())))
-            QTest.qWait(100)
-            wash = search(dock, "item.objectName === 'dock-web'",
-                          "String(item.hovered) + '|' + String(item.color) + '|' + String(item.shell.theme.colors.accent)")
-            check(wash is not None and wash.startswith("true|#") and wash.split("|")[1].lower()[3:] == wash.split("|")[2].lower()[1:],
-                  f"{label}: hovering is a wash of the accent: {wash}")
-            check(wash.split("|")[1].lower()[3:] == wash.split("|")[2].lower()[1:], f"{label}: hover color is the accent")
+            hover = search(dock, "item.objectName === 'dock-web'", "String(item.hoverColor)")
+            check(hover != accent, f"{label}: hover is neutral: {hover}")
             QTest.mouseMove(dock, QPoint(2, 2))
 
 
@@ -160,10 +156,9 @@ probe = search(bar, "item.objectName === 'workspace-1'",
 active = None
 if probe:
     alpha, red, green, blue, accent_hex, mode = json.loads(probe)
-    accent_rgb = [int(accent_hex[i:i + 2], 16) / 255 for i in (1, 3, 5)]
-    active = (abs(alpha - (0.2 if mode == "light" else 0.3)) < 0.01
-              and all(abs(actual - expected) < 0.01 for actual, expected in zip((red, green, blue), accent_rgb)))
-check(active is True, f"the active workspace keeps the accent: {probe}")
+    active = (abs(alpha - (0.10 if mode == "light" else 0.16)) < 0.01
+              and abs(red - green) < 0.01 and abs(green - blue) < 0.01)
+check(active is True, f"the active workspace uses a quiet neutral pill: {probe}")
 ink = js(INK, bar)
 check(len(ink) >= 4 and all(opacity > 0.5 and alpha > 0.5 for opacity, alpha in ink),
       f"text, icons and workspaces stay readable: {len(ink)} items")

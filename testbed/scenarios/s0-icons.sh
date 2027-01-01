@@ -187,7 +187,7 @@ PY
     "$PYTHON" shell/tests/icons.py "$PROJECT_ROOT" "$S" ${TOM_QML_SHOTS:+"$TOM_QML_SHOTS"} >"$TMP/icons.log" 2>&1 ||
     { cat "$TMP/icons.log"; fail "app icons in the running shell"; }
   cat "$TMP/icons.log"
-  pass "system apps follow the accent; every other icon has one size and shape, on one tile only"
+  pass "system apps are neutral monochrome; every other icon has one size and shape, on one tile only"
 else
   skip "Tom icons render as solid tiles" "needs a Python with PySide6, see TOM_QML_PYTHON"
 fi

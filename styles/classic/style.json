@@ -8,30 +8,91 @@
       "surface": "surface",
       "height": 30,
       "floating": false,
-      "start": ["menu", "app-menu"],
+      "start": [
+        "menu",
+        "app-menu"
+      ],
       "center": [],
-      "end": ["workspaces", "recording", "updates", "microphone", "tray", "keyboard-layout", "battery", "bluetooth", "network", "search", "action-center", "clock"]
+      "end": [
+        "workspaces",
+        "recording",
+        "updates",
+        "microphone",
+        "tray",
+        "keyboard-layout",
+        "battery",
+        "bluetooth",
+        "network",
+        "search",
+        "action-center",
+        "clock"
+      ]
     },
-    "dock": { "enabled": true, "position": "bottom", "autohide": false, "icon_size": 52, "launcher": "start", "indicator": "dot", "magnification": 100 },
+    "dock": {
+      "enabled": true,
+      "position": "bottom",
+      "autohide": true,
+      "icon_size": 52,
+      "indicator": "dot",
+      "magnification": 100,
+      "launcher": "off"
+    },
     "launcher": "grid",
-    "switcher": { "group": "apps", "show": "icons" },
-    "search": { "position": "upper", "layout": "spacious" },
-    "panel": { "attach": "item" },
-    "osd": { "layout": "card", "position": "top-end" },
-    "workspaces": { "show": 5 },
-    "lock": { "clock": "upper" },
-    "notifications": { "center": "panel", "position": "top-end" }
+    "switcher": {
+      "group": "apps",
+      "show": "icons"
+    },
+    "search": {
+      "position": "upper",
+      "layout": "spacious"
+    },
+    "panel": {
+      "attach": "item"
+    },
+    "osd": {
+      "layout": "card",
+      "position": "top-end"
+    },
+    "workspaces": {
+      "show": 5
+    },
+    "lock": {
+      "clock": "upper"
+    },
+    "notifications": {
+      "center": "panel",
+      "position": "top-end"
+    }
   },
   "tokens": {
     "roundness": 100,
     "radius": {
-      "window": 20, "panel": 20, "card": 14, "menu": 14,
-      "control": 10, "field": 10, "item": 8, "badge": 6, "dock": 24
+      "window": 22,
+      "panel": 22,
+      "card": 16,
+      "menu": 16,
+      "control": 10,
+      "field": 12,
+      "item": 8,
+      "badge": 6,
+      "dock": 26
     },
     "transparency": true,
-    "opacity": { "bar": 0.64, "panel": 0.76, "dock": 0.72 },
-    "motion": { "scale": 1, "move": true },
-    "size": { "menu": 260, "panel": 380, "search": 680, "panel_gap": 4 }
+    "opacity": {
+      "bar": 0.62,
+      "panel": 0.8,
+      "dock": 0.7
+    },
+    "motion": {
+      "scale": 1,
+      "move": true
+    },
+    "size": {
+      "menu": 264,
+      "panel": 380,
+      "search": 680,
+      "panel_gap": 4
+    }
   },
   "window": {
     "border": "none",
@@ -40,5 +101,7 @@
     "shadow": true,
     "blur": true
   },
-  "defaults": { "theme": "tom-dark" }
+  "defaults": {
+    "theme": "tom-dark"
+  }
 }

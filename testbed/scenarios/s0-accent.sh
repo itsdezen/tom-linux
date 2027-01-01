@@ -55,7 +55,7 @@ check_theme_files() { # <label> <expected accent>
   fg=$(jq -r .colors.accent_foreground "$json")
   selection=$(jq -r .colors.selection "$json")
   [[ $selection != "$accent" && $selection != "$(jq -r .colors.background "$json")" ]] ||
-    fail "$label: selection does not follow the accent"
+    fail "$label: selection stays neutral"
   python3 - "$json" <<'PY'
 import json, sys
 colors = json.load(open(sys.argv[1]))["colors"]
@@ -73,21 +73,26 @@ PY
   assert_contains "$(cat "$THEME/gtk.css")" "@define-color accent_color $accent;" "$label: GTK accent"
   assert_contains "$(cat "$THEME/gtk.css")" "@define-color accent_bg_color $accent;" "$label: GTK accent background"
   assert_contains "$(cat "$THEME/gtk.css")" "@define-color accent_fg_color $fg;" "$label: GTK accent text"
-  assert_contains "$(cat "$THEME/gtk.css")" "@define-color theme_selected_bg_color $accent;" "$label: GTK selection"
+  assert_contains "$(cat "$THEME/gtk.css")" "@define-color theme_selected_bg_color $selection;" "$label: GTK neutral selection"
   # Qt: accent and accent text in the active and inactive palettes.
   local qt=$THEME/qt6ct-colors.conf line
+  local selection
+  selection=$(jq -r .colors.selection "$json")
+  local selection_fg
+  selection_fg=$(jq -r .colors.selection_foreground "$json")
   for line in active_colors inactive_colors; do
     role=$(grep "^$line=" "$qt" | cut -d, -f13 | tr -d ' ')
-    assert_eq "$role" "#ff${accent#\#}" "$label: Qt $line accent"
+    assert_eq "$role" "#ff${selection#\#}" "$label: Qt $line neutral selection"
     role=$(grep "^$line=" "$qt" | cut -d, -f14 | tr -d ' ')
-    assert_eq "$role" "#ff${fg#\#}" "$label: Qt $line accent text"
+    assert_eq "$role" "#ff${selection_fg#\#}" "$label: Qt $line selection text"
     role=$(grep "^$line=" "$qt" | cut -d, -f22 | tr -d ' ')
-    assert_eq "$role" "#ff${accent#\#}" "$label: Qt $line highlight"
+    assert_eq "$role" "#ff${accent#\#}" "$label: Qt $line accent role"
   done
-  # Hyprland borders.
-  local hypr=$THEME/hyprland.lua
-  assert_contains "$(cat "$hypr")" "active_border = \"rgb(${accent#\#})\"" "$label: active window border"
-  assert_contains "$(cat "$hypr")" "border_active = \"rgb(${accent#\#})\"" "$label: group border"
+  # Hyprland keeps neutral window borders; windows are borderless by default.
+  local hypr=$THEME/hyprland.lua border
+  border=$(jq -r .colors.border "$json")
+  assert_contains "$(cat "$hypr")" "active_border = \"rgb(${border#\#})\"" "$label: neutral active window border"
+  assert_contains "$(cat "$hypr")" "border_active = \"rgb(${border#\#})\"" "$label: neutral group border"
   [[ ! -e $CURRENT/style/chr""ome.lua ]] || fail "$label: no title-bar loader is generated"
 }
 
@@ -147,7 +152,7 @@ printf '%s\n' sleek >"$CONFIG/tom/style"
 apply_accent tom-dark "#4a7fc1"
 assert_eq "$(tom settings get appearance.menu-bar-background)" "true" "the menu bar has a background by default"
 assert_eq "$(jq -c '[.source.effects.menu_bar_background, (.material.bar.opacity * 100 | round | . / 100), .material.bar.blur]' "$CURRENT/style/skin.json")" \
-  '[true,0.64,true]' "selective glass reaches the bar"
+  '[true,0.62,true]' "selective glass reaches the bar"
 assert_contains "$(cat "$CURRENT/style/hyprland.lua")" 'namespace = "^tom-bar$"' "the bar is blurred when it has a background"
 tom settings set appearance.menu-bar-background false >/dev/null
 assert_eq "$(jq -r .appearance.menu_bar_background "$CONFIG/tom/shell.json")" "false" "stored in shell.json"

@@ -124,12 +124,12 @@ Item {
           width: 24
           height: 24
           radius: Math.min(root.shell.skin.radius.item, 8)
-          color: row.highlightedRow ? root.shell.theme.colors.accent : Qt.alpha(root.shell.theme.colors.foreground, 0.08)
+          color: row.highlightedRow ? root.shell.theme.colors.foreground : "transparent"
           Glyph {
             anchors.centerIn: parent
             name: slot.modelData.glyph || ""
             size: 14
-            color: row.highlightedRow ? root.shell.theme.colors.accent_foreground : root.shell.theme.colors.foreground
+            color: row.highlightedRow ? root.shell.theme.colors.background : root.shell.theme.colors.foreground
           }
         }
         Column {

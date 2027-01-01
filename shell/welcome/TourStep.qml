@@ -39,8 +39,7 @@ Column {
           height: 24
           radius: height / 2
           color: task.done ? root.shell.theme.colors.accent : "transparent"
-          border.width: task.done ? 0 : 1
-          border.color: root.shell.theme.colors.muted
+          border.width: 0
           Glyph { anchors.centerIn: parent; visible: task.done; name: "check"; size: 14; color: root.shell.theme.colors.accent_foreground }
         }
         Column {

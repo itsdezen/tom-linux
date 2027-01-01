@@ -99,8 +99,8 @@ Overlay {
           radius: shell.skin.radius.card
           idleColor: Qt.alpha(shell.theme.colors.surface_raised, 0.8)
           highlighted: root.over === modelData
-          border.width: root.above && root.space === index || modelData === root.workspace ? 2 : 0
-          border.color: root.above && root.space === index ? shell.theme.colors.foreground : shell.theme.colors.accent
+          border.width: root.above && root.space === index ? 1 : 0
+          border.color: shell.theme.colors.foreground
           Accessible.name: last ? shell.i18n.t("shell.overview.new", {}, "New workspace") : shell.i18n.t("shell.bar.workspace", { name: modelData }, "Workspace " + modelData)
           onClicked: root.visit(modelData)
 
@@ -184,20 +184,9 @@ Overlay {
           WindowPicture { anchors.fill: parent; shell: root.shell; window: item.window; live: true }
           // A dark window on a dark desktop has no edge of its own.
           Rectangle {
-            objectName: "edge"
             anchors.fill: parent
-            color: "transparent"
+            color: Qt.alpha(root.shell.theme.colors.background, root.main && item.at === root.selected && !root.above ? 0.16 : item.hovered ? 0.08 : 0)
             radius: item.radius
-            border.width: 1
-            border.color: root.shell.theme.colors.border
-          }
-          Rectangle {
-            anchors { fill: parent; margins: -4 }
-            color: "transparent"
-            radius: item.radius
-            visible: item.hovered || root.main && item.at === root.selected && !root.above
-            border.width: 3
-            border.color: root.shell.theme.colors.accent
           }
           Row {
             anchors { top: parent.bottom; topMargin: 8; horizontalCenter: parent.horizontalCenter }

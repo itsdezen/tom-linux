@@ -93,7 +93,7 @@ Row {
       visible: root.shell.bluetooth.enabled
       surface: "bluetooth"
       glyph: "bluetooth"
-      tint: root.shell.bluetooth.connected.length > 0 ? root.shell.theme.colors.accent : root.shell.theme.colors.foreground
+      tint: root.shell.theme.colors.foreground
       Accessible.name: root.shell.i18n.t("shell.bar.bluetooth", {}, "Bluetooth")
     }
   }
@@ -165,7 +165,7 @@ Row {
       objectName: "bar-microphone"
       visible: root.shell.audio.inputAvailable && (root.shell.audio.listening || root.shell.audio.inputMuted)
       glyph: root.shell.audio.inputMuted ? "microphone-off" : "microphone"
-      tint: root.shell.audio.listening && !root.shell.audio.inputMuted ? root.shell.theme.colors.accent : root.shell.theme.colors.foreground
+      tint: root.shell.theme.colors.foreground
       Accessible.name: root.shell.audio.inputMuted ? root.shell.i18n.t("shell.ui.mic_on", {}, "Turn the microphone on") : root.shell.i18n.t("shell.ui.mic_off", {}, "Turn the microphone off")
       onClicked: root.shell.audio.toggleInputMuted()
     }
@@ -196,7 +196,7 @@ Row {
     SurfaceItem {
       surface: "notification-center"
       glyph: root.shell.notifications.doNotDisturb ? "bell-off" : "bell"
-      tint: root.shell.notifications.count > 0 ? root.shell.theme.colors.accent : root.shell.theme.colors.foreground
+      tint: root.shell.theme.colors.foreground
       Accessible.name: root.shell.i18n.t("shell.ui.notifications", {}, "Notifications")
     }
   }

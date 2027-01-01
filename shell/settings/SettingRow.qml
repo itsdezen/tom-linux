@@ -84,9 +84,8 @@ Item {
   }
   Rectangle {
     visible: root.wanted
-    anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
-    width: 3
-    color: root.shell.theme.colors.accent
+    anchors.fill: parent
+    color: Qt.alpha(root.shell.theme.colors.foreground, 0.04)
   }
 
   Column {
@@ -271,8 +270,8 @@ Item {
           height: 32
           radius: height / 2
           color: "transparent"
-          border.width: activeFocus || chosen ? 2 : 0
-          border.color: activeFocus ? shell.theme.colors.accent : disc.color
+          border.width: activeFocus || chosen ? 1 : 0
+          border.color: activeFocus ? shell.theme.colors.accent : shell.theme.colors.foreground
           activeFocusOnTab: true
           Accessible.role: Accessible.RadioButton
           Accessible.name: modelData.label

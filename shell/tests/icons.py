@@ -119,14 +119,14 @@ def look(label):
               f"{label}: {name} lies on a tile of the same size and corners")
         check(abs(art["width"] - side * 0.72) < 0.01 and abs(art["x"] - side * 0.14) < 0.01, f"{label}: {name} has room around it")
         check(all(pixel(picture, part, *spot) == raised for spot in ((0.5, 0.08), (0.5, 0.92), (0.08, 0.5), (0.92, 0.5))), f"{label}: which shows the tile")
-    accent = js("theme.colors.accent")
+    ink = js("theme.colors.foreground")
     for name, glyph in SYSTEM.items():
         part = all_facts[name]
         drawn = part["app-icon-glyph"]
-        check(drawn["visible"] and drawn["name"] == glyph and drawn["color"] == accent and part["app-icon-tile"]["visible"] and not part["app-icon-shape"]["visible"],
-              f"{label}: {name} is drawn in the accent")
+        check(drawn["visible"] and drawn["name"] == glyph and drawn["color"] == ink and part["app-icon-tile"]["visible"] and not part["app-icon-shape"]["visible"],
+              f"{label}: {name} is drawn as a neutral monochrome glyph")
         spots = {pixel(picture, part, x / 32, y / 32).name() for x in range(4, 29) for y in range(4, 29)}
-        check(accent in spots, f"{label}: {name} shows it")
+        check(ink in spots, f"{label}: {name} shows it")
     check(not any(all_facts[path]["app-icon-glyph"]["visible"] for path in files.values()), f"{label}: other apps are never recolored")
     lost = all_facts["no-such-icon"]
     check(lost["app-icon-tile"]["visible"] and not lost["app-icon-shape"]["visible"] and not lost["app-icon-glyph"]["visible"], f"{label}: an unknown icon is a letter on a tile")

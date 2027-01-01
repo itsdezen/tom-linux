@@ -25,9 +25,9 @@ Rectangle {
   onActiveFocusChanged: if (activeFocus && !input.activeFocus) input.forceActiveFocus()
   implicitHeight: Math.max(large ? 56 : shell.skin.space.row, input.implicitHeight + shell.skin.space.s * 2)
   radius: shell.skin.radius.field
-  color: framed ? shell.theme.colors.background : "transparent"
-  border.width: !framed ? 0 : input.activeFocus ? 2 : 1
-  border.color: input.activeFocus ? shell.theme.colors.accent : shell.theme.colors.border
+  color: framed ? Qt.alpha(shell.theme.colors.foreground, shell.theme.mode === "light" ? 0.06 : 0.08) : "transparent"
+  border.width: framed && input.activeFocus ? 1 : 0
+  border.color: shell.theme.colors.accent
 
   Glyph {
     id: icon

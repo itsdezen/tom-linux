@@ -14,8 +14,7 @@ Rectangle {
   height: visible ? content.height + shell.skin.space.l * 2 : 0
   radius: shell.skin.radius.card
   color: shell.theme.colors.surface
-  border.width: shell.theme.geometry.border_width
-  border.color: shell.theme.colors.border
+  border.width: 0
 
   Loader {
     id: content

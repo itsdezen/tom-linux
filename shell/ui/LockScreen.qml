@@ -118,8 +118,8 @@ Rectangle {
         height: 44
         radius: root.shell.skin.pill(height)
         color: root.colors.background
-        border.width: field.activeFocus ? 2 : 1
-        border.color: root.lock.failures > 0 && field.text === "" ? root.colors.red : field.activeFocus ? root.colors.accent : root.colors.border
+        border.width: field.activeFocus || root.lock.failures > 0 && field.text === "" ? 1 : 0
+        border.color: root.lock.failures > 0 && field.text === "" ? root.colors.red : root.colors.accent
         opacity: root.lock.ready || root.lock.checking ? 1 : 0.6
         transform: Translate { id: shift }
 

@@ -29,6 +29,7 @@ TOM_SKIN='
   def effective:
     .shape as $shape | .effects as $effects | .motion as $pace
     | ($effects.transparency and $effects.blur) as $clear
+    | (0.72 + ($effects.glass / 100) * 0.56) as $glass
     | {
         radius: ((reduce (groups | to_entries[]) as $group ({};
             $shape.overrides[$group.key] as $own | $shape.base[$group.key] as $main
@@ -40,7 +41,10 @@ TOM_SKIN='
           + {icon: ([0.5, 0.225 * (if $shape.overrides.dock == null then $shape.roundness / 100
               elif $shape.base.dock > 0 then $shape.overrides.dock / $shape.base.dock else 0 end)] | min),
             pill: ($shape.roundness > 0)}),
-        material: (.opacity | map_values({opacity: (if $clear then . else 1 end), blur: ($clear and . < 1)})
+        glass: $effects.glass,
+        material: (.opacity | map_values(. as $base
+            | (if $clear then ([0.96, $base * $glass] | min) else 1 end) as $opacity
+            | {opacity: $opacity, blur: ($clear and $opacity < 1)})
           | if $effects.menu_bar_background then . else .bar = {opacity: 0, blur: false} end),
         motion: ({fast: 100, normal: 180, slow: 280}
           | map_values(if $effects.motion == "none" then 0 else . * $pace.scale | round end)
@@ -64,9 +68,10 @@ TOM_SKIN='
         blur: ($own.blur | flag | fallback($s.window.blur)),
         shadows: ($own.shadows | flag | fallback($s.window.shadow)),
         motion: ($own.motion | one_of(["full", "reduced", "none"]) | fallback("full")),
+        glass: ($own.glass | whole(0; 100) | fallback(50)),
         menu_bar_background: ($own.menu_bar_background | flag | fallback(true))
       },
-      opacity: ({bar: 0.8, panel: 0.96, dock: 0.7} + ($tokens.opacity | object)),
+      opacity: ({bar: 0.62, panel: 0.80, dock: 0.70} + ($tokens.opacity | object)),
       motion: ({scale: 1, move: false} + ($tokens.motion | object))
     } as $source
   | {style: $s.id, source: $source} + ($source | effective) + {
@@ -75,7 +80,7 @@ TOM_SKIN='
       size: ({menu: 280, panel: 380, search: 560, panel_gap: 8} + ($tokens.size | object)),
       layout: {
         bar: ({surface: "surface", floating: false} + $s.layout.bar),
-        dock: ({launcher: "start", indicator: "dot", magnification: 100} + $s.layout.dock),
+        dock: ({launcher: "off", indicator: "dot", magnification: 100, autohide: true} + $s.layout.dock),
         launcher: $s.layout.launcher,
         search: {position: ($s.layout.search.position | fallback(if $search then "upper" else "bar" end)), layout: ($s.layout.search.layout | fallback("compact"))},
         panel: ({attach: "edge"} + ($s.layout.panel | object)),
@@ -243,11 +248,8 @@ TOM_ACCENT='
        elif accents[$wanted] then accents[$wanted][if .mode == "dark" then 1 else 0 end]
        elif $wanted | test("^#[0-9a-fA-F]{6}$") then $wanted | ascii_downcase else null end) as $accent
     | if $accent == null then . else
-        (if .mode == "dark" then 0.3 else 0.2 end) as $share
-        | .colors.background as $behind
-        | .colors += {accent: $accent,
-            accent_foreground: (if $accent == "#3478f6" or $accent == "#5b9bff" then "#ffffff" else ($accent | readable) end),
-            selection: ([$accent, $behind] | map(channels) | transpose | map(.[0] * $share + .[1] * (1 - $share)) | hex)}
+        .colors += {accent: $accent,
+          accent_foreground: (if $accent == "#3478f6" or $accent == "#5b9bff" then "#ffffff" else ($accent | readable) end)}
       end;
 '
 

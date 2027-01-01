@@ -4,7 +4,7 @@ import Quickshell.Widgets
 import "../models/IconModel.js" as Model
 
 // An application's icon, always a rounded tile of the same size. Tom's system
-// apps are a glyph in the accent. Other apps keep their picture: one that is a
+// apps are a neutral glyph. Other apps keep their picture: one that is a
 // tile already fills the shape and is cut to its corners, any other lies on a
 // tile with room around it. Falls back to the initial, never to a broken image.
 Item {
@@ -34,8 +34,7 @@ Item {
     anchors.fill: parent
     radius: root.tileRadius
     color: root.shell.theme.colors.surface_raised
-    border.width: root.size >= 24 ? 1 : 0
-    border.color: Qt.alpha(root.shell.theme.colors.foreground, 0.08)
+    border.width: 0
   }
 
   Glyph {
@@ -44,7 +43,7 @@ Item {
     anchors.centerIn: parent
     name: root.glyph
     size: root.size * 0.58
-    color: root.shell.theme.colors.accent
+    color: root.shell.theme.colors.foreground
   }
 
   ClippingRectangle {

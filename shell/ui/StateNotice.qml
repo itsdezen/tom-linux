@@ -21,8 +21,7 @@ Rectangle {
   height: visible ? words.implicitHeight + root.pad * 2 : 0
   radius: root.shell.skin.radius.field
   color: Qt.alpha(root.tone, 0.10)
-  border.width: root.shell.theme.geometry.border_width
-  border.color: Qt.alpha(root.tone, 0.35)
+  border.width: 0
 
   Accessible.role: root.alert ? Accessible.AlertMessage : Accessible.StaticText
   Accessible.name: root.text

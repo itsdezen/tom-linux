@@ -8,13 +8,13 @@ Rectangle {
   property bool highlighted: false
   readonly property alias hovered: mouse.containsMouse
   property color idleColor: "transparent"
-  // A wash of the accent over whatever the control rests on.
-  property color hoverColor: idleColor.a === 0 ? Qt.alpha(shell.theme.colors.accent, 0.13)
-    : Qt.tint(idleColor, Qt.alpha(shell.theme.colors.accent, 0.16))
+  // A quiet neutral wash over whatever the control rests on.
+  property color hoverColor: idleColor.a === 0 ? Qt.alpha(shell.theme.colors.foreground, 0.08)
+    : Qt.tint(idleColor, Qt.alpha(shell.theme.colors.foreground, 0.08))
   // For the bar: a pill that shows the bar through while it is active, and looks the
   // same under the pointer.
   property bool quiet: false
-  readonly property color activeColor: quiet ? Qt.alpha(shell.theme.colors.accent, shell.theme.mode === "light" ? 0.2 : 0.3) : shell.theme.colors.selection
+  readonly property color activeColor: quiet ? Qt.alpha(shell.theme.colors.foreground, shell.theme.mode === "light" ? 0.10 : 0.16) : shell.theme.colors.selection
   // How far beside it a click still counts: above and below, left, and right.
   property real reach: 0
   property real reachLeft: 0
@@ -44,7 +44,7 @@ Rectangle {
 
   radius: quiet ? shell.skin.pill(height) : shell.skin.radius.control
   color: highlighted ? activeColor : quiet && mouse.containsPress ? shade(activeColor, 0.1) : hovered && enabled && !quiet ? mouse.containsPress ? shade(hoverColor, 0.1) : hoverColor : idleColor
-  border.width: activeFocus ? 2 : 0
+  border.width: activeFocus ? 1 : 0
   border.color: shell.theme.colors.accent
 
   Accessible.role: Accessible.Button

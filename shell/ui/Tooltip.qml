@@ -59,8 +59,6 @@ PopupWindow {
     anchors.fill: parent
     radius: root.shell.skin.radius.badge
     color: root.shell.theme.colors.surface_raised
-    border.width: 1
-    border.color: root.shell.theme.colors.border
     Accessible.role: Accessible.ToolTip
     Accessible.name: root.text
     Label { id: words; shell: root.shell; anchors.centerIn: parent; text: root.text; scaleBy: 0.9 }

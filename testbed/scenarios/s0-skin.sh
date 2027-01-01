@@ -47,6 +47,10 @@ cases=(
   '{"transparency": true, "blur": true, "menu_bar_background": false}'
   '{"menu_bar_background": false}'
   '{"menu_bar_background": "no"}'
+  '{"glass": 0}'
+  '{"glass": 100}'
+  '{"glass": 250}'
+  '{"glass": "50"}'
 )
 (
   export TOM_ROOT=$PROJECT_ROOT
@@ -99,12 +103,12 @@ for (const style of ["classic", "sleek"]) for (const theme of ["tom-dark", "tom-
 })
 
 const radius = own => Skin.resolve("", changes(own), false).radius
-assert.deepEqual(radius({}), { window: 20, panel: 20, card: 14, menu: 14, control: 10, field: 10, item: 8, badge: 6, dock: 24, icon: 0.225, pill: true })
+assert.deepEqual(radius({}), { window: 22, panel: 22, card: 16, menu: 16, control: 10, field: 12, item: 8, badge: 6, dock: 26, icon: 0.225, pill: true })
 const square = radius({ roundness: 0 })
 assert(Object.values(square).every(value => !value), "0 is square everywhere")
 const own = radius({ radius: { control: 12 } })
-assert.deepEqual([own.control, own.field, own.item, own.badge, own.window], [12, 12, 10, 7, 20], "a group keeps its proportions")
-assert.equal(radius({ roundness: 200 }).window, 40)
+assert.deepEqual([own.control, own.field, own.item, own.badge, own.window], [12, 14, 10, 7, 22], "a group keeps its proportions")
+assert.equal(radius({ roundness: 200 }).window, 44)
 
 // The built-in values are the classic style. Damage costs only the damaged part.
 assert.deepEqual(Skin.resolve("", {}, false), JSON.parse(read("classic.tom-dark.0")), "no file")
@@ -115,7 +119,7 @@ damaged.layout.bar.start = "menu"
 damaged.source.shape.base.window = "big"
 damaged.future = { a: 1 }
 const repaired = Skin.resolve(JSON.stringify(damaged), {}, false)
-assert.deepEqual([repaired.layout.bar.start, repaired.radius.window, repaired.layout.launcher], [["menu", "app-menu"], 20, "grid"])
+assert.deepEqual([repaired.layout.bar.start, repaired.radius.window, repaired.layout.launcher], [["menu", "app-menu"], 22, "grid"])
 assert.equal(repaired.future, undefined)
 
 // The fixed default layout still describes the single default desktop.
@@ -128,7 +132,11 @@ const plain = Skin.resolve(read("sleek.tom-light.0"), {}, true)
 assert.deepEqual([plain.material.bar, plain.window.shadow, plain.motion], [{ opacity: 1, blur: false }, false, { move: false, fast: 0, normal: 0, slow: 0 }])
 const clearBar = Skin.resolve(read("sleek.tom-light.0"), { "appearance.menu-bar-background": false }, false)
 assert.deepEqual([clearBar.source.effects.menu_bar_background, clearBar.material.bar], [false, { opacity: 0, blur: false }])
-assert.deepEqual(JSON.parse(read("sleek.tom-light.0")).material.bar, { opacity: 0.64, blur: true })
+assert.deepEqual(JSON.parse(read("sleek.tom-light.0")).material.bar, { opacity: 0.62, blur: true })
+const glassy = JSON.parse(read("sleek.tom-light.19"))
+assert.ok(glassy.material.panel.opacity > JSON.parse(read("sleek.tom-light.0")).material.panel.opacity && glassy.glass === 100, "glass changes the material")
+assert.equal(JSON.parse(read("sleek.tom-light.18")).glass, 0)
+assert.equal(JSON.parse(read("sleek.tom-light.20")).glass, 50, "out-of-range glass falls back")
 JS
 pass "the shell and the renderer agree on ${#cases[@]} cases in every style and theme"
 

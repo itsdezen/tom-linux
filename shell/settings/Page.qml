@@ -374,9 +374,8 @@ Item {
     width: root.width
     height: Math.max(messageText.implicitHeight, 28) + root.shell.skin.space.m * 2
     radius: root.shell.skin.radius.card
-    color: root.shell.theme.colors.surface_raised
-    border.width: 1
-    border.color: strong ? root.shell.theme.colors.red : root.shell.theme.colors.accent
+    color: strong ? Qt.alpha(root.shell.theme.colors.red, 0.14) : root.shell.theme.colors.surface_raised
+    border.width: 0
     Label {
       id: messageText
       shell: root.shell

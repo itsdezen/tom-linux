@@ -14,8 +14,7 @@ Rectangle {
   height: visible ? Math.max(words.implicitHeight, shell.skin.space.control) + shell.skin.space.m * 2 : 0
   radius: shell.skin.radius.card
   color: shell.theme.colors.surface
-  border.width: shell.theme.geometry.border_width
-  border.color: region.localeState === "problem" ? shell.theme.colors.red : shell.theme.colors.border
+  border.width: 0
 
   Column {
     id: words
