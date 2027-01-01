@@ -125,7 +125,7 @@ def check_pieces(label):
     dock = panel("dock")
     if dock:
         mark = search(dock, "item.objectName === 'dock-mark' && item.visible && item.active", "String(item.color)")
-        check(mark in (accent, js("theme.colors.foreground")), f"{label}: the active dock indicator stays legible: {mark}")
+        check(mark == js("theme.colors.foreground"), f"{label}: the active dock indicator uses the neutral foreground: {mark}")
         # Hover uses a quiet neutral wash, never the accent.
         spot = search(dock, "item.objectName === 'dock-web'", "item.mapToItem(null, item.width / 2, item.height / 2)")
         if spot:

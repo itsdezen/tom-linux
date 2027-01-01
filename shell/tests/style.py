@@ -74,11 +74,16 @@ check(wait(lambda: js("apps.list.length") == 45), "45 apps are installed")
 bar, dock = panel("bar"), panel("dock")
 
 # --- dock -----------------------------------------------------------------------
+check(js("autohide", dock) is True and search(dock, named("dock-launcher"), "true") is None,
+      "the style hides the dock until needed, without an app-grid button")
+tom("settings", "set", "dock.autohide", "false")
+check(wait(lambda: js("config.user.dockAutohide") is False and js("revealed", dock) is True),
+      "the dock can be shown for its checks")
 ORDER = ("(function all(item) { var found = item.visible && /^dock-/.test(item.objectName) && !/shelf|mark|edge|corridor/.test(item.objectName) ? [item.objectName.slice(5)] : [];"
          " for (var i = 0; i < item.children.length; i++) found = found.concat(all(item.children[i])); return found })(contentItem)")
 order = lambda: js(ORDER, dock)
-check(order() == ["launcher", "files", "web", "foot", "line", "downloads", "trash"],
-      "the dock has the app grid, the pinned apps, a divider, Downloads and Trash")
+check(order() == ["files", "web", "foot", "line", "downloads", "trash"],
+      "the dock has the pinned apps, a divider, Downloads and Trash")
 check(search(dock, named("dock-line"), "true") is not None, "the divider between apps and places is drawn")
 picture("dock")
 press(dock, named("dock-web"), Qt.MouseButton.RightButton)
@@ -99,7 +104,7 @@ downloads = os.path.join(home, "Downloads")
 trash_dir = os.path.join(os.environ["XDG_DATA_HOME"], "Trash/files")
 check(js("dockPlaces.downloadsPath") == downloads and js("dockPlaces.trashPath") == trash_dir,
       "XDG_DATA_HOME and a default ~/Downloads set their paths")
-check(glyph("downloads") == "folder" and glyph("trash") == "trash", "Downloads and an empty Trash have their glyphs")
+check(glyph("downloads") == "folder-download" and glyph("trash") == "trash", "Downloads and an empty Trash have their glyphs")
 open_trash = ["bash", str(harness.REPO / "shell/services/open-trash.sh"), trash_dir]
 press(dock, named("dock-trash"))
 check(quickshell.commands[-1] == open_trash, "a click opens Trash through the file-manager helper, never a browser")
@@ -161,7 +166,7 @@ def drag(window, start, by):
 
 drag(dock, middle(dock, named("dock-files")), QPoint(130, 0))
 check(wait(lambda: js("config.user.pinned") == ["web", "foot", "files"], 3), "dragging an app changes the order")
-check(wait(lambda: order() == ["launcher", "web", "foot", "files", "line", "downloads", "trash"], 3), "which the dock keeps")
+check(wait(lambda: order() == ["web", "foot", "files", "line", "downloads", "trash"], 3), "which the dock keeps")
 shelf = "item.objectName === 'dock-shelf'"
 QTest.mouseClick(dock, Qt.MouseButton.RightButton, Qt.KeyboardModifier.NoModifier,
                  search(dock, shelf, "item.mapToItem(null, 4, item.height / 2)").toPoint())
@@ -182,6 +187,8 @@ check(size("web") > 1.5 > size("foot") > size("files") >= 1, "the nearest most")
 check((dock.width(), dock.height()) == rest, "without changing the window")
 check(search(dock, named("dock-web"), "item.mapToItem(null, 0, 0).y") >= 0, "and they fit in it")
 shoot(f"{STYLE}-dock-magnified")
+QTest.mouseMove(dock, QPoint(4, 2))
+QTest.qWait(80)
 tom("settings", "set", "dock.position", "left")
 check(wait(lambda: search(dock, shelf, "item.height > item.width")), "the dock goes to the side")
 picture("dock-left")
@@ -190,9 +197,8 @@ tom("settings", "reset", "dock.magnification")
 wait(lambda: js("config.user.dockPosition") is None and js("config.user.dockMagnification") is None)
 
 # --- app grid ----------------------------------------------------------------------
-dock = panel("dock")
-press(dock, named("dock-launcher"))
-check(js("surfaces.current") == "launcher", "its first button opens the app grid")
+js("surfaces.open('launcher', null)")
+check(js("surfaces.current") == "launcher", "the launcher opens the app grid")
 QTest.qWait(100)
 grid = panel("launcher")
 pages = lambda what: js(f"(function look(item) {{ if (item.pageCount !== undefined) return item.{what}; for (var i = 0; i < item.children.length; i++) {{ var found = look(item.children[i]); if (found !== null) return found }} return null }})(contentItem)", grid)
@@ -578,11 +584,11 @@ check(js("windows.halves(windows.list[0].handle)") is True and js("windows.halve
 js("surfaces.open('dock', null)")
 QTest.qWait(60)
 focused = lambda: js("activeFocusItem ? activeFocusItem.objectName : ''", dock)
-check(focused() == "dock-launcher", f"the dock has the keyboard: {focused()}")
+check(focused() == "dock-app4", f"the dock has the keyboard: {focused()}")
 QTest.keyClick(dock, Qt.Key.Key_Right)
 first = focused()
 QTest.keyClick(dock, Qt.Key.Key_End)
-check(first == "dock-app4" and focused() == "dock-trash", f"the arrows and End move past the line to the end places: {first} {focused()}")
+check(first == "dock-web" and focused() == "dock-trash", f"the arrows and End move past the line to the end places: {first} {focused()}")
 QTest.keyClick(dock, Qt.Key.Key_Left)
 QTest.keyClick(dock, Qt.Key.Key_Left)
 check(focused() == "dock-tom-settings", f"Left reaches the last app: {focused()}")
@@ -625,7 +631,7 @@ def whole(width, height, count, *settings):
     window = panel("dock")
     box = search(window, shelf, "[item.x, item.y, item.x + item.width, item.y + item.height]")
     first, last = (search(window, named(f"dock-{app}"), "[item.mapToItem(item.parent.parent.parent, 0, 0).x, item.mapToItem(item.parent.parent.parent, 0, 0).y, item.width]")
-                   for app in ("launcher", f"app{count}"))
+                   for app in ("app1", f"app{count}"))
     along = 1 if box[3] - box[1] > box[2] - box[0] else 0
     length = (window.width(), window.height())[along]
     ends = box[along] >= 18 and box[along + 2] <= length - 18 and abs(box[along] + box[along + 2] - length) <= 1

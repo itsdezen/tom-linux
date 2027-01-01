@@ -124,8 +124,8 @@ Variants {
     // Sugar over the pointer: only the dock on the screen it last entered wins.
     readonly property bool hoverHere: hover.hovered
     readonly property point hoverPosition: hover.point.position
-    onHoverHereChanged: updatePointer()
-    onHoverPositionChanged: if (shown || hoverHere) updatePointer()
+    onHoverHereChanged: pointerUpdate.restart()
+    onHoverPositionChanged: if (shown || hoverHere) pointerUpdate.restart()
     function pointerActive() { return hover.hovered }
     // The pointer, measured from the start of the places; far away without one.
     readonly property real pointer: !grows || !hoverHere || !revealed || dragged !== "" ? -100000
@@ -194,9 +194,15 @@ Variants {
       onTriggered: window.maybeHide()
     }
     Timer {
+      id: pointerUpdate
+      interval: 0
+      repeat: false
+      onTriggered: window.updatePointer()
+    }
+    Timer {
       interval: 50
       repeat: true
-      running: window.autohide && hover.hovered && !window.shown
+      running: window.autohide && hover.hovered && !window.shown && window.inEdge(hover.point.position)
       onTriggered: window.updatePointer()
     }
     function reveal() {
@@ -241,8 +247,8 @@ Variants {
 
     HoverHandler {
       id: hover
-      onHoveredChanged: Qt.callLater(window.updatePointer)
-      onPointChanged: Qt.callLater(window.updatePointer)
+      onHoveredChanged: pointerUpdate.restart()
+      onPointChanged: pointerUpdate.restart()
     }
     KeyedModel { id: order; keys: root.keys }
 

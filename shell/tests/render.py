@@ -29,6 +29,9 @@ check(wait(lambda: js("apps.list.length") == 5), "installed apps are listed")
 check("ghost" not in js("apps.list.map(a => a.id)"), "an app whose program is missing is not listed")
 check(js("windows.activeName") == "Web Browser", "the active window is matched to its app")
 check(wait(lambda: js("actions.themes.length") >= 2 and js("actions.styles.length") == 2), "themes and styles are listed")
+tom("settings", "set", "dock.autohide", "false")
+check(wait(lambda: js("skin.layout.dock.autohide") is True and js("config.user.dockAutohide") is False),
+      "the dock can be shown for its checks")
 EVERY = ("menu", "launcher", "search", "action-center", "notification-center")
 surfaces("classic", {name: name for name in EVERY})
 
