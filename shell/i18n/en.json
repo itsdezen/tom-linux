@@ -675,8 +675,6 @@
     "shell.module.text_recognition.name": "Text recognition",
     "shell.module.themes.description": "Kvantum, nwg-look and the Papirus icon theme beyond Tom core.",
     "shell.module.themes.name": "Extra themes and icons",
-    "shell.module.vietnamese_telex.description": "Type Vietnamese with Telex. Ctrl+Space turns it on and off, and nothing has to be set up.",
-    "shell.module.vietnamese_telex.name": "Vietnamese typing (Telex)",
     "shell.module.vm.description": "QEMU native machine emulation, libvirt, virt-manager, swtpm and VM networking tools.",
     "shell.module.vm.name": "Virtual machines",
     "shell.module.webapps.description": "Web App Manager with Firefox for installing sites as standalone web apps.",

@@ -675,8 +675,6 @@
     "shell.module.text_recognition.name": "Nhận dạng văn bản",
     "shell.module.themes.description": "Kvantum, nwg-look và bộ biểu tượng Papirus, ngoài những gì Tom có sẵn.",
     "shell.module.themes.name": "Chủ đề và biểu tượng bổ sung",
-    "shell.module.vietnamese_telex.description": "Gõ tiếng Việt bằng Telex. Ctrl+Space để bật và tắt, không cần thiết lập gì.",
-    "shell.module.vietnamese_telex.name": "Gõ tiếng Việt (Telex)",
     "shell.module.vm.description": "Giả lập máy bằng QEMU, libvirt, virt-manager, swtpm và công cụ mạng cho máy ảo.",
     "shell.module.vm.name": "Máy ảo",
     "shell.module.webapps.description": "Web App Manager với Firefox để cài trang web thành ứng dụng riêng.",
