@@ -15,9 +15,9 @@ Scope {
   readonly property var colors: {
     // BEGIN generated theme colors
     const result = {
-      background: "#191b1f",
-      foreground: "#d9dde3",
-      muted: "#8e959f",
+      background: "#181818",
+      foreground: "#e6e6e6",
+      muted: "#9b9b9b",
       accent: "#5b9bff",
       error: "#e5776f"
     }

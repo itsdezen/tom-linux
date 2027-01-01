@@ -5,10 +5,10 @@
 # BEGIN generated theme colors
 # Colors of the tom-dark theme; generated from themes/tom-dark/theme.json.
 # Change the theme, then run packages/tom-splash/render-assets.py.
-Window.SetBackgroundTopColor(0.098039, 0.105882, 0.121569);
-Window.SetBackgroundBottomColor(0.098039, 0.105882, 0.121569);
-global.text_red = 0.850980; global.text_green = 0.866667; global.text_blue = 0.890196;
-global.muted_red = 0.556863; global.muted_green = 0.584314; global.muted_blue = 0.623529;
+Window.SetBackgroundTopColor(0.094118, 0.094118, 0.094118);
+Window.SetBackgroundBottomColor(0.094118, 0.094118, 0.094118);
+global.text_red = 0.901961; global.text_green = 0.901961; global.text_blue = 0.901961;
+global.muted_red = 0.607843; global.muted_green = 0.607843; global.muted_blue = 0.607843;
 global.accent_red = 0.356863; global.accent_green = 0.607843; global.accent_blue = 1.000000;
 # END generated theme colors
 
