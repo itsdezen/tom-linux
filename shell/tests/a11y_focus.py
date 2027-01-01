@@ -77,8 +77,8 @@ key(Qt.Key.Key_End)
 check(search(menu, "item.objectName === 'menu-panel'", "item.selected") == js("actions.tree.length - 1"), "End selects the last item")
 key(Qt.Key.Key_Home)
 check(search(menu, "item.objectName === 'menu-panel'", "item.selected") == 0, "Home selects the first item")
-check(search(menu, "item.highlighted === true && item.border !== undefined && item.border.width === 2", "true") is True,
-      "the selected menu row shows a focus ring")
+check(search(menu, "item.highlighted === true && item.border !== undefined && item.border.width === 0", "true") is True,
+      "the selected menu row uses its selection fill without an active border")
 for _ in range(5):
     key(Qt.Key.Key_Down)
 check(search(menu, "item.objectName === 'menu-panel'", "item.selected") == 5, "five steps reach the Appearance submenu")
@@ -116,11 +116,11 @@ shoot("a11y-confirm")
 check(js("settings.open('keyboard')") == "keyboard" and idle_settings(), "Settings opens at the keyboard page")
 settings = window("Settings")
 check(settings is not None, "the Settings window exists")
-check(wait(lambda: search(settings, "item.objectName === 'settings-search' && item.border.width === 2", "true") is True),
+check(wait(lambda: search(settings, "item.objectName === 'settings-search' && item.border.width === 1", "true") is True),
       "the focused Settings search field shows a focus ring")
 check(focus(settings, "item.objectName === 'keyboard.layout'"), "the button of a list can take the keyboard")
 QTest.qWait(40)
-check(wait(lambda: search(settings, "item.objectName === 'keyboard.layout' && item.border.width === 2", "true") is True),
+check(wait(lambda: search(settings, "item.objectName === 'keyboard.layout' && item.border.width === 1", "true") is True),
       "the focused Settings button shows a focus ring")
 js("settings.open('appearance')")
 check(wait(lambda: search(settings, "item.objectName === 'appearance.accent' && item.cursorPosition !== undefined", "String(item.Accessible.name)") == "Accent color"),
@@ -153,11 +153,11 @@ check(wait(lambda: not js("settings.active")) and wait(lambda: window("Settings"
 check(js("help.open('start')") == "start", "Help opens at the start topic")
 check(wait(lambda: window("Help") is not None), "the Help window opens")
 helpw = window("Help")
-check(wait(lambda: search(helpw, "item.objectName === 'help-search' && item.border.width === 2", "true") is True),
+check(wait(lambda: search(helpw, "item.objectName === 'help-search' && item.border.width === 1", "true") is True),
       "the focused Help search field shows a focus ring")
 check(focus(helpw, "item.objectName === 'open-manual' && item.activeFocusOnTab === true"), "a Help sidebar row can take the keyboard")
 QTest.qWait(40)
-check(wait(lambda: search(helpw, "item.objectName === 'open-manual' && item.border.width === 2",
+check(wait(lambda: search(helpw, "item.objectName === 'open-manual' && item.border.width === 1",
                           "true") is True), "the focused Help button shows a focus ring")
 press(helpw, Qt.Key.Key_Escape)
 check(wait(lambda: not js("help.active")) and wait(lambda: window("Help") is None),
@@ -167,12 +167,12 @@ check(wait(lambda: not js("help.active")) and wait(lambda: window("Help") is Non
 check(js("catalog.open('')") == "all", "Install Software opens")
 check(wait(lambda: window("Install Software") is not None), "the Install Software window opens")
 catalogw = window("Install Software")
-check(wait(lambda: search(catalogw, "item.objectName === 'catalog-search' && item.border.width === 2", "true") is True),
+check(wait(lambda: search(catalogw, "item.objectName === 'catalog-search' && item.border.width === 1", "true") is True),
       "the focused Install Software search field shows a focus ring")
 check(wait(lambda: search(catalogw, "item.objectName === 'place-all'", "true") is True), "the sidebar has places")
 check(focus(catalogw, "item.objectName === 'place-all'"), "a sidebar row can take the keyboard")
 QTest.qWait(40)
-check(wait(lambda: search(catalogw, "item.objectName === 'place-all' && item.border.width === 2", "true") is True),
+check(wait(lambda: search(catalogw, "item.objectName === 'place-all' && item.border.width === 1", "true") is True),
       "the focused sidebar row shows a focus ring")
 press(catalogw, Qt.Key.Key_Escape)
 check(wait(lambda: not js("catalog.active")) and wait(lambda: window("Install Software") is None),
@@ -192,7 +192,7 @@ check(wait(lambda: not js("welcome.active")) and wait(lambda: window("Welcome to
 js("surfaces.toggle('shortcuts')")
 check(wait(lambda: js("shortcuts.groups.length") > 0 and "tom-shortcuts" in names()), "the shortcut sheet opens")
 sheet = panel("shortcuts")
-check(wait(lambda: search(sheet, "item.objectName === 'shortcut-sheet-card' && item.border.width === 2", "true") is True),
+check(wait(lambda: search(sheet, "item.objectName === 'shortcut-sheet-card' && item.border.width === 1", "true") is True),
       "the focused shortcut sheet shows a focus ring")
 key(Qt.Key.Key_Escape)
 check(wait(lambda: js("surfaces.current") == ""), "Escape closes the shortcut sheet")

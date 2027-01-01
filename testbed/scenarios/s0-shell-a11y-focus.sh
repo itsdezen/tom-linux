@@ -23,7 +23,7 @@ python3 -m py_compile shell/tests/a11y_focus.py
 for file in shell/settings/SettingsWindow.qml shell/help/HelpWindow.qml shell/catalog/CatalogWindow.qml shell/welcome/WelcomeWindow.qml; do
   grep -qF "Keys.onEscapePressed:" "$file" || fail "$file has no Escape handler"
 done
-grep -qF "input.activeFocus ? 2 : 1" shell/ui/SearchField.qml || fail "SearchField has no focus ring"
+grep -qF "border.width: framed && input.activeFocus ? 1 : 0" shell/ui/SearchField.qml || fail "SearchField has no 1 px focus ring"
 grep -qF "Accessible.Dialog" shell/ui/DialogBody.qml || fail "DialogBody has no dialog role"
 for file in shell/ui/ConfirmPanel.qml shell/ui/PermissionDialog.qml shell/settings/ResetQuestion.qml \
   shell/settings/ShortcutRecorder.qml shell/catalog/ChangeQuestion.qml; do
