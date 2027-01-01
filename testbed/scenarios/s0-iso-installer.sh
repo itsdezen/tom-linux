@@ -817,7 +817,7 @@ choice_plan() {
   "$INSTALLER" --plan --platform aarch64 --profile recommended --no-encrypt --disk /dev/vda --user alice \
     --root-uuid "$ROOT_UUID" --esp-uuid "$ESP_UUID" --mirror "$TMP/mirror" --fixture --packages-mode fixture "$@"
 }
-asked='{"language":"vi","style":"classic","super_position":"alt","workspace":"numbers","browser":"firefox","terminal":"foot","font":"fantasque-sans-mono","shell":"zsh","tools":[],"preset":"none","telex":false,"cjk_fonts":false}'
+asked='{"language":"vi","style":"classic","super_position":"alt","workspace":"numbers","browser":"firefox","terminal":"foot","font":"fantasque-sans-mono","shell":"zsh","tools":[],"preset":"none","cjk_fonts":false}'
 printf '%s\n' vi 2 |
   choice_plan >"$TMP/choices.json" 2>"$TMP/choices.err" || fail "$(cat "$TMP/choices.err")"
 assert_eq "$(jq -Sc .manifest.choices "$TMP/choices.json")" "$(jq -Sc . <<<"$asked")" "answers of the menus"
@@ -857,9 +857,9 @@ both = choices.check(table, {"workspace": "numbers", "super_position": "win"}, "
 assert choices.files(table, both)[keyboard] == "super-position = win\nworkspace-mode = numbers\n"
 print("ok - interactive collect asks only language and workspace and keeps fixed defaults")
 PY
-assert_eq "$(choice_plan --telex --cjk-fonts </dev/null 2>/dev/null | jq -c '.manifest.installer_profile.modules')" '["cjk-fonts","vietnamese-telex"]' "Telex and the fonts are modules"
+assert_eq "$(choice_plan --cjk-fonts </dev/null 2>/dev/null | jq -c '.manifest.installer_profile.modules')" '["cjk-fonts"]' "the CJK fonts are a module and Telex needs none"
 flags=(--language vi --style sleek --super-position win --workspace numbers --locale vi_VN.UTF-8 --timezone Asia/Ho_Chi_Minh
-  --keymap de --browser firefox --terminal foot --font maple-mono --telex --cjk-fonts --shell bash
+  --keymap de --browser firefox --terminal foot --font maple-mono --cjk-fonts --shell bash
   --tool zoxide --tool starship)
 choice_plan "${flags[@]}" </dev/null 2>/dev/null >"$TMP/choices-flags.json"
 assert_eq "$(jq -c '.manifest.choices | [.style, .super_position, .workspace]' "$TMP/choices-flags.json")" \
@@ -887,8 +887,8 @@ jq '. + {language: "vi", locale: "vi_VN.UTF-8", timezone: "Asia/Ho_Chi_Minh", ke
   "$TMP/choices-config.json" >"$TMP/choices-config-old.json"
 assert_eq "$("$INSTALLER" --plan --config "$TMP/choices-config-old.json" | jq -c '[.manifest.choices.language, .manifest.locale, .manifest.timezone, .manifest.keymap, .manifest.choices.style, .manifest.choices.super_position, .manifest.choices.workspace]')" \
   '["vi","vi_VN.UTF-8","Asia/Ho_Chi_Minh","de","sleek","win","numbers"]' "old configuration keys still work"
-out=$(choice_plan </dev/null 2>/dev/null | jq -c '[.manifest | .locale, .timezone, .keymap, .choices.language, .choices.style, .choices.super_position, .choices.workspace, .choices.browser, .choices.terminal, .choices.font, .choices.telex, .choices.cjk_fonts, .choices.shell, .choices.tools, .choices.preset]')
-assert_eq "$out" '["en_US.UTF-8","UTC","us","en","classic","alt","letters","firefox","foot","fantasque-sans-mono",false,false,"zsh",[],"none"]' "defaults"
+out=$(choice_plan </dev/null 2>/dev/null | jq -c '[.manifest | .locale, .timezone, .keymap, .choices.language, .choices.style, .choices.super_position, .choices.workspace, .choices.browser, .choices.terminal, .choices.font, .choices.cjk_fonts, .choices.shell, .choices.tools, .choices.preset]')
+assert_eq "$out" '["en_US.UTF-8","UTC","us","en","classic","alt","letters","firefox","foot","fantasque-sans-mono",false,"zsh",[],"none"]' "defaults"
 for bad in "--browser invalidbrowser" "--terminal invalidterm" "--style aqua" "--font comic" "--shell csh" \
   "--tool mise" "--tool brew" "--tool-preset bogus" "--language zz" "--super-position ctrl" "--workspace bogus"; do
   read -ra options <<<"$bad"

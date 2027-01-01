@@ -236,7 +236,7 @@ Commands:
   validate [--json]                        Check schemas, placeholders and keys
 
 Locale selection: --locale, then TOM_LANG, LC_ALL, LC_MESSAGES, LANG; unknown
-environment locales fall back to English. LOCALE=vi is Vietnamese.
+environment locales fall back to English; any shipped catalog can be selected.
 """
 
 

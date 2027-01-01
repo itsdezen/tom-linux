@@ -98,13 +98,15 @@ tom_splash_qml_available() {
 }
 
 # Captures the texts of the selected Plymouth theme for the QML UI, so the
-# English and Vietnamese splash prompts stay the same.
+# splash prompts in any installed language stay the same.
 tom_splash_texts() {
-  local theme=tom file
+  local theme=tom match file
 
-  if [[ -r /etc/plymouth/plymouthd.conf ]] &&
-    grep -q '^Theme=tom-vi' /etc/plymouth/plymouthd.conf 2>/dev/null; then
-    theme=tom-vi
+  if [[ -r /etc/plymouth/plymouthd.conf ]]; then
+    match=$(sed -n 's/^Theme=\(tom-[A-Za-z0-9_-]*\)$/\1/p' /etc/plymouth/plymouthd.conf 2>/dev/null | tail -n 1)
+    if [[ -n $match && -r /usr/share/plymouth/themes/$match/$match.plymouth ]]; then
+      theme=$match
+    fi
   fi
   file="/usr/share/plymouth/themes/$theme/$theme.plymouth"
   if [[ -r $file ]]; then

@@ -42,22 +42,12 @@
     "font": "HK",
     "layout": "us"
   },
-  "telex": {
+  "unikey": {
     "label": "Vietnamese (Telex)",
     "packages": [
-      "fcitx5",
       "fcitx5-unikey"
     ],
     "font": "",
-    "layout": "us",
-    "module": "vietnamese-telex",
-    "installer_flag": "--telex",
-    "optional": true,
-    "default": false,
-    "config": {
-      "InputMethod": "Telex",
-      "OutputCharset": "Unicode",
-      "toggle": "Ctrl+Space"
-    }
+    "layout": "us"
   }
 }

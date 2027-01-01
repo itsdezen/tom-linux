@@ -4,7 +4,7 @@
 Apps, fonts and terminal tools come from install/installer/choices.json, one
 option per kind, or several for `tools`. Of these only what is chosen gets
 installed. Style, language, the Super key and workspace mode are settings;
-Telex and the fonts for Chinese, Japanese and Korean are modules.
+optional modules are listed in MODULES.
 """
 
 import json
@@ -39,7 +39,7 @@ SETTINGS = {
     "workspace": ("letters", "numbers"),
 }
 # Yes or no; a yes adds the module.
-MODULES = {"telex": "vietnamese-telex", "cjk_fonts": "cjk-fonts"}
+MODULES = {"cjk_fonts": "cjk-fonts"}
 SKEL = "etc/skel"
 WEB_TYPES = ("text/html", "application/xhtml+xml", "x-scheme-handler/http", "x-scheme-handler/https")
 # Default handlers for the basic desktop apps that every Tom root installs.
@@ -160,7 +160,7 @@ def check(table, chosen, arch):
     result.update({key: value for key, value in chosen.items() if value is not None})
     for kind, values in SETTINGS.items():
         if result[kind] not in values:
-            choices = "one of the 69 languages" if kind == "language" else ", ".join(values)
+            choices = f"one of the {len(values)} languages" if kind == "language" else ", ".join(values)
             raise ChoiceError(f"unknown {kind.replace('_', ' ')}: {result[kind]!r} (use {choices})")
     for kind in MODULES:
         if not isinstance(result[kind], bool):
@@ -229,9 +229,6 @@ def add_arguments(parser):
     parser.add_argument("--workspace",
                         help="workspace mode of the desktop: letters (default; work, entertain, random) "
                              "or numbers (workspaces 1-9)")
-    parser.add_argument("--telex", dest="telex", action="store_true", default=None,
-                        help="Vietnamese typing with Telex; Ctrl+Space turns it on and off")
-    parser.add_argument("--no-telex", dest="telex", action="store_false")
     parser.add_argument("--cjk-fonts", dest="cjk_fonts", action="store_true", default=None,
                         help="fonts for Chinese, Japanese and Korean text (about 300 MB)")
     parser.add_argument("--no-cjk-fonts", dest="cjk_fonts", action="store_false")

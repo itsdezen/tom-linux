@@ -478,20 +478,12 @@
       "apps": [],
       "category": "language",
       "conflicts": [],
-      "description": "Fcitx5 input method framework with Chinese, Korean, m17n and Vietnamese layouts.",
+      "description": "Additional Fcitx5 input engines with Chinese, Korean and m17n layouts.",
       "hidden": false,
       "id": "input-methods",
       "name": "Input methods",
       "offline": true,
       "package_availability": [
-        {
-          "architectures": [
-            "aarch64",
-            "x86_64"
-          ],
-          "package": "fcitx5",
-          "versions": {}
-        },
         {
           "architectures": [
             "aarch64",
@@ -539,25 +531,15 @@
           ],
           "package": "fcitx5-qt",
           "versions": {}
-        },
-        {
-          "architectures": [
-            "aarch64",
-            "x86_64"
-          ],
-          "package": "fcitx5-unikey",
-          "versions": {}
         }
       ],
       "packages": [
-        "fcitx5",
         "fcitx5-configtool",
         "fcitx5-gtk",
         "fcitx5-qt",
         "fcitx5-chinese-addons",
         "fcitx5-hangul",
-        "fcitx5-m17n",
-        "fcitx5-unikey"
+        "fcitx5-m17n"
       ],
       "provides": [
         "input.method"
@@ -1041,44 +1023,6 @@
       "recommended": false,
       "requires": [],
       "size": "~250 MB"
-    },
-    {
-      "apps": [],
-      "category": "language",
-      "conflicts": [],
-      "description": "Type Vietnamese with Telex. Ctrl+Space turns it on and off, and nothing has to be set up.",
-      "hidden": false,
-      "id": "vietnamese-telex",
-      "name": "Vietnamese typing (Telex)",
-      "offline": true,
-      "package_availability": [
-        {
-          "architectures": [
-            "aarch64",
-            "x86_64"
-          ],
-          "package": "fcitx5",
-          "versions": {}
-        },
-        {
-          "architectures": [
-            "aarch64",
-            "x86_64"
-          ],
-          "package": "fcitx5-unikey",
-          "versions": {}
-        }
-      ],
-      "packages": [
-        "fcitx5",
-        "fcitx5-unikey"
-      ],
-      "provides": [
-        "input.vietnamese"
-      ],
-      "recommended": false,
-      "requires": [],
-      "size": "~15 MB"
     },
     {
       "apps": [],

@@ -4,7 +4,7 @@ The Arch-based install ISO boots into `tom-installer` on tty1 through `kmscon` (
 
 ## Flow
 
-1. Choose language and workspace mode (`letters` default or `numbers`). Language choices match Settings/Welcome (69 languages, English first); Tom's installer text is English and Tiếng Việt.
+1. Choose language and workspace mode (`letters` default or `numbers`). Language choices match Settings/Welcome (69 equal languages, English default); installer text uses the chosen catalog with English fallback. Region locale and time zone are separate from the display language: region Vietnam seeds Telex without a module and keeps English (US) as the default keyboard.
 2. Defaults: Firefox, foot, Inter + Fantasque Nerd Font, zsh, recommended profile and the fixed default desktop with Super in Command position. Alternate config values/flags remain accepted for automation.
 3. Disk encryption is LUKS2 (optional TPM2 PIN); the desktop opens without a second password (autologin, configurable). GPT has an ESP plus Btrfs root with `@`, `@home`, `@snapshots`, `@log` (`compress=zstd:3,noatime`). Install disks must be at least 8 GB; internal disks sort before removable/USB disks.
 4. Select disk, account, passphrase, confirm erase (default No). Validation loops on mistakes; confirmation happens only after the medium/root archive check. The root archive check shows progress and caches successful verification. Installation validates the offline mirror, assembles the root with `tom-root-build`, copies it, builds systemd-boot/UKI or Limine images and writes `/etc/tom/install.json` without secrets.
@@ -17,7 +17,7 @@ The TUI uses the full terminal (80x24 minimum) with the Tom mark, centered quest
 
 ## Choices
 
-Interactive questions: language and workspace mode. Fixed defaults or automation flags cover browser (`firefox`), terminal (`foot`), font, shell (`zsh|bash|fish`), tool presets, Telex/CJK module flags, locale, timezone, keymap, Super position (`alt|win`), and style id. Only chosen packages install; unsupported options are shown unavailable and refused. Choices write mime/terminal defaults, `/etc/skel` config and `/etc/tom/install.json`.
+Interactive questions: language and workspace mode. Fixed defaults or automation flags cover browser (`firefox`), terminal (`foot`), font, shell (`zsh|bash|fish`), tool presets, CJK fonts module (`--cjk-fonts`), region locale, time zone, keymap, Super position (`alt|win`), and style id. Only chosen packages install; unsupported options are shown unavailable and refused. Choices write mime/terminal defaults, `/etc/skel` config and `/etc/tom/install.json`. Fcitx5 and Telex are base packages, never an installer module.
 
 ## Non-interactive use
 

@@ -67,7 +67,6 @@ CONFIG_KEYS = {
 }
 # Part of the configuration as it is; the shell and its tools are in "advanced".
 CHOICE_KEYS = ("language", "super_position", "style", "workspace", "browser", "terminal", "font", *choices.MODULES)
-LOCALES = ("en_US.UTF-8", "vi_VN.UTF-8")
 # Console keymaps that systemd's kbd-model-map also has a desktop layout for.
 KEYMAPS = (
     ("us", "English (US)"), ("uk", "English (UK)"), ("us-acentos", "English (US, international)"),
@@ -403,7 +402,7 @@ def prompt_value(prompt, default=None):
 
 # Texts added after the first installed image; an older catalog still shows
 # the TUI in English instead of raw keys when only the tom-boot runtime is
-# updated. The shipped en/vi catalogs are the normal source.
+# updated. The shipped i18n catalogs are the normal source.
 FALLBACK_TEXTS = {
     "installer.tui.welcome.tagline": "A quiet, minimal desktop, complete when needed.",
     "installer.tui.welcome.action": "Install Tom",
@@ -476,9 +475,9 @@ def prompt_yes_no(prompt, default=True, optional=False):
         answer = answer.lower()
         if not answer:
             return default
-        if answer in ("y", "yes", "c", "co", "có"):
+        if answer in ("y", "yes"):
             return True
-        if answer in ("n", "no", "k", "khong", "không"):
+        if answer in ("n", "no"):
             return False
         raise InstallerError(tr("installer.error.yes_no", answer=answer))
 
@@ -555,7 +554,7 @@ def mirror_packages(cfg):
 
 
 def language_options():
-    """The same list as Settings and Welcome; the installer itself speaks English and Tiếng Việt."""
+    """The same list as Settings and Welcome; the installer text uses the chosen catalog with English fallback."""
     return [
         Option(item["id"], f"{item['name']} - {item['detail']}" if item["detail"] != item["name"] else item["name"])
         for item in choices.LANGUAGES["options"]
@@ -563,7 +562,18 @@ def language_options():
 
 
 def locale_options():
-    return [Option(name, f"{name} - {tr('installer.locale.' + name.split('_')[0])}") for name in LOCALES]
+    path = repo_root() / "config/i18n/regions.json"
+    try:
+        regions = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise InstallerError(f"cannot read {path}: {exc}")
+    seen, options = set(), []
+    for key, entry in sorted(regions.items(), key=lambda item: (item[0] != "en-US", item[0])):
+        if entry["locale"] in seen:
+            continue
+        seen.add(entry["locale"])
+        options.append(Option(entry["locale"], f"{entry['locale']} - {entry['name']}"))
+    return options
 
 
 def timezone_options():
@@ -637,7 +647,7 @@ class Offers:
         return self.available is not None and any(name not in self.available for name in module["packages"])
 
     def modules(self):
-        """The modules of the Custom profile, Telex and the fonts of `choices.MODULES` too."""
+        """The modules of the Custom profile and the fonts of `choices.MODULES` too."""
         titles = {module: tr("installer.module." + kind) for kind, module in choices.MODULES.items()}
         return [
             Option(name, f"{name} - {titles.get(name, module['name'])}", "" if not self.missing(module) else self.reason([]))
@@ -809,7 +819,7 @@ def tpm2_offered(cfg):
 
 def complete(cfg, supplied, generate_uuids):
     """Fill in what follows from the answers."""
-    # Telex and the fonts are answers of their own in the configuration.
+    # Optional modules of choices.MODULES are answers of their own in the configuration.
     for kind, module in choices.MODULES.items():
         if module in cfg["modules"] and "modules" not in supplied:
             cfg["modules"] = [name for name in cfg["modules"] if name != module]

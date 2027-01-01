@@ -66,6 +66,12 @@ for catalog in "$PROJECT_ROOT"/shell/i18n/*.json; do
 done
 pass "Welcome and Help float in every language"
 
+# The input method variables are set when Fcitx5 is installed.
+if command -v fcitx5 >/dev/null 2>&1; then
+  assert_eq "$(hypr 'for _, name in ipairs({ "GTK_IM_MODULE", "QT_IM_MODULE", "SDL_IM_MODULE", "XMODIFIERS" }) do print(record.env[name] or "-") end' | tr '\n' ' ')" \
+    "fcitx fcitx fcitx @im=fcitx " "input method environment"
+fi
+
 # Settings shows the registry's defaults, so the configuration must use them.
 assert_eq "$(hypr 'for key, value in pairs(record.config) do print(key .. "=" .. tostring(value)) end' | grep '^input' | LC_ALL=C sort)" \
   "$( (jq -r '.settings[] | select(.hyprland[0] == "input" and .default != null) | "\(.hyprland | join("."))=\(.default)"' \
@@ -129,11 +135,11 @@ rm "$TMP/bin/fcitx5-remote" "$TMP/bin/hyprctl"
 rm "$TOM_VCONSOLE_CONF"
 
 # The input method finds the defaults of the module, then those of the system.
-mkdir -p "$TMP/fragments/vietnamese-telex/xdg/fcitx5" "$TMP/fragments/office/env.d"
+mkdir -p "$TMP/fragments/demo/xdg/fcitx5" "$TMP/fragments/office/env.d"
 printf '#!/bin/sh\necho "$* $XDG_CONFIG_DIRS"\n' >"$TMP/bin/fcitx5"
 chmod +x "$TMP/bin/fcitx5"
 input_method() { env -u XDG_CONFIG_DIRS TOM_FRAGMENTS_DIR="$TMP/fragments" PATH="$TMP/bin:$PATH" bash "$PROJECT_ROOT/config/hypr/input-method.sh"; }
-assert_eq "$(input_method)" "--replace $TMP/fragments/vietnamese-telex/xdg:/etc/xdg" "input method with a module"
+assert_eq "$(input_method)" "--replace $TMP/fragments/demo/xdg:/etc/xdg" "input method with a module"
 rm -r "$TMP/fragments"
 assert_eq "$(input_method)" "--replace /etc/xdg" "input method without a module"
 rm "$TMP/bin/fcitx5"

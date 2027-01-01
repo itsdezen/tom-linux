@@ -195,15 +195,20 @@ assert locales["ar"].get("direction") == "rtl" and locales["fa"].get("direction"
 assert locales["bn"].get("zeroDigit") == "০" and locales["fa"].get("zeroDigit") == "۰"
 regions = load("config/i18n/regions.json")
 assert len(regions) == 129, len(regions)
-assert regions["en-US"] == {"name": "English (United States)", "locale": "en_US.UTF-8"}
-assert regions["en-DK"] == {"name": "English (Denmark)", "locale": "en_DK.UTF-8"}
+assert regions["en-US"] | {} == {
+    "name": "English (United States)", "locale": "en_US.UTF-8", "region": "US", "timezone": "America/New_York"}
+assert regions["en-DK"] | {} == {
+    "name": "English (Denmark)", "locale": "en_DK.UTF-8", "region": "DK", "timezone": "Europe/Copenhagen"}
 for choice in reg_regions:
     entry = regions[format_locale(choice["value"])]
-    assert entry == {"name": choice["label"], "locale": choice["value"]}, (choice, entry)
+    assert entry["name"] == choice["label"] and entry["locale"] == choice["value"], (choice, entry)
+    assert len(entry["region"]) == 2 and entry["timezone"], entry
+assert regions["en-US"]["region"] == "US" and regions["en-US"]["timezone"] == "America/New_York"
+assert regions["vi-VN"]["region"] == "VN" and regions["vi-VN"]["timezone"] == "Asia/Ho_Chi_Minh"
 samples = load("config/i18n/format-samples.json")
 assert len(samples) == 55 and "en_US.UTF-8" in samples and "vi_VN.UTF-8" in samples
 defaults = load("config/i18n/language-defaults.json")
-assert len(defaults) == 50 and sum("timezone" in value for value in defaults.values()) == 46
+assert len(defaults) == 50 and all("keyboard" in value and "timezone" not in value for value in defaults.values())
 keyboards = load("config/i18n/keyboards.json")
 assert len(keyboards["layouts"]) == 52
 assert len(keyboards["keymap_xkb"]) == 8
@@ -212,10 +217,11 @@ assert keyboards["tom_layouts"] == [{"label": item["label"], "layout": item["val
 assert len(keyboards["tom_layouts"]) == 85
 assert "plural_category" in (root / "config/i18n/plural.jq").read_text(encoding="utf-8")
 methods = load("config/i18n/input-methods.json")
-assert len(methods) == 7 and set(methods) == {"none", "mozc", "hangul", "pinyin", "chewing", "cangjie5", "telex"}
-assert methods["telex"]["optional"] is True and methods["telex"]["default"] is False
-assert methods["telex"]["module"] == "vietnamese-telex" and methods["telex"]["installer_flag"] == "--telex"
-assert all(value.get("default", False) is False for value in methods.values())
+assert len(methods) == 7 and set(methods) == {"none", "mozc", "hangul", "pinyin", "chewing", "cangjie5", "unikey"}
+presets = load("default/input-methods/presets.json")
+assert methods == presets, "the published presets and the input catalog agree"
+assert methods["unikey"] == {"label": "Vietnamese (Telex)", "packages": ["fcitx5-unikey"], "font": "", "layout": "us"}
+assert all("module" not in value and "installer_flag" not in value for value in methods.values())
 
 ported_locales = load("default/i18n/locales.json")
 assert set(ported_locales) == set(locales)
@@ -256,12 +262,11 @@ for item in options:
     assert item["keyboard"] == layout_label[reg["layout"]], item["id"]
 
 assert "telex" not in {layout_label[item["layout"]] for item in options}
-telex_module = load("modules/vietnamese-telex/module.json")
-assert telex_module["id"] == "vietnamese-telex" and telex_module["recommended"] is False
+assert not (root / "modules/vietnamese-telex").exists()
 sys.path.insert(0, str(root / "lib/tom"))
 import choices
-assert choices.MODULES["telex"] == "vietnamese-telex"
-assert choices.defaults(choices.load(root))["telex"] is False
+assert "telex" not in choices.MODULES and choices.MODULES == {"cjk_fonts": "cjk-fonts"}
+assert "telex" not in choices.defaults(choices.load(root))
 assert choices.defaults(choices.load(root))["cjk_fonts"] is False
 
 shell_en = load("shell/i18n/en.json")["strings"]
@@ -271,11 +276,9 @@ assert len([key for key in shell_en if key.startswith("shell.settings.choice.key
 for item in reg_layouts:
     key = "shell.settings.choice.keyboard.layout." + item["value"]
     assert shell_en.get(key) and shell_vi.get(key), key
-assert shell_en["shell.module.vietnamese_telex.name"] == telex_module["name"]
-assert shell_vi["shell.module.vietnamese_telex.name"]
 print(
     "ok - language data: 50 locales, 50 catalogs x 4 files, 69 languages, "
-    "129 regions, 52 layouts + 85 tom_layouts, optional Telex"
+    "129 regions, 52 layouts + 85 tom_layouts, Telex as a normal input preset"
 )
 PY
 pass "language, region and keymap data is complete and consistent"

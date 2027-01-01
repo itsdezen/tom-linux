@@ -70,6 +70,8 @@ xdg-desktop-portal-hyprland   # Hyprland portal backend for screencast and file 
 xdg-desktop-portal-gtk        # GTK portal backend fallback for non-Hyprland protocols
 xdg-user-dirs                 # standard user folder names and XDG user directories update
 xdg-terminal-exec             # default terminal launcher protocol used by the shell
+fcitx5                        # input method framework available by default for every language
+fcitx5-unikey                 # Vietnamese Telex input engine available without a module
 mesa                          # Mesa OpenGL/Vulkan userspace and software rendering fallback
 vulkan-icd-loader             # Vulkan ICD loader; device ICD packages are installed from hardware candidates
 libinput                      # input device handling library used by the compositor

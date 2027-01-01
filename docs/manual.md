@@ -77,11 +77,11 @@ Super behaves like the primary modifier (Command position). Choose physical plac
 
 `tom migrate` (also run by `tom update apply`) adds missing default user files, replaces known unmodified Tom defaults in place, preserves customized files and unrelated packages/configs, and installs missing default packages only when available; runs are idempotent and never remove packages.
 
-## Language and translations
+## Language, region and input methods
 
-`language.locale` selects the interface language; `language.conf` and Welcome/Settings update it live. English is the base and any catalog under `shell/i18n/` or `i18n/` loads generically, with missing strings falling back to English per key. Language and region are independent: `language.format` sets regional formats and the time zone is separate, while the shell displays dates in the chosen interface language. `tom i18n locales|list|missing|translate|format|validate` works offline on CLI catalogs; shell catalogs live under `shell/i18n/`.
+`language.locale` selects the interface language; `language.conf` and Welcome/Settings update it live. English is the base and any catalog under `shell/i18n/` or `i18n/` loads generically, with missing strings falling back to English per key; all shipped catalogs and all 69 installer/Welcome languages are equal choices. Language, region and time zone are separate plain-file choices. `language.format` (the region choice, stored as legacy `locale`) sets region metadata and its time zone and never changes the interface language or turns dates into another language; the shell displays dates in the chosen interface language. `tom-region-locale` writes `LANG` and `LC_*` formats from the chosen language and applies the region's time zone; `tom-region-timezone <zone>` sets an explicit one. Defaults are English, United States, English (US) keyboard and UTC. `tom i18n locales|list|missing|translate|format|validate` works offline on CLI catalogs; shell catalogs live under `shell/i18n/`.
 
-Keyboard and input-source defaults are English (US). Input Sources in Settings and the menu bar list the keyboard plus the generic Fcitx5 engines (including Vietnamese Telex) with add, remove, reorder and Ctrl+Space switching. Choosing Region Vietnam adds Telex alongside the US keyboard without activating it; other regions only add it when chosen.
+Fcitx5 and the Telex engine are installed by default. Input Sources in Settings and the menu bar list the keyboard plus the generic Fcitx5 engines equally (Pinyin, Hangul, Mozc, Telex, …) with add, remove, reorder and Ctrl+Space switching; selecting one adds it without installing a module. Choosing region Vietnam automatically adds Telex next to the English (US) keyboard, inactive, and leaves English (US) as the default; other regions only add it when chosen. Other optional engines stay available through the `input-methods` module.
 
 ## Accessibility and keyboard focus
 
@@ -119,7 +119,7 @@ tom settings list|get|set|reset|apply|show|path|edit|diff|refresh
 tom style list|show|set ; tom theme list|show|set|apply
 tom cursor build|install|remove|status
 tom lock ; tom welcome
-tom keyboard show|super-position|preset|cheatsheet|list|bind|reset|apply
+tom keyboard show|super-position|preset|cheatsheet|list|bind|reset|apply|input-methods
 tom catalog | app search|install|remove | catalog list|plan|install|remove|status
 tom modules list|plan|add|remove|apply ; module list|show|plan|add|remove|apply
 tom rollcall [--json] ; tom hw platform|refresh|preflight

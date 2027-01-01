@@ -4,6 +4,9 @@ Description=Fcitx5 input methods and XCompose sequences
 # user manager knows WAYLAND_DISPLAY and DISPLAY. `tom restart xcompose` and
 # D-Bus activation (default/input-methods/org.fcitx.Fcitx5.service) use it too.
 After=graphical-session.target
+# A crashing input method must not restart forever or hold up the session.
+StartLimitIntervalSec=30
+StartLimitBurst=3
 # The wayland connection dies with the compositor, so follow the session rather
 # than linger against a socket that is gone.
 PartOf=graphical-session.target
@@ -17,6 +20,7 @@ ConditionPathExists=/usr/bin/fcitx5
 
 [Service]
 Type=dbus
+TimeoutStartSec=10
 BusName=org.fcitx.Fcitx5
 # Adds the defaults of the modules, then runs `fcitx5 --replace`, which takes
 # the bus name from an fcitx5 started outside the unit.

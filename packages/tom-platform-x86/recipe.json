@@ -1,6 +1,6 @@
 {
   "name": "tom-platform-x86",
-  "pkgrel": 3,
+  "pkgrel": 4,
   "description": "Tom x86_64 platform profile: documented default desktop and hardware runtime set",
   "url": "https://github.com/itsdezen/tom-linux",
   "arch": [
@@ -31,6 +31,8 @@
     "eza",
     "fakeroot",
     "fastfetch",
+    "fcitx5",
+    "fcitx5-unikey",
     "fd",
     "file-roller",
     "firefox",

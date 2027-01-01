@@ -1,103 +1,265 @@
 #!/bin/bash
 
-# tom:summary=Give the system the language and region chosen in Settings or Welcome
-# tom:args=[<language locale> <region locale>]
-# tom:examples=tom region locale | tom region locale de_DE.UTF-8 de_AT.UTF-8
+# tom:summary=Give the system the display language and region chosen in Settings or Welcome
+# tom:args=[<language locale> <region locale> [<timezone>]]
+# tom:examples=tom region locale | tom region locale en_US.UTF-8 vi_VN.UTF-8 Asia/Ho_Chi_Minh
 # tom:hidden=true
 
-# Without arguments it reads language.locale and language.format, and does
-# nothing if the system has them already. Glibc's data of a locale is made with
-# locale-gen before /etc/locale.conf names it, so a failure changes nothing.
-# Apps follow from the next login on.
+# Language selects LANG and every LC_* format category. Region selects metadata
+# such as the time zone and the Telex input source; it never selects LANG or
+# LC_TIME. Without arguments it reads ~/.config/tom/language.conf (language,
+# region or legacy locale, optional timezone) and does nothing when the system
+# already matches. Glibc data is made with locale-gen before locale.conf names
+# it, so a failure changes nothing. Apps follow from the next login on.
 
 set -euo pipefail
 
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 FORMATS=(LC_TIME LC_NUMERIC LC_MONETARY LC_PAPER LC_MEASUREMENT LC_ADDRESS LC_TELEPHONE LC_NAME)
+REGIONS=$ROOT/config/i18n/regions.json
+LANGUAGES=$ROOT/install/installer/languages.json
 
 # Another system tree is for tests, never for root.
 system=""
 if [[ ${EUID:-$(id -u)} -ne 0 ]]; then system=${TOM_REGION_ROOT:-}; fi
 
+config_home=${XDG_CONFIG_HOME:-${HOME:-}/.config}
+language_conf=$config_home/tom/language.conf
+timezone_conf=$config_home/tom/timezone.conf
+
+conf_value() {
+  local file=$1 name=$2
+  [[ -r $file ]] || return 0
+  awk -v name="$name" '
+    /^[ \t]*#/ { next }
+    index($0, "=") {
+      key = substr($0, 1, index($0, "=") - 1)
+      gsub(/^[ \t]+|[ \t]+$/, "", key)
+      if (key == name) {
+        value = substr($0, index($0, "=") + 1)
+        sub(/[ \t]+#.*$/, "", value)
+        gsub(/^[ \t]+|[ \t]+$/, "", value)
+        found = 1
+      }
+    }
+    END { if (found) print value }
+  ' "$file"
+}
+
+region_lookup() {
+  local value=$1
+  [[ -n $value ]] || return 0
+  jq -c --arg v "$value" '
+    [to_entries[] | select(
+      (.key | ascii_downcase) == ($v | ascii_downcase)
+      or .value.locale == $v
+      or .value.region == ($v | ascii_upcase))][0] // empty
+  ' "$REGIONS"
+}
+
+language_locale_for() {
+  local key=$1
+  [[ -n $key ]] || key=en
+  if [[ $key =~ ^[a-z]{2,3}_[A-Z]{2}\.UTF-8$ ]]; then
+    printf '%s' "$key"
+    return
+  fi
+  jq -er --arg key "$key" '.options[] | select(.id == $key) | .locale' "$LANGUAGES" 2>/dev/null || true
+}
+
+seed_input_method() {
+  local region=$1
+  [[ -n $region ]] || return 0
+  [[ -f $ROOT/default/input-methods/configure.py ]] || return 0
+  command -v python3 >/dev/null 2>&1 || return 0
+  python3 "$ROOT/default/input-methods/configure.py" region "$region" >/dev/null 2>&1 || true
+}
+
+explicit=0
+region_explicit=0
+timezone_explicit=0
+language_locale=""
+region_value=""
+timezone_value=""
+
 if (($# == 0)); then
-  chosen=$("$ROOT/bin/tom-settings-list" --json | jq -r '
-    (.settings | map({(.key): .}) | add) as $all
-    | $all["language.locale"] as $language | $all["language.format"] as $format
-    | if $language.source == "default" and $format.source == "default" then empty else
-        ($language.choices[] | select(.value == $language.value)) as $lang
-        | ($format.choices[] | select(.value == $format.value)) as $region
-        | (if $format.source == "default" then $lang.locale else $region.value end) as $formats
-        # English with the region Australia is Australian English, but German
-        # with that region stays German.
-        | (if $region.group == $lang.value then $formats else $lang.locale end) + " " + $formats
-      end') || exit 1
-  [[ -n $chosen ]] || exit 0
-  # shellcheck disable=SC2086 # two words
-  set -- $chosen
-fi
-if (($# != 2)); then
-  echo "tom: usage: tom-region-locale [<language locale> <region locale>]" >&2
+  language_key=$(conf_value "$language_conf" language)
+  region_key=$(conf_value "$language_conf" region)
+  region_legacy=$(conf_value "$language_conf" locale)
+  saved_timezone=$(conf_value "$language_conf" timezone)
+  if [[ -z $region_key && -z $region_legacy ]]; then
+    region_key=$(conf_value "$timezone_conf" region)
+  fi
+  if [[ -z $saved_timezone ]]; then
+    saved_timezone=$(conf_value "$timezone_conf" timezone)
+    [[ -n $saved_timezone ]] || saved_timezone=$(conf_value "$timezone_conf" zone)
+  fi
+  if [[ -z $language_key && -z $region_key && -z $region_legacy && -z $saved_timezone ]]; then
+    exit 0
+  fi
+  language_locale=$(language_locale_for "$language_key")
+  if [[ -z $language_locale ]]; then
+    echo "tom: unknown language in $language_conf: ${language_key:-en}" >&2
+    exit 2
+  fi
+  if [[ -n $region_key ]]; then
+    region_value=$region_key
+    region_explicit=1
+  elif [[ -n $region_legacy ]]; then
+    region_value=$region_legacy
+    region_explicit=1
+  else
+    region_value=en_US.UTF-8
+  fi
+  if [[ -n $saved_timezone ]]; then
+    timezone_value=$saved_timezone
+    timezone_explicit=1
+  fi
+elif (($# == 2 || $# == 3)); then
+  explicit=1
+  language_locale=$1
+  region_value=$2
+  region_explicit=1
+  if (($# == 3)); then
+    timezone_value=$3
+    timezone_explicit=1
+  fi
+else
+  echo "tom: usage: tom-region-locale [<language locale> <region locale> [<timezone>]]" >&2
   exit 2
 fi
-for locale in "$@"; do
-  if [[ ! $locale =~ ^[a-z]{2,3}_[A-Z]{2}\.UTF-8$ ]]; then
-    echo "tom: not a locale such as en_US.UTF-8: $locale" >&2
+
+if [[ ! $language_locale =~ ^[a-z]{2,3}_[A-Z]{2}\.UTF-8$ ]]; then
+  echo "tom: not a locale such as en_US.UTF-8: $language_locale" >&2
+  exit 2
+fi
+if [[ ! -f $system/usr/share/i18n/locales/${language_locale%.UTF-8} ]]; then
+  echo "tom: this system has no data for $language_locale" >&2
+  exit 2
+fi
+
+region_record=$(region_lookup "$region_value")
+if [[ $region_value =~ ^[a-z]{2,3}_[A-Z]{2}\.UTF-8$ ]]; then
+  if [[ -z $region_record && ! -f $system/usr/share/i18n/locales/${region_value%.UTF-8} ]]; then
+    echo "tom: this system has no data for $region_value" >&2
     exit 2
   fi
-  if [[ ! -f $system/usr/share/i18n/locales/${locale%.UTF-8} ]]; then
-    echo "tom: this system has no data for $locale" >&2
+elif [[ -z $region_record ]]; then
+  echo "tom: not a region such as vi-VN or vi_VN.UTF-8: $region_value" >&2
+  exit 2
+fi
+
+if ((region_explicit)) && [[ -z $timezone_value && -n $region_record ]]; then
+  timezone_value=$(jq -r '.value.timezone // empty' <<<"$region_record")
+  [[ -z $timezone_value ]] || timezone_explicit=1
+fi
+if ((timezone_explicit)) && [[ -z $timezone_value ]]; then
+  timezone_explicit=0
+fi
+
+if ((timezone_explicit)); then
+  if [[ ! $timezone_value =~ ^[A-Za-z0-9._+-]+(/[A-Za-z0-9._+-]+)*$ || $timezone_value == *..* ]]; then
+    echo "tom: invalid time zone: $timezone_value" >&2
     exit 2
   fi
-done
-language=$1 region=$2
+  if [[ -d $system/usr/share/zoneinfo ]]; then
+    [[ -f $system/usr/share/zoneinfo/$timezone_value ]] || { echo "tom: unknown time zone: $timezone_value" >&2; exit 2; }
+  elif [[ -z $system && ! -f /usr/share/zoneinfo/$timezone_value ]]; then
+    echo "tom: unknown time zone: $timezone_value" >&2
+    exit 2
+  fi
+fi
+
+# Region Vietnam adds Telex to the user's input sources (never as the active
+# engine). The user-owned profile is changed without asking for admin rights.
+if [[ -n $region_record ]] && [[ $(jq -r '.value.region // empty' <<<"$region_record") == VN ]]; then
+  if [[ ${EUID:-$(id -u)} -ne 0 || $explicit -eq 0 ]]; then
+    seed_input_method "$region_value"
+  fi
+fi
 
 conf=$system/etc/locale.conf
 current=$(cat "$conf" 2>/dev/null || true)
-# What else is in there stays, except the variables that are decided here.
+# Other lines stay, except the variables decided here.
 pattern=$(IFS='|'; echo "LANG|LC_ALL|${FORMATS[*]}")
-wanted="LANG=$language"
-if [[ $region != "$language" ]]; then
-  for name in "${FORMATS[@]}"; do wanted+=$'\n'"$name=$region"; done
-fi
+wanted="LANG=$language_locale"
+for name in "${FORMATS[@]}"; do wanted+=$'\n'"$name=$language_locale"; done
 kept=$(grep -Ev "^[[:space:]]*($pattern)=" <<<"$current" || true)
 [[ -z $kept ]] || wanted+=$'\n'$kept
-[[ $wanted != "$current" ]] || exit 0
+locale_changed=0
+[[ $wanted == "$current" ]] || locale_changed=1
+
+timezone_changed=0
+if ((timezone_explicit)); then
+  if [[ -n $system ]]; then
+    current_zone=$(readlink "$system/etc/localtime" 2>/dev/null || true)
+    [[ $current_zone == "/usr/share/zoneinfo/$timezone_value" ]] || timezone_changed=1
+  else
+    current_zone=$(readlink /etc/localtime 2>/dev/null || true)
+    [[ $current_zone == "/usr/share/zoneinfo/$timezone_value" ]] || timezone_changed=1
+  fi
+fi
+((locale_changed || timezone_changed)) || exit 0
 
 if [[ -z $system && ${EUID:-$(id -u)} -ne 0 ]]; then
   if command -v pkexec >/dev/null 2>&1; then
-    exec pkexec "$ROOT/bin/tom-region-locale" "$language" "$region"
+    args=("$ROOT/bin/tom-region-locale" "$language_locale" "$region_value")
+    ((!timezone_explicit)) || args+=("$timezone_value")
+    exec pkexec "${args[@]}"
   fi
   echo "tom: changing the language of the system needs an administrator (pkexec is not available)" >&2
   exit 4
 fi
-if ! command -v locale-gen >/dev/null 2>&1; then
-  echo "tom: locale-gen is not available; the language of the system was not changed" >&2
-  exit 5
+
+if ((locale_changed)); then
+  if ! command -v locale-gen >/dev/null 2>&1; then
+    echo "tom: locale-gen is not available; the language of the system was not changed" >&2
+    exit 5
+  fi
+  list=$system/etc/locale.gen
+  missing=()
+  locale=$language_locale
+  grep -Eqx "[[:space:]]*${locale//./\\.}[[:space:]]+UTF-8[[:space:]]*" "$list" 2>/dev/null || missing+=("$locale UTF-8")
+  if ((${#missing[@]})); then
+    before=$(mktemp "$system/etc/.locale.gen.XXXXXX")
+    cat "$list" >"$before" 2>/dev/null || true
+    {
+      cat "$before"
+      [[ ! -s $before || -z $(tail -c 1 "$before") ]] || echo
+      printf '%s\n' "${missing[@]}" | awk '!seen[$0]++'
+    } >"$list"
+    if ! output=$(locale-gen 2>&1); then
+      cat "$before" >"$list"
+      rm -f "$before"
+      printf 'tom: locale-gen could not make %s\n%s\n' "${missing[*]}" "$output" >&2
+      exit 6
+    fi
+    rm -f "$before"
+  fi
+  new=$(mktemp "$system/etc/.locale.conf.XXXXXX")
+  printf '%s\n' "$wanted" >"$new"
+  chmod 0644 "$new"
+  mv -f "$new" "$conf"
 fi
 
-list=$system/etc/locale.gen
-missing=()
-for locale in "$language" "$region"; do
-  grep -Eqx "[[:space:]]*${locale//./\\.}[[:space:]]+UTF-8[[:space:]]*" "$list" 2>/dev/null || missing+=("$locale UTF-8")
-done
-if ((${#missing[@]})); then
-  before=$(mktemp "$system/etc/.locale.gen.XXXXXX")
-  cat "$list" >"$before" 2>/dev/null || true
-  {
-    cat "$before"
-    [[ ! -s $before || -z $(tail -c 1 "$before") ]] || echo
-    printf '%s\n' "${missing[@]}" | awk '!seen[$0]++'
-  } >"$list"
-  if ! output=$(locale-gen 2>&1); then
-    cat "$before" >"$list"
-    rm -f "$before"
-    printf 'tom: locale-gen could not make %s\n%s\n' "${missing[*]}" "$output" >&2
-    exit 6
+if ((timezone_changed)); then
+  if [[ -n $system ]]; then
+    mkdir -p "$system/etc"
+    ln -sfn "/usr/share/zoneinfo/$timezone_value" "$system/etc/localtime"
+  elif command -v timedatectl >/dev/null 2>&1; then
+    if ! output=$(timedatectl set-timezone "$timezone_value" 2>&1); then
+      echo "${output:-tom: timedatectl could not set the time zone}" >&2
+      exit 6
+    fi
+  else
+    ln -sfn "/usr/share/zoneinfo/$timezone_value" /etc/localtime
   fi
-  rm -f "$before"
 fi
-new=$(mktemp "$system/etc/.locale.conf.XXXXXX")
-printf '%s\n' "$wanted" >"$new"
-chmod 0644 "$new"
-mv -f "$new" "$conf"
-echo "the system uses $language, with the formats of $region, from the next login on"
+
+if ((locale_changed && timezone_changed)); then
+  echo "the system uses $language_locale for language and formats, with time zone $timezone_value, from the next login on"
+elif ((locale_changed)); then
+  echo "the system uses $language_locale for language and formats, from the next login on"
+else
+  echo "the system uses time zone $timezone_value, from now on"
+fi

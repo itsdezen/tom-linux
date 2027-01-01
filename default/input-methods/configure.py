@@ -93,7 +93,7 @@ def without_ctrl_space(text):
 
 def defaults(config_home, fresh=False):
   changed = False
-  files = ["config", "conf/quickphrase.conf", "conf/wayland.conf", "conf/xcb.conf", "conf/pinyin.conf"]
+  files = ["config", "conf/quickphrase.conf", "conf/wayland.conf", "conf/xcb.conf", "conf/pinyin.conf", "conf/unikey.conf"]
   for name in files:
     target = config_home / "fcitx5" / name
     original = read(target)
@@ -153,7 +153,7 @@ def activation_default():
 @contextmanager
 def transaction(config_home):
   data_home = Path(os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local/share"))
-  paths = [config_home / "fcitx5" / name for name in ["profile", "config", "conf/quickphrase.conf", "conf/wayland.conf", "conf/xcb.conf", "conf/pinyin.conf"]]
+  paths = [config_home / "fcitx5" / name for name in ["profile", "config", "conf/quickphrase.conf", "conf/wayland.conf", "conf/xcb.conf", "conf/pinyin.conf", "conf/unikey.conf"]]
   paths += [font_path(config_home), data_home / "dbus-1/services/org.fcitx.Fcitx5.service"]
   before = {path.resolve(): path.read_text() if path.exists() else None for path in paths}
   try:
@@ -208,12 +208,83 @@ def engine_layout(method, group_layout):
   return layout
 
 
-def profile_text(layout, method):
+def profile_text(layout, method, extra=()):
+  methods = [] if method == "none" else [method]
+  methods += [name for name in extra if name not in methods and name != "none"]
   default_im = method if method != "none" else f"keyboard-{layout}"
   text = f"[Groups/0]\nName=Default\nDefault Layout={layout}\nDefaultIM={default_im}\n\n[Groups/0/Items/0]\nName=keyboard-{layout}\nLayout=\n"
-  if method != "none":
-    text += f"\n[Groups/0/Items/1]\nName={method}\nLayout={engine_layout(method, layout)}\n"
+  for index, name in enumerate(methods, start=1):
+    text += f"\n[Groups/0/Items/{index}]\nName={name}\nLayout={engine_layout(name, layout)}\n"
   return text + "\n[GroupOrder]\n0=Default\n"
+
+
+def language_conf():
+  home = Path(os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config"))
+  return values(read(home / "tom/language.conf"))
+
+
+def region_is_vietnam(value):
+  text = str(value or "").strip().lower().replace("_", "-")
+  return text in ("vn", "vi-vn") or text.startswith("vi-vn") or text.startswith("vi-vn.")
+
+
+def current_region():
+  data = language_conf()
+  return data.get("region") or data.get("locale") or ""
+
+
+def add_engine_to_profile(text, method, layout="us"):
+  if not text.strip():
+    return profile_text(layout, "none", extra=(method,))
+  if any(data.get("Name") == method for key, data in sections(text).items()
+         if re.fullmatch(r"Groups/\d+/Items/\d+", key)):
+    return text
+  if stock_profile(text):
+    return profile_text("us", "none", extra=(method,))
+  group = sections(text).get("Groups/0", {})
+  layout = group.get("Default Layout", layout) or layout
+  indices = [int(match.group(1)) for key in sections(text)
+             if (match := re.fullmatch(r"Groups/0/Items/(\d+)", key))]
+  index = max(indices, default=-1) + 1
+  block = f"[Groups/0/Items/{index}]\nName={method}\nLayout={engine_layout(method, layout)}\n"
+  anchor = re.search(r"(?m)^\[GroupOrder\]\s*$", text)
+  if anchor:
+    return text[:anchor.start()] + block + "\n" + text[anchor.start():]
+  return text.rstrip() + "\n\n" + block
+
+
+def fcitx_running():
+  try:
+    return subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "fcitx5"],
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+  except OSError:
+    return False
+
+
+def seed_region(region):
+  """Add Telex alongside the default keyboard when the region is Vietnam.
+
+  The keyboard stays the default input method; the profile is only extended,
+  and calling it again leaves the file unchanged.
+  """
+  if not region_is_vietnam(region):
+    return False
+  config_home = Path(os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config"))
+  profile = config_home / "fcitx5/profile"
+  original = read(profile)
+  updated = add_engine_to_profile(original, "unikey")
+  changed = updated != original
+  if changed:
+    atomic_write(profile, updated)
+  defaults(config_home, fresh=False)
+  if changed and fcitx_running():
+    try:
+      group, layout, items = live_group()
+      if not any(name == "unikey" for name, override in items):
+        live_set(group, layout, [*items, ["unikey", engine_layout("unikey", layout)]])
+    except (OSError, ValueError, KeyError, IndexError, RuntimeError, subprocess.CalledProcessError) as error:
+      print(f"Input profile update deferred until login: {error}", file=sys.stderr)
+  return changed
 
 
 FONT_VARIANTS = ("JP", "KR", "SC", "TC", "HK")
@@ -286,7 +357,7 @@ def wait_ready(method):
 
 def configure(args):
   config_home = Path(os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config"))
-  running = subprocess.run(["pgrep", "-u", str(os.getuid()), "-x", "fcitx5"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+  running = fcitx_running()
   # Finalization can be retried after login. A live daemon owns its profile.
   if args.seed and running:
     return
@@ -301,7 +372,8 @@ def configure_inner(args, config_home, running):
   if args.seed:
     if not stock_profile(original):
       return
-    atomic_write(profile, profile_text(layout, method))
+    extra = ("unikey",) if region_is_vietnam(current_region()) and method == "none" else ()
+    atomic_write(profile, profile_text(layout, method, extra=extra))
     defaults(config_home, fresh=True)
     activation_default()
     font_default(config_home, method)
@@ -350,9 +422,13 @@ def main():
   font_parser = commands.add_parser("font")
   font_parser.add_argument("--seed", action="store_true")
   font_parser.add_argument("variant", choices=[variant.lower() for variant in FONT_VARIANTS] + ["default"])
+  region_parser = commands.add_parser("region")
+  region_parser.add_argument("region")
   args = parser.parse_args()
   config_home = Path(os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config"))
-  if args.command == "status":
+  if args.command == "region":
+    seed_region(args.region)
+  elif args.command == "status":
     method, layout = selection()
     print(json.dumps({"installed_method": method, "layout": layout}))
   elif args.command == "font" and args.variant == "default":

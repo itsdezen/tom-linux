@@ -49,7 +49,6 @@ expected = {
     "media": "multimedia",
     "printing": "system",
     "input-methods": "language",
-    "vietnamese-telex": "language",
     "cjk-fonts": "language",
     "screen-recording": "multimedia",
     "text-recognition": "accessibility",
@@ -111,7 +110,7 @@ roadmap = {
     "office": ["office"],
     "media": ["media"],
     "printing": ["printing"],
-    "input-methods": ["input-methods", "vietnamese-telex"],
+    "input-methods": ["input-methods"],
     "ai-agents": ["ai-agents"],
     "dictation": ["dictation"],
     "webapps": ["webapps"],
@@ -150,9 +149,10 @@ assert manifests["containers-podman"]["offline"] is False
 assert manifests["printing"]["services"]["enable"] == ["cups.service"]
 assert manifests["vm"]["services"]["enable"] == ["libvirtd.service"]
 assert manifests["ai-agents"]["services"]["enable"] == ["ollama.service"]
-assert manifests["vietnamese-telex"]["packages"] == ["fcitx5", "fcitx5-unikey"]
-full = json.loads((root / "install/profiles/full.json").read_text())
-assert full["exclude"] == ["vietnamese-telex"], "Vietnamese typing has to be chosen"
+assert "exclude" not in json.loads((root / "install/profiles/full.json").read_text())
+assert manifests["input-methods"]["packages"] == [
+    "fcitx5-configtool", "fcitx5-gtk", "fcitx5-qt",
+    "fcitx5-chinese-addons", "fcitx5-hangul", "fcitx5-m17n"]
 assert manifests["input-methods"]["fragments"] == ["fragments/env.d/50-input-methods.conf"]
 # Availability decisions from M6d-pack: only packages present in the Arch ARM
 # offline repositories stay in offline modules and carriers.
@@ -241,7 +241,7 @@ manifests = {
 }
 offline_standard = sorted(
     mid for mid, m in manifests.items()
-    if m.get("offline", True) and not m.get("hidden", False) and mid != "vietnamese-telex"
+    if m.get("offline", True) and not m.get("hidden", False)
 )
 assert resolved["modules"] == offline_standard, (resolved["modules"], offline_standard)
 assert "containers-podman" not in resolved["modules"]

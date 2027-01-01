@@ -1,6 +1,6 @@
 {
   "name": "tom-platform-aarch64-apple",
-  "pkgrel": 3,
+  "pkgrel": 4,
   "description": "Tom Apple Silicon platform profile: documented default Apple/Aarch64 desktop and hardware runtime set",
   "url": "https://github.com/itsdezen/tom-linux",
   "arch": [
@@ -33,6 +33,8 @@
     "eza",
     "fakeroot",
     "fastfetch",
+    "fcitx5",
+    "fcitx5-unikey",
     "fd",
     "file-roller",
     "firefox",
