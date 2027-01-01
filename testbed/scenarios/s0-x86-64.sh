@@ -110,6 +110,22 @@ assert_contains "$(cat "$TMP/uki/etc/mkinitcpio.d/linux.preset")" \
   "default_uki=\"/boot/EFI/Linux/tom-linux-$KVER.efi\"" "UKI preset"
 pass "an x86_64 root is built from the Arch bootstrap image"
 
+# cloudflare-warp-bin is in the x86_64 defaults but not in official Arch repos
+# or Tom's recipes: a mirror without it must still build, recording the gap.
+python3 - "$TMP/spec.json" "$TMP/spec-no-warp.json" <<'PY'
+import json, sys
+data = json.load(open(sys.argv[1]))
+data["packages"] = [p for p in data["packages"] if p["name"] != "cloudflare-warp-bin"]
+json.dump(data, open(sys.argv[2], "w"))
+PY
+tom_fixture_mirror "$TMP/spec-no-warp.json" "$TMP/mirror-no-warp" --platform x86 >/dev/null
+out=$("$PROJECT_ROOT/bin/tom-root-build" --root "$TMP/no-warp" --base-tar "$TMP/bootstrap.tar.gz" \
+  --packages-mode pacman --mirror "$TMP/mirror-no-warp" --platform x86 --user tom \
+  --root-uuid "$ROOT_UUID" --esp-uuid "$ESP_UUID" --boot limine --dry-run 2>"$TMP/no-warp.err") ||
+  fail "$(cat "$TMP/no-warp.err")"
+assert_contains "$out" "not packaged yet: cloudflare-warp-bin" "x86_64 WARP fallback reported"
+pass "x86_64 root build tolerates the unavailable Cloudflare WARP default"
+
 for case in "two-roots:more than one root" "bad-link:hardlink leaves the base root"; do
   if BASE="$TMP/${case%%:*}.tar.gz" root_build "$TMP/bad" --boot limine >/dev/null; then
     fail "must be refused: ${case%%:*}"

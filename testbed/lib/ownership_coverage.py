@@ -168,12 +168,14 @@ FORBIDDEN_ACTIVE_DESTINATIONS = (
 )
 CONFIG_EXTRA_DESTINATIONS = {
     "config/zsh/user.zshrc": ["etc/skel/.zshrc"],
+    "config/zsh/user.zshenv": ["etc/skel/.zshenv"],
     "config/readline/user.inputrc": ["etc/skel/.inputrc"],
     "config/user-defaults/starship.toml": ["etc/skel/.config/starship.toml"],
     "config/user-defaults/tmux.conf": ["etc/skel/.tmux.conf"],
     "config/user-defaults/btop.conf": ["etc/skel/.config/btop/btop.conf"],
     "config/user-defaults/superfile/config.toml": ["etc/skel/.config/superfile/config.toml"],
     "config/user-defaults/superfile/hotkeys.toml": ["etc/skel/.config/superfile/hotkeys.toml"],
+    "config/user-defaults/mise/config.toml": ["etc/skel/.config/mise/config.toml"],
 }
 
 

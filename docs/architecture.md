@@ -60,7 +60,9 @@ core.os: Arch base, kernel, firmware, boot, filesystem, systemd, network, audio
 ## Packaging and offline repository
 
 - Package recipes are metadata-driven (`packages/<name>/recipe.json` + generated/checked `PKGBUILD`); `bin/tom-package-render --check` validates them.
-- Core/platform lists (`install/tom-base.packages`, `install/tom-<platform>.packages`) and hardware candidates are disjoint from modules and each other where required.
+- Core/platform lists (`install/tom-base.packages`, `install/tom-<platform>.packages`, `install/tom-x86_64-only.packages`) and hardware candidates are disjoint from modules and each other where required.
+- Defaults include the desktop apps and everyday CLI tools (mise, GitHub CLI, direnv, shellcheck, lazydocker, Docker Engine/Compose/BuildKit and Tailscale); optional agents are not defaults and `tmux` is the only default multiplexer.
+- `cloudflare-warp-bin` is an x86_64-only default with no official Arch package or Tom recipe: aarch64 skips it through `tom-x86_64-only.packages`, root builds and offline closure treat it as an explicit fallback when it is absent, and the user migration skips it until it becomes available.
 - `tom-package-build` plans or builds with `makepkg`; `tom-repo-build` builds a signed pacman repository; `tom-mirror-build` assembles per-architecture offline mirrors (core/extra/multilib + Tom packages); `tom-repo-catalog-index` generates catalog metadata.
 - The offline mirror carries the full hardware candidate universe; only matched packages are installed by leaves/defaults.
 - Release keyring and signing live in `packages/tom-keyring/`; private keys stay outside the repository.
@@ -76,7 +78,8 @@ core.os: Arch base, kernel, firmware, boot, filesystem, systemd, network, audio
 
 - **Default interface** — one unnamed design with fixed skeleton: top bar, dock, app grid, search, panels, Action Center, notifications and standalone windows; Light/Dark and accent color change appearance live without replacing Hyprland.
 - **Themes/styles** — shared color tokens drive shell, GTK/Qt, terminal and Hyprland borders. `tom theme ...` manages themes; legacy style ids remain accepted values for compatibility, while the UI has no style picker.
-- **Settings** — plain files under `~/.config/tom`, `~/.config/hypr` and standard app paths; GUI and CLI share the same engine (`tom settings list|get|set|reset|path|edit|diff|refresh|apply`), follow symlinks for dotfiles, watch external edits and never hide state in a database.
+- **Settings** — plain files under `~/.config/tom`, `~/.config/hypr` and standard app paths; GUI and CLI share the same engine (`tom settings list|get|set|reset|path|edit|diff|refresh|apply`), follow symlinks for linked configuration files, watch external edits and never hide state in a database.
+- **User defaults** — `/etc/skel` seeds real Linux files: `~/.zshenv` and `~/.zshrc` (shared zsh defaults with zinit plugins and local environment loading), the LazyVim Neovim bootstrap, `~/.tmux.conf` without a plugin manager, `~/.config/mise/config.toml`, and starship/btop/superfile configs. No AI agent config, git identity or secrets are seeded.
 - **Keyboard** — Super acts as the primary modifier (Command position option `alt` or `win`), configurable presets (`modern`/`classic`), per-action bindings under `~/.config/tom/keybindings/`, conflict detection and cheatsheet.
 - **Lock and pickers** — ext-session-lock/PAM lock screen, Action Center, Wi-Fi/Bluetooth/sound/brightness pickers, keyboard/focus accessibility with named controls and predictable Escape/Tab behavior.
 - **Welcome and Help** — first-login Welcome flow (region, network, keyboard, updates, appearance, tour), offline Help topics, manual reader, diagnostics and support report.
@@ -94,6 +97,7 @@ core.os: Arch base, kernel, firmware, boot, filesystem, systemd, network, audio
 
 - `tom update check|status|channel|apply|rollback` is the single update path; direct `pacman -Syu` is intercepted with guidance.
 - Apply snapshots with Snapper first, updates Arch and `[tom]` packages, runs per-user migrations/hooks and restart checks; rollback restores a snapshot.
+- `tom migrate` and `tom update apply` add missing default user files, replace known unmodified Tom defaults in place, keep customized files and unrelated packages/configs untouched, and install missing default packages only when available; runs are idempotent and never remove packages.
 - Channels `stable`, `edge`, `dev` rewrite `/etc/pacman.d/tom.conf`; `channel_used` reports whether the shipped channel config is in use.
 - State lives in `/etc/tom.conf`, `~/.config/tom`, `~/.local/state/tom` and `/var/lib/tom`; migrations upgrade existing users; resync/refresh restores defaults.
 

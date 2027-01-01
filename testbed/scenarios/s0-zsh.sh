@@ -12,23 +12,59 @@ fi
 
 TMP=$(cd -- "$(mktemp -d)" && pwd -P)
 trap 'rm -rf "$TMP"' EXIT
-mkdir -p "$TMP/home/a b%é" "$TMP/bin"
+mkdir -p "$TMP/home/a b%é" "$TMP/bin" "$TMP/system"
 cp "$PROJECT_ROOT/config/zsh/user.zshrc" "$TMP/home/.zshrc"
+cp "$PROJECT_ROOT/config/zsh/user.zshenv" "$TMP/home/.zshenv"
 printf '#!/bin/sh\n' >"$TMP/bin/nvim"
 chmod +x "$TMP/bin/nvim"
+ln -s "$(command -v zsh)" "$TMP/bin/zsh"
+# A host PATH without starship, so the fallback prompt path stays testable.
+for f in /usr/bin/*; do
+  [[ ${f##*/} == starship ]] || ln -s "$f" "$TMP/system/${f##*/}"
+done
+# Keep the interactive shell hermetic: a pre-seeded zinit stub prevents the
+# first-shell network clone and records zinit plugin requests without fetching.
+mkdir -p "$TMP/home/.local/share/zinit/zinit.git"
+cat >"$TMP/home/.local/share/zinit/zinit.git/zinit.zsh" <<'STUB'
+zinit() { printf '%s\n' "$*" >>"$HOME/.zinit-calls"; }
+STUB
 
 zsh -n "$PROJECT_ROOT/config/zsh/zshrc"
 zsh -n "$PROJECT_ROOT/config/zsh/user.zshrc"
 
 # Run in an interactive zsh of a new user; errors are part of the output.
 shell() { # <command>
-  (cd "$TMP/home" && env -i HOME="$TMP/home" PATH="$TMP/bin:/usr/bin:/bin" TERM=xterm-256color TOM_PATH="$PROJECT_ROOT" \
+  (cd "$TMP/home" && env -i HOME="$TMP/home" PATH="$TMP/bin:$TMP/system" TERM=xterm-256color TOM_PATH="$PROJECT_ROOT" \
     LC_ALL="${LOCALE:-C}" zsh -o no_global_rcs -ic "$1" 2>&1 </dev/null)
 }
 assert_eq "$(shell 'print ready')" "ready" "it starts without a word"
 assert_eq "$(shell 'print $HISTFILE $SAVEHIST $EDITOR; [[ -o share_history && ! -o vi ]] && print shared')" \
-  "$TMP/home/.zsh_history 32768 nvim
+  "$TMP/home/.zsh_history 50000 nvim
 shared" "history and editor"
+assert_eq "$(shell 'print -r -- "$LANG|$XDG_CONFIG_HOME|$XDG_DATA_HOME|$XDG_CACHE_HOME|$XDG_STATE_HOME"')" \
+  "C.UTF-8|$TMP/home/.config|$TMP/home/.local/share|$TMP/home/.cache|$TMP/home/.local/state" \
+  ".zshenv sets locale and XDG paths"
+mkdir -p "$TMP/home/.config/zsh"
+printf 'TOM_TEST_ENV_LOCAL=loaded\n' >"$TMP/home/.config/zsh/env.local"
+chmod 600 "$TMP/home/.config/zsh/env.local"
+assert_eq "$(shell 'print -r -- $TOM_TEST_ENV_LOCAL')" "loaded" ".zshenv loads the local environment file"
+rm -f "$TMP/home/.config/zsh/env.local"
+
+# zinit loads the expected plugin set from the shell defaults.
+: >"$TMP/home/.zinit-calls"
+shell 'print zinit-ready' >/dev/null
+zinit_calls=$(cat "$TMP/home/.zinit-calls")
+for plugin in git.plugin.zsh zsh-autosuggestions zsh-completions fast-syntax-highlighting; do
+  assert_contains "$zinit_calls" "$plugin" "zinit loads $plugin"
+done
+
+# Generic aliases stay; personal/macOS shortcuts and AI tool aliases do not.
+for alias_name in v t ta tl zrc reload; do
+  assert_eq "$(shell "alias $alias_name >/dev/null 2>&1 && print present || print none")" "present" "alias $alias_name"
+done
+for alias_name in oc h dots dots-sync icloud dev; do
+  assert_eq "$(shell "alias $alias_name >/dev/null 2>&1 && print present || print none")" "none" "no alias $alias_name"
+done
 [[ -n $(find "$TMP/home/.cache/zsh" -name 'zcompdump-*') ]] || fail "the completion cache is in ~/.cache"
 [[ ! -e $TMP/home/.zcompdump ]] || fail "nothing extra in the home folder"
 assert_contains "$(shell "bindkey '^[[A'")" "up-line-or-beginning-search" "Up searches the history"
@@ -42,9 +78,20 @@ assert_eq "$(shell 'for hook in $precmd_functions; do $hook; done; false; print 
 echo 'alias ll=mine; HISTSIZE=5' >>"$TMP/home/.zshrc"
 assert_eq "$(shell 'alias ll; print $HISTSIZE')" $'ll=mine\n5' "the user's own lines win"
 
+# Starship owns the prompt when installed; the plain fallback must not replace it.
+mkdir -p "$TMP/starship-bin"
+cat >"$TMP/starship-bin/starship" <<'SH'
+#!/bin/sh
+[[ ${1:-} == init ]] && printf "PROMPT='starship>'\n"
+SH
+chmod +x "$TMP/starship-bin/starship"
+assert_eq "$(cd "$TMP/home" && env -i HOME="$TMP/home" PATH="$TMP/bin:$TMP/starship-bin:$TMP/system" TERM=xterm-256color TOM_PATH="$PROJECT_ROOT" \
+  LC_ALL="${LOCALE:-C}" zsh -o no_global_rcs -ic 'print -r -- "$PROMPT"' 2>&1 </dev/null)" \
+  "starship>" "starship prompt is not overridden"
+
 # The folder is told to a terminal as an address.
 if command -v python3 >/dev/null; then
-  out=$(cd "$TMP/home" && env -i HOME="$TMP/home" PATH="$TMP/bin:/usr/bin:/bin" TERM=xterm TOM_PATH="$PROJECT_ROOT" \
+  out=$(cd "$TMP/home" && env -i HOME="$TMP/home" PATH="$TMP/bin:$TMP/system" TERM=xterm TOM_PATH="$PROJECT_ROOT" \
     python3 - <<'PY'
 import os, pty
 data = b""
@@ -97,8 +144,8 @@ def run(keys):
 print(run(sys.argv[1]))
 PY
   edit() { # <keys>
-    (cd "$TMP/home" && env -i HOME="$TMP/home" PATH="$TMP/bin:/usr/bin:/bin" TERM=xterm-256color TOM_PATH="$PROJECT_ROOT" LC_ALL=en_US.UTF-8 \
-      python3 "$TMP/type.py" "$1")
+    (cd "$TMP/home" && env -i HOME="$TMP/home" PATH="$TMP/bin:$TMP/system" TERM=xterm-256color TOM_PATH="$PROJECT_ROOT" LC_ALL=en_US.UTF-8 \
+      /usr/bin/python3 "$TMP/type.py" "$1")
   }
   assert_eq "$(edit '')" "one two-x three|15" "typing"
   assert_eq "$(edit '\x1b[1;4D\x7f')" "one two-x |10" "Alt+Shift+Left and Backspace delete a word"

@@ -66,12 +66,12 @@ tools() {
     PATH="$TMP/bin:$PATH" bin/tom welcome tools "$@"
 }
 assert_eq "$(tools --json | jq -r .state)" "pending" "without a tools record the guard is pending"
-for package in btop neovim starship superfile tmux fzf zoxide fastfetch lazygit eza; do
+for package in btop neovim starship superfile tmux fzf zoxide fastfetch lazygit eza mise; do
   assert_eq "$(TOM_WELCOME_ARCH=aarch64 tools --json | jq -r --arg package "$package" '.missing | index($package) != null')" \
     "true" "template package $package is checked"
 done
-assert_eq "$(TOM_WELCOME_ARCH=x86_64 tools --json | jq -r '.packages | length')" "10" "the template manifest lists ten packages on x86_64"
-assert_eq "$(TOM_WELCOME_ARCH=aarch64 tools --json | jq -r '.packages | length')" "10" "ten apply on aarch64"
+assert_eq "$(TOM_WELCOME_ARCH=x86_64 tools --json | jq -r '.packages | length')" "11" "the template manifest lists eleven packages on x86_64"
+assert_eq "$(TOM_WELCOME_ARCH=aarch64 tools --json | jq -r '.packages | length')" "11" "eleven apply on aarch64"
 printf 'neovim\n' >"$MOCK_PACKAGES"
 assert_eq "$(TOM_WELCOME_ARCH=aarch64 tools --json | jq -r '.present == ["neovim"] and (.missing | index("neovim") == null)')" \
   "true" "installed template packages are not offered again"
@@ -84,7 +84,7 @@ assert_eq "$(TOM_WELCOME_ARCH=aarch64 tools --json | jq -r .state)" "offered" "t
 assert_eq "$(tools install --yes; jq -r '.state' "$TOOLS_RECORD")" "installed" "install records the finished state"
 assert_eq "$(TOM_WELCOME_ARCH=aarch64 tools --json | jq -r '.missing == [] and .needs_install == false')" "true" \
   "install leaves nothing missing"
-for package in btop neovim starship superfile tmux fzf zoxide fastfetch lazygit eza; do
+for package in btop neovim starship superfile tmux fzf zoxide fastfetch lazygit eza mise; do
   grep -qxF -- "$package" "$MOCK_PACKAGES" || fail "install did not add $package"
 done
 assert_eq "$(TOM_WELCOME_ARCH=aarch64 tools --json | jq -r '.state')" "installed" "the installed state is kept"

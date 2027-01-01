@@ -3,4 +3,7 @@
 # bin/tom-pkg-defaults. Add a package name here when it is in tom-base.packages
 # and must only be installed on x86_64 machines.
 #
-# Currently empty: every default package builds for both architectures.
+# cloudflare-warp-bin is x86_64 only and has no official Arch package or Tom
+# recipe: the offline mirror cannot carry it, so installers and migrations skip
+# it when it is unavailable and record it as a fallback.
+cloudflare-warp-bin

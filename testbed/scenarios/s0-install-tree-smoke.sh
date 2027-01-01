@@ -241,6 +241,46 @@ for rel in (
     assert bytes_match("etc/skel/.config/nvim/" + rel, source), rel
     assert bytes_match("usr/share/tom/config/user-defaults/nvim/.config/nvim/" + rel, source), rel
 
+# Tom's default user files: real files in /etc/skel, no AI agent/git identity
+# or secret files, tmux without a plugin manager, and the migration installed.
+assert bytes_match("etc/skel/.zshenv", root / "config/zsh/user.zshenv")
+assert bytes_match("etc/skel/.zshrc", root / "config/zsh/user.zshrc")
+assert bytes_match("etc/skel/.config/mise/config.toml", root / "config/user-defaults/mise/config.toml")
+assert bytes_match("etc/skel/.config/starship.toml", root / "config/user-defaults/starship.toml")
+assert bytes_match("etc/skel/.config/btop/btop.conf", root / "config/user-defaults/btop.conf")
+assert bytes_match("etc/skel/.config/superfile/config.toml", root / "config/user-defaults/superfile/config.toml")
+assert bytes_match("etc/skel/.config/superfile/hotkeys.toml", root / "config/user-defaults/superfile/hotkeys.toml")
+assert bytes_match("etc/skel/.tmux.conf", root / "config/user-defaults/tmux.conf")
+skel_zshrc = (stage / "etc/skel/.zshrc").read_text()
+assert "/config/zsh/zshrc" in skel_zshrc
+shared_zshrc = (stage / "usr/share/tom/config/zsh/zshrc").read_text()
+for token in (
+    "zinit", "zsh-autosuggestions", "zsh-completions", "fast-syntax-highlighting",
+    "git.plugin.zsh", "mise activate zsh", "direnv hook zsh", "zoxide init zsh",
+    "starship init zsh",
+):
+    assert token in shared_zshrc, token
+for token in (
+    "brew", "iCloud", "stat -f", "opencode", "herdr", "alias oc=", "alias h=",
+    "alias dots=", "alias dots-sync=", "alias icloud=", "alias dev=", "~/Developer",
+):
+    assert token not in shared_zshrc, token
+zshenv = (stage / "etc/skel/.zshenv").read_text()
+assert "env.local" in zshenv and "XDG_STATE_HOME" in zshenv
+tmux_conf = (stage / "etc/skel/.tmux.conf").read_text()
+for token in ("@plugin", "tmux-plugins", "tpm", "resurrect", "continuum", "sessionx", "tmux-yank"):
+    assert token not in tmux_conf, token
+starship_conf = (stage / "etc/skel/.config/starship.toml").read_text()
+assert '"config" = " config"' in starship_conf
+for path in (
+    "etc/skel/.config/opencode", "etc/skel/.config/herdr", "etc/skel/.claude",
+    "etc/skel/.config/git", "etc/skel/.gitconfig", "etc/skel/.config/zsh/env.local",
+):
+    assert not (stage / path).exists(), path
+migration = (stage / "usr/lib/tom/migrations/2027010201-seed-user-defaults.sh")
+assert migration.stat().st_mode & 0o111
+assert "tom-backup" not in migration.read_text()
+
 # Units/helpers: tom-clear-vt references a shipped helper; units left inert do
 # not activate missing helpers.
 assert bytes_match("usr/share/tom/lib/tom/clear-vt.sh", root / "lib/tom/clear-vt.sh")

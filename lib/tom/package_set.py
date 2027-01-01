@@ -32,6 +32,9 @@ PLATFORM_EXCLUDED = {"aarch64-apple": ("tom-boot-secure",)}
 FALLBACKS = {
     "linux-tom": "the kernel of the base image is used",
     "tom-boot-secure": "Secure Boot signing is not set up",
+    # Not in the official Arch repositories and not a Tom recipe: the package
+    # is installed when the repository carries it and skipped otherwise.
+    "cloudflare-warp-bin": "Cloudflare WARP is not installed (add it from the AUR if wanted)",
 }
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9@._+-]*$")
 LOCAL_DB = "var/lib/pacman/local"

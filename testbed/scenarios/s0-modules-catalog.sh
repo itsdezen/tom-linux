@@ -207,13 +207,14 @@ import json
 manifests = {p.parent.name: json.loads(p.read_text()) for p in (root / "modules").glob("*/module.json")}
 assert manifests["webapps"]["packages"] == ["webapp-manager"]
 assert manifests["webapps"]["description"].startswith("Web App Manager with Firefox")
-for package in ("docker", "libreoffice-fresh", "fcitx5", "qemu-desktop", "papirus-icon-theme",
-                "shfmt", "swtpm", "firefox", "fzf", "fastfetch", "webapp-manager"):
+for package in ("docker", "shellcheck", "libreoffice-fresh", "fcitx5", "qemu-desktop",
+                "papirus-icon-theme", "shfmt", "swtpm", "firefox", "fzf", "fastfetch",
+                "webapp-manager"):
     assert package in x86 and package in arm and package in apple, package
 for package in ("steam", "lutris", "mangohud", "gamescope"):
     assert package in x86, package
     assert package not in arm and package not in apple, (package, "leaked")
-for package in ("podman", "ollama", "llama-cpp", "aider-chat", "shellcheck", "whisper-cpp",
+for package in ("podman", "ollama", "llama-cpp", "aider-chat", "whisper-cpp",
                 "nerd-dictation-git", "voxtype-bin", "wtype", "ydotool", "sox", "portaudio",
                 "hyprland-plugin-hyprbars", "bibata-cursor-theme", "colloid-gtk-theme",
                 "colloid-icon-theme", "edk2-ovmf", "edk2-riscv64", "seabios",

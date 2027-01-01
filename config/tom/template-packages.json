@@ -29,6 +29,13 @@
       "configs": []
     },
     {
+      "id": "mise",
+      "package": "mise",
+      "configs": [
+        ".config/mise/config.toml"
+      ]
+    },
+    {
       "id": "neovim",
       "package": "neovim",
       "configs": [

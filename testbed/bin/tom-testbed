@@ -758,6 +758,7 @@ cmd_run() {
       run_scenario s0-kdf-meta-recipes
       run_scenario s0-branding-exports
       run_scenario s0-install-tree-smoke
+      run_scenario s0-user-defaults-migration
       run_scenario s0-ownership-coverage
       run_scenario s0-manual-audit
       run_scenario s0-repo-builder
@@ -868,6 +869,7 @@ cmd_run() {
       run_scenario s0-kdf-meta-recipes
       run_scenario s0-branding-exports
       run_scenario s0-install-tree-smoke
+      run_scenario s0-user-defaults-migration
       run_scenario s0-ownership-coverage
       run_scenario s0-manual-audit
       run_scenario s0-repo-builder

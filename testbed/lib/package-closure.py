@@ -44,6 +44,9 @@ MODULE_LISTS = (
     "tom-modules-x86_64.packages",
     "tom-modules-aarch64.packages",
 )
+# Defaults with no official Arch package or Tom recipe: a mirror or root may
+# omit them and the rest of the closure still resolves.
+EXTERNAL_FALLBACKS = {"cloudflare-warp-bin"}
 SHELL_KEYWORDS = {
     "then", "fi", "else", "do", "done", "for", "in", "if", "while", "case", "esac",
     "return", "exit", "local", "true", "false",
@@ -340,7 +343,10 @@ class Checker:
             if not repo:
                 self.error(f"platform {platform}: mirror has no {arch} repository")
                 continue
-            missing = sorted(p for p in self.universe(platform) if p not in repo["packages"])
+            missing = sorted(
+                p for p in self.universe(platform)
+                if p not in repo["packages"] and p not in EXTERNAL_FALLBACKS
+            )
             if missing:
                 self.error(f"platform {platform}: missing from {arch} repository metadata: " + " ".join(missing))
         self.check_recipe_metadata()
@@ -446,6 +452,11 @@ class Checker:
                         elif dep in provides:
                             resolved.append(sorted(provides[dep])[0])
                     if not resolved:
+                        if all(
+                            self.dependency_name(alt) in EXTERNAL_FALLBACKS
+                            for alt in alternatives
+                        ):
+                            continue
                         self.error(
                             f"{arch} repository: package '{name}' depends on missing package '{raw_dep}'"
                         )

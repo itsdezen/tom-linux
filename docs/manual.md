@@ -39,6 +39,12 @@ Tom has one fixed default desktop interface over Hyprland and Quickshell; there 
 
 `tom theme list|show|set|apply` inspects and regenerates themes from shared color tokens. `tom cursor build|install|remove|status` manages `tom-cursors`. `tom theme set tom-light` or `tom theme set tom-dark` switches appearance.
 
+## Default apps, tools and user files
+
+Tom installs one terminal (`foot`), one file manager (`nautilus`), one browser (Firefox), Neovim, settings and the default desktop. Everyday tools included by default are mise, GitHub CLI, direnv, shellcheck, lazydocker, Docker Engine/Compose/BuildKit packages (service and daemon config through the `containers` module) and Tailscale. `tmux` is the only default multiplexer, and no AI agent is installed by default.
+
+New users get real default files from `/etc/skel`: `~/.zshenv` and `~/.zshrc` (shared zsh defaults with zinit plugins and local environment loading), `~/.tmux.conf` without a plugin manager, `~/.config/mise/config.toml`, LazyVim Neovim bootstrap files, and starship, btop and superfile configs. AI agent configs, git identity and secrets are never seeded.
+
 ## Apps, catalog and modules
 
 - **No ghost apps**: launchers show only real installed `.desktop` entries.
@@ -46,9 +52,9 @@ Tom has one fixed default desktop interface over Hyprland and Quickshell; there 
 - `tom modules list|plan|add|remove|apply` manages the 18 optional modules (for example `containers-podman`, `gaming`); unsupported architectures show as Unavailable.
 - Module engine commands: `tom module list|show|plan|add|remove|apply`. Changes requiring admin use polkit; destructive actions confirm and list what changes.
 
-## Settings, configuration and dotfiles
+## Settings, configuration and linked files
 
-Settings are plain files under `~/.config/tom`, `~/.config/hypr` and standard app paths. The Settings window and CLI share one engine and two-way sync; symlinks are preserved for dotfiles workflows.
+Settings are plain files under `~/.config/tom`, `~/.config/hypr` and standard app paths. The Settings window and CLI share one engine and two-way sync; symlinks are preserved for linked configuration files.
 
 ```bash
 tom settings list|get|set|reset|apply|show
@@ -68,6 +74,8 @@ Super behaves like the primary modifier (Command position). Choose physical plac
 ## Updates and recovery
 
 `tom update check|status|channel|apply|rollback` is the one update path. `apply` snapshots with Snapper first, updates Arch and `[tom]` packages, runs migrations/hooks and records `update-run.json`; rollback restores a snapshot. Channels are stable, edge and dev; `channel_used` reports whether the shipped `updates.conf` channel is active in `/etc/pacman.d/tom.conf`. Use `--yes` for non-interactive rollback; direct `pacman -Syu` is guarded.
+
+`tom migrate` (also run by `tom update apply`) adds missing default user files, replaces known unmodified Tom defaults in place, preserves customized files and unrelated packages/configs, and installs missing default packages only when available; runs are idempotent and never remove packages.
 
 ## Language and translations
 
@@ -98,6 +106,7 @@ The selected final Tom logo is `concept-paw-beans` (`selected_concept: concept-p
 - Bare-metal hardware validation (x86_64, Apple Silicon, Wi-Fi/Bluetooth/GPU/audio/suspend/lid/touchpad, TPM2/PIN, Secure Boot) is pending.
 - QML runtime tests need `TOM_QML_PYTHON` with PySide6.
 - Some UI and media limits remain: OCR can misread highlighted words, screen recording has no audio, external-display brightness is unsupported, and the installer has no GUI.
+- `cloudflare-warp-bin` is listed as an x86_64-only default but has no official Arch package or Tom recipe; root builds, offline closure and the user migration treat it as a fallback and skip it when unavailable, and aarch64 does not list it. Install it from the AUR if wanted.
 - `tom reinstall configs` restores shipped defaults; clipboard history and some shell polish items remain open.
 
 ## Command reference
@@ -115,7 +124,7 @@ tom modules list|plan|add|remove|apply ; module list|show|plan|add|remove|apply
 tom rollcall [--json] ; tom hw platform|refresh|preflight
 tom apply hardware ; tom provision hardware ; tom boot rebuild|chain
 tom lifecycle dispatch ; tom audio tuning ; tom capture webcam-list
-tom update check|status|channel|apply|rollback
+tom update check|status|channel|apply|rollback ; tom migrate [--pending]
 tom i18n locales|list|missing|translate|format|validate
 tom brand export
 tom package render|build ; tom repo build ; tom mirror build ; tom repo catalog-index

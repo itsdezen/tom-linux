@@ -215,6 +215,7 @@ case "$package" in
     rm -rf "$dest_root/usr/share/tom/config/hypr/tests"
     install_tree config/hypr/user etc/skel/.config/hypr
     install_file config/zsh/user.zshrc etc/skel/.zshrc 0644
+    install_file config/zsh/user.zshenv etc/skel/.zshenv 0644
     install_file config/readline/user.inputrc etc/skel/.inputrc 0644
     install_file config/user-defaults/starship.toml etc/skel/.config/starship.toml 0644
     install_file config/user-defaults/tmux.conf etc/skel/.tmux.conf 0644
@@ -227,6 +228,13 @@ case "$package" in
       etc/skel/.config/nvim/lua/config/lazy.lua 0644
     install_file config/user-defaults/nvim/.config/nvim/lua/plugins/example.lua \
       etc/skel/.config/nvim/lua/plugins/example.lua 0644
+    install_file config/user-defaults/mise/config.toml \
+      etc/skel/.config/mise/config.toml 0644
+    for file in "$src_root"/packages/tom-desktop/migrations/*.sh; do
+      [[ -f $file ]] || continue
+      install_file "packages/tom-desktop/migrations/${file##*/}" \
+        "usr/lib/tom/migrations/${file##*/}" 0755
+    done
     install_file default/profile.d/tom-editor.sh etc/profile.d/tom-editor.sh 0644
     # Fcitx system defaults come from the runtime config tree (also shipped
     # read-only under /usr/share/tom/config for input-method setup); default/**

@@ -29,6 +29,7 @@ testbed/bin/tom-testbed list           # all scenarios
 ```
 
 - Run the narrow scenario for a change, then `run fast` before committing.
+- User defaults, default package lists and the existing-user migration are covered by `s0-zsh`, `s0-pkg-lists`, `s0-welcome`, `s0-install-tree-smoke` and `s0-user-defaults-migration`.
 - Add regression coverage for real logic changes; skip tests only for text/declarative-only edits.
 - Never weaken checks or delete assertions to hide a failure.
 - Visual changes need rendered output or screenshots inspected, not just unit tests.
