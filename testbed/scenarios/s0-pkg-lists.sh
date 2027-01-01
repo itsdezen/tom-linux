@@ -179,6 +179,8 @@ arm_defaults=$("$PROJECT_ROOT/bin/tom-pkg-defaults" aarch64)
 for defaults in "$x86_defaults" "$arm_defaults"; do
   assert_contains "$defaults" "foot" "foot default terminal"
   assert_contains "$defaults" "firefox" "Firefox preinstalled browser"
+  assert_contains "$defaults" "fcitx5" "Fcitx5 input method framework is a default"
+  assert_contains "$defaults" "fcitx5-unikey" "Telex engine is available without a module"
   for package in starship btop superfile tmux fzf zoxide fastfetch lazygit eza neovim mise github-cli direnv shellcheck; do
     assert_contains "$defaults" "$package" "default tool $package"
   done
@@ -196,7 +198,7 @@ done
 for package in ollama llama-cpp aider-chat gemini-cli; do
   assert_not_contains "$x86_defaults" "$package" "no AI agent installed by default: $package"
 done
-if grep -qE '^(firefox|fzf|zoxide|fastfetch|lazygit|eza|foot|mise|github-cli|direnv|shellcheck)[[:space:]]' "$PROJECT_ROOT"/install/tom-modules*.packages; then
+if grep -qE '^(firefox|fzf|zoxide|fastfetch|lazygit|eza|foot|mise|github-cli|direnv|shellcheck|fcitx5|fcitx5-unikey)[[:space:]]' "$PROJECT_ROOT"/install/tom-modules*.packages; then
   fail "default apps/tools must not be duplicated in module carriers"
 fi
 pass "Firefox only, foot the only default terminal, CLI tools in base and no AI agents/herdr"

@@ -77,9 +77,11 @@ Super behaves like the primary modifier (Command position). Choose physical plac
 
 `tom migrate` (also run by `tom update apply`) adds missing default user files, replaces known unmodified Tom defaults in place, preserves customized files and unrelated packages/configs, and installs missing default packages only when available; runs are idempotent and never remove packages.
 
-## Language and translations
+## Language, region and input methods
 
-`language.locale` selects the interface language; `language.conf` and Welcome/Settings update it live. English is the base and Tiếng Việt (Vietnamese) is complete; missing strings fall back to English. `tom i18n locales|list|missing|translate|format|validate` works offline on CLI catalogs; shell catalogs live under `shell/i18n/`.
+Language, region and time zone are separate choices, all plain files. `language.locale` (the `language` line in `~/.config/tom/language.conf`) selects the interface language; every shipped catalog is equal and missing strings fall back to the English base catalog. The region key (`language.region`/`language.format`, stored as `region` or legacy `locale`) selects region metadata and its time zone (`timezone` or the system time zone); selecting region Vietnam alone never changes the interface language or dates. `tom-region-locale` writes `LANG` and `LC_*` formats from the chosen language only and applies the region's time zone; `tom-region-timezone <zone>` sets an explicit one. Defaults are English, United States, English (US) keyboard and UTC.
+
+Fcitx5 and the Telex engine are installed by default. Input Sources (`tom keyboard input-methods`) lists every installed engine equally (Pinyin, Hangul, Mozc, Telex, …); selecting one adds it without installing a module. Choosing region Vietnam automatically adds Telex next to the English (US) keyboard, inactive, and leaves English (US) as the default. Other engines such as Mozc, Hangul and m17n stay available through the `input-methods` module. `tom i18n locales|list|missing|translate|format|validate` works offline on CLI catalogs; shell catalogs live under `shell/i18n/`.
 
 ## Accessibility and keyboard focus
 
@@ -117,7 +119,7 @@ tom settings list|get|set|reset|apply|show|path|edit|diff|refresh
 tom style list|show|set ; tom theme list|show|set|apply
 tom cursor build|install|remove|status
 tom lock ; tom welcome
-tom keyboard show|super-position|preset|cheatsheet|list|bind|reset|apply
+tom keyboard show|super-position|preset|cheatsheet|list|bind|reset|apply|input-methods
 tom catalog | app search|install|remove | catalog list|plan|install|remove|status
 tom modules list|plan|add|remove|apply ; module list|show|plan|add|remove|apply
 tom rollcall [--json] ; tom hw platform|refresh|preflight

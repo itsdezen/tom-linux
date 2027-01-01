@@ -26,7 +26,6 @@
   "browser": "firefox",
   "terminal": "foot",
   "font": "fantasque-sans-mono",
-  "telex": false,
   "cjk_fonts": false,
   "advanced": {
     "shell": "zsh",

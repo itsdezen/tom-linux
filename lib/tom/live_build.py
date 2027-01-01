@@ -44,30 +44,42 @@ DISABLED_UNITS = ("sshd.service", "sshd.socket", "systemd-networkd-wait-online.s
 
 
 # Live-only documentation, headers and translations: the installer ships its
-# own i18n catalogs and the live system keeps C, English and Vietnamese.
+# own i18n catalogs and the live system keeps C, POSIX, English and the
+# languages that have a shipped catalog.
 LIVE_PRUNE = (
     "usr/share/doc", "usr/share/man", "usr/share/info", "usr/share/gtk-doc",
     "usr/share/vala", "usr/share/gir-1.0", "usr/share/help", "usr/include",
 )
-LIVE_LOCALES = ("C", "POSIX", "en", "vi")
+LIVE_BASE_LOCALES = ("C", "POSIX", "en")
 
 
 class LiveBuildError(Exception):
     pass
 
 
-def prune_live_root(root):
+def shipped_locales(repo=None):
+    """Languages with a runtime catalog in the source tree, plus the base."""
+    locales = set(LIVE_BASE_LOCALES)
+    if repo:
+        for path in sorted((Path(repo) / "i18n").glob("*.json")):
+            if path.is_file() and path.stem:
+                locales.add(path.stem)
+    return locales
+
+
+def prune_live_root(root, repo=None):
     """Remove content that exists only to document or translate a full system."""
     root = Path(root)
     for rel in LIVE_PRUNE:
         root_build.remove_path(root, rel)
+    locales = shipped_locales(repo)
     locale_dir = root / "usr/share/locale"
     if locale_dir.is_dir() and not locale_dir.is_symlink():
         for entry in sorted(locale_dir.iterdir()):
             if not (entry.is_dir() or entry.is_symlink()):
                 continue
             language = re.split(r"[_.@]", entry.name, maxsplit=1)[0]
-            if language not in LIVE_LOCALES:
+            if language not in locales:
                 root_build.remove_path(root, entry.relative_to(root).as_posix())
 
 
@@ -244,7 +256,7 @@ def build(args):
         # The medium's own ESP carries the boot files.
         shutil.rmtree(root / "boot")
         (root / "boot").mkdir(mode=0o755)
-        prune_live_root(root)
+        prune_live_root(root, info["repo"])
         root_build.normalize_mtimes(root, epoch)
         # mksquashfs refuses its time options together with SOURCE_DATE_EPOCH.
         env = {key: value for key, value in os.environ.items() if key != "SOURCE_DATE_EPOCH"}

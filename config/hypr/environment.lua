@@ -19,7 +19,13 @@ hl.env("QT_QPA_PLATFORM", "wayland;xcb")
 hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
 
 -- Input methods reach Wayland apps through Hyprland; X11 apps have to be told.
-if tom.exists("/usr/bin/fcitx5") then hl.env("XMODIFIERS", "@im=fcitx") end
+if tom.exists("/usr/bin/fcitx5") then
+  hl.env("XMODIFIERS", "@im=fcitx")
+  hl.env("GTK_IM_MODULE", "fcitx")
+  hl.env("QT_IM_MODULE", "fcitx")
+  hl.env("SDL_IM_MODULE", "fcitx")
+  hl.env("INPUT_METHOD", "fcitx")
+end
 
 -- What NVIDIA's own driver needs. The checks read files that do
 -- not wake a sleeping card, and are echoed for the reason given below.

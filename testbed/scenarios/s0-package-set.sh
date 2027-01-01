@@ -181,7 +181,8 @@ names = {package["name"] for package in manifest["packages"]}
 defaults = set(subprocess.run([project + "/bin/tom-pkg-defaults", "aarch64"], text=True, check=True,
                               stdout=subprocess.PIPE).stdout.split())
 assert defaults - names == {"linux-tom", "tom-boot-secure"}, defaults - names
-assert not names & {"docker", "docker-compose", "docker-buildx", "lazydocker", "tailscale", "fcitx5"}, \
+assert {"fcitx5", "fcitx5-unikey"} <= names, "the input method framework and Telex are defaults"
+assert not names & {"docker", "docker-compose", "docker-buildx", "lazydocker", "tailscale", "fcitx5-configtool", "fcitx5-hangul"}, \
     "optional module packages are not part of the default"
 assert manifest["packages_mode"] == "pacman" and manifest["package_set"]["complete"] is True
 assert set(manifest["package_set"]["fallbacks"]) == {"linux-tom", "tom-boot-secure"}
@@ -400,7 +401,7 @@ PY
 # --- choices of the installer -----------------------------------------------------------
 # The root on the medium has the defaults, so choosing others also removes those.
 plan --profile custom --module webapps --language vi --style sleek --super-position win --workspace numbers --browser firefox \
-  --terminal foot --font maple-mono --telex --shell bash --tool starship --tool zoxide >"$TMP/plan-choices.json" ||
+  --terminal foot --font maple-mono --shell bash --tool starship --tool zoxide >"$TMP/plan-choices.json" ||
   fail "$(cat "$TMP/stderr")"
 root="$TMP/chosen"
 rm -f "$TMP/pacman.removed"
@@ -440,10 +441,11 @@ assert_eq "$(awk -F: '$1 == "alice" { print $7 }' "$root/etc/passwd")" "/bin/bas
 assert_contains "$(cat "$home/.bashrc")" 'command -v zoxide >/dev/null && eval "$(zoxide init bash)"' "tools in the shell"
 bash -n "$home/.bashrc" || fail ".bashrc has an error"
 assert_eq "$(jq -c '[.modules, .packages]' "$root/etc/tom/modules.json")" \
-  '[["vietnamese-telex","webapps"],["fcitx5","fcitx5-unikey","webapp-manager"]]' \
+  '[["webapps"],["webapp-manager"]]' \
   "Web App Manager belongs to web apps with Firefox"
-assert_eq "$(readlink "$root/etc/tom/fragments/vietnamese-telex/xdg/fcitx5/profile")" \
-  "/usr/share/tom/modules/vietnamese-telex/fragments/xdg/fcitx5/profile" "Telex is set up"
+[[ ! -e $root/etc/tom/fragments/vietnamese-telex ]] || fail "no Telex module is installed"
+assert_contains "$(cat "$root/etc/skel/.config/fcitx5/profile")" "Name=keyboard-us" "the default keyboard is seeded"
+assert_not_contains "$(cat "$root/etc/skel/.config/fcitx5/profile")" "Name=unikey" "Telex is not auto-added outside region Vietnam"
 # What the files say reaches the first session.
 settings() {
   env -u TOM_LANG HOME="$home" XDG_CONFIG_HOME="$home/.config" XDG_STATE_HOME="$home/.local/state" TOM_TARGET_ROOT= \

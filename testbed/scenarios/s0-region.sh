@@ -53,7 +53,7 @@ chmod +x "$TMP/bin/locale-gen"
 start() {
   printf '# locales\n#de_DE.UTF-8 UTF-8\nen_US.UTF-8 UTF-8' >"$system/etc/locale.gen"
   printf 'LANG=en_US.UTF-8\nLC_COLLATE=C\n' >"$system/etc/locale.conf"
-  rm -f "$TMP/generated"
+  rm -f "$TMP/generated" "$system/etc/localtime" "$TMP/home/.config/fcitx5/profile"
 }
 # shellcheck disable=SC2120 # without arguments it reads the settings
 region() {
@@ -64,15 +64,26 @@ setting() {
   env -u XDG_CONFIG_HOME -u XDG_STATE_HOME -u TOM_TARGET_ROOT HOME="$TMP/home" bin/tom settings set "$@" >/dev/null
 }
 
+formats() { # <locale>
+  local locale=$1 name
+  printf 'LANG=%s' "$locale"
+  for name in LC_TIME LC_NUMERIC LC_MONETARY LC_PAPER LC_MEASUREMENT LC_ADDRESS LC_TELEPHONE LC_NAME; do
+    printf '\n%s=%s' "$name" "$locale"
+  done
+  printf '\nLC_COLLATE=C'
+}
+
 start
 region
 [[ ! -e $TMP/generated ]] || fail "without a choice nothing changes"
+[[ ! -e $system/etc/localtime ]] || fail "without a choice the time zone stays as it is"
 pass "without a choice the system stays as it is"
 
 setting language.locale de
 region >/dev/null
-assert_eq "$(cat "$system/etc/locale.conf")" $'LANG=de_DE.UTF-8\nLC_COLLATE=C' "a language brings its own formats, and other lines stay"
+assert_eq "$(cat "$system/etc/locale.conf")" "$(formats de_DE.UTF-8)" "a language brings its own formats, and other lines stay"
 assert_eq "$(cat "$TMP/generated")" $'en_US.UTF-8 UTF-8\nde_DE.UTF-8 UTF-8' "its data is made, and the earlier one stays"
+[[ ! -e $system/etc/localtime ]] || fail "a language alone does not change the time zone"
 rm "$TMP/generated"
 region
 [[ ! -e $TMP/generated ]] || fail "the same choice again does nothing"
@@ -80,11 +91,37 @@ region
 setting language.format en_AU.UTF-8
 region >/dev/null
 conf=$(cat "$system/etc/locale.conf")
-assert_contains "$conf" "LANG=de_DE.UTF-8" "German with Australian formats stays German"
-assert_contains "$conf" "LC_TIME=en_AU.UTF-8" "and has the dates of Australia"
+assert_contains "$conf" "LANG=de_DE.UTF-8" "a region does not change the display language"
+assert_contains "$conf" "LC_TIME=de_DE.UTF-8" "nor its date formats"
+assert_not_contains "$conf" "en_AU" "the region is not a glibc language"
+assert_eq "$(readlink "$system/etc/localtime")" "/usr/share/zoneinfo/Australia/Sydney" "the region sets its time zone"
 setting language.locale en
 region >/dev/null
-assert_eq "$(cat "$system/etc/locale.conf")" $'LANG=en_AU.UTF-8\nLC_COLLATE=C' "English in Australia is Australian English"
+assert_eq "$(cat "$system/etc/locale.conf")" "$(formats en_US.UTF-8)" "English with region Australia keeps English formats"
+
+# English language with region Vietnam stays English and adds Telex next to
+# English (US) as an inactive input source.
+start
+setting language.locale en
+setting language.format vi_VN.UTF-8
+region >/dev/null
+conf=$(cat "$system/etc/locale.conf")
+assert_contains "$conf" "LANG=en_US.UTF-8" "English with region Vietnam stays English"
+assert_contains "$conf" "LC_TIME=en_US.UTF-8" "and keeps English dates, not Vietnamese"
+assert_not_contains "$conf" "vi_VN" "region Vietnam is never a system locale"
+assert_eq "$(readlink "$system/etc/localtime")" "/usr/share/zoneinfo/Asia/Ho_Chi_Minh" "region Vietnam uses its time zone"
+profile="$TMP/home/.config/fcitx5/profile"
+assert_contains "$(cat "$profile")" $'Name=keyboard-us' "English (US) keyboard is present"
+assert_contains "$(cat "$profile")" $'Name=unikey' "Telex is added alongside it"
+assert_contains "$(cat "$profile")" $'DefaultIM=keyboard-us' "Telex is not the active input method by default"
+before=$(cat "$profile")
+region >/dev/null
+assert_eq "$(cat "$profile")" "$before" "auto-adding Telex is idempotent"
+start
+setting language.locale en
+setting language.format en_AU.UTF-8
+region >/dev/null
+[[ ! -e $TMP/home/.config/fcitx5/profile ]] || fail "other regions do not auto-add Telex"
 
 start
 touch "$TMP/locale-gen-fails"
@@ -105,7 +142,7 @@ EOF
   chmod +x "$TMP/bin/pkexec"
   if [[ -f /usr/share/i18n/locales/de_DE ]]; then
     PATH="$TMP/bin:$PATH" bin/tom-region-locale de_DE.UTF-8 de_DE.UTF-8
-    assert_eq "$(cat "$TMP/asked")" "$PROJECT_ROOT/bin/tom-region-locale de_DE.UTF-8 de_DE.UTF-8" "a user is asked through polkit"
+    assert_eq "$(cat "$TMP/asked")" "$PROJECT_ROOT/bin/tom-region-locale de_DE.UTF-8 de_DE.UTF-8 Europe/Berlin" "a user is asked through polkit"
   else
     skip "asking through polkit" "this computer has no glibc locales"
   fi

@@ -2,7 +2,7 @@
 
 Each module is `modules/<id>/module.json` validated against [`schema/module.schema.json`](schema/module.schema.json). A module declares packages, standalone config fragments, services, optional idempotent lifecycle hooks, user-facing metadata, size, offline availability, dependencies/capabilities and optional `architectures`/`platforms` restrictions.
 
-Tom ships optional modules for development, containers, gaming, office, media, printing, input methods, Vietnamese Telex, CJK fonts, screen recording, OCR, AI agents, dictation, webapps, VMs, themes and plugins.
+Tom ships optional modules for development, containers, gaming, office, media, printing, additional input engines, CJK fonts, screen recording, OCR, AI agents, dictation, webapps, VMs, themes and plugins. Fcitx5 and the Telex engine are base packages, not a module.
 
 ```bash
 tom module list [--installed|--available]

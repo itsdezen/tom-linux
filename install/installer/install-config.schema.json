@@ -100,7 +100,8 @@
       "type": "string"
     },
     "locale": {
-      "type": "string"
+      "type": "string",
+      "description": "Region locale key from config/i18n/regions.json (for example en_US.UTF-8 or vi_VN.UTF-8); it selects region metadata and never changes the display language or LC_TIME."
     },
     "keymap": {
       "type": "string"
@@ -239,11 +240,6 @@
         "fantasque-sans-mono"
       ],
       "default": "fantasque-sans-mono"
-    },
-    "telex": {
-      "description": "The module vietnamese-telex, also without the Custom profile.",
-      "type": "boolean",
-      "default": false
     },
     "cjk_fonts": {
       "description": "The module cjk-fonts, also without the Custom profile.",

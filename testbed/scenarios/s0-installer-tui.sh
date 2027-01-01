@@ -209,7 +209,7 @@ form.answer("Erase /dev/null", LEFT + ENTER)
 got = result(form)
 assert got == {
     "choices": {"language": "en", "style": "classic", "super_position": "alt", "workspace": "numbers",
-                "browser": "firefox", "terminal": "foot", "font": "fantasque-sans-mono", "telex": False, "cjk_fonts": False,
+                "browser": "firefox", "terminal": "foot", "font": "fantasque-sans-mono", "cjk_fonts": False,
                 "shell": "zsh", "tools": [], "preset": "none"},
     "profile": "recommended", "disk": "/dev/null", "user": "anna", "locale": "en_US.UTF-8", "timezone": "UTC", "keymap": "us",
     "encrypted": True, "passphrase": SAFE, "pin": None, "cooked": True, "hash": "$6$"}, got
@@ -266,8 +266,8 @@ form.answer(("Chế độ không gian làm việc", "> Numbered workspaces: 1-9"
 form.answer(("Các câu trả lời", "Letter workspaces: work, entertain, random"), ENTER)
 form.answer("Không, quay lại", LEFT + ENTER)
 got = result(form)
-assert (got["choices"]["language"], got["choices"]["telex"], got["choices"]["workspace"], got["choices"]["style"]) == (
-    "vi", False, "letters", "classic"), got
+assert (got["choices"]["language"], got["choices"]["workspace"], got["choices"]["style"]) == (
+    "vi", "letters", "classic"), got
 assert (got["choices"]["browser"], got["choices"]["terminal"], got["choices"]["super_position"]) == (
     "firefox", "foot", "alt"), got
 assert (got["locale"], got["timezone"], got["keymap"], got["profile"], got["user"]) == (
@@ -301,7 +301,7 @@ def collect(platform, lacks=()):
         print("RESULT " + json.dumps({"cfg": cfg, "passphrase": done.passphrase, "pin": done.pin}))
         os.unlink(cfg["password_hash_file"])
     return child
-form = Form(collect("x86", lacks=("firefox", "fcitx5-unikey")))
+form = Form(collect("x86", lacks=("firefox", "fcitx5-hangul")))
 form.answer(WELCOME, ENTER)
 form.answer(("Workspace mode", "Letter workspaces: work, entertain, random", "Numbered workspaces: 1-9"), DOWN + ENTER)
 form.answer(("Unlock with a short PIN", "> No"), UP + ENTER)
@@ -320,8 +320,8 @@ form.answer(("the mirror is incomplete", "Numbered workspaces: 1-9", "Does this 
 form.answer(("Module gaming is left out", "No, go back"), LEFT + ENTER)
 got = result(form)
 cfg = got["cfg"]
-assert (cfg["workspace"], cfg["telex"], cfg["cjk_fonts"], cfg["modules"], cfg["browser"], cfg["terminal"], cfg["advanced"]) == (
-    "numbers", False, False, [], "firefox", "foot",
+assert (cfg["workspace"], cfg["cjk_fonts"], cfg["modules"], cfg["browser"], cfg["terminal"], cfg["advanced"]) == (
+    "numbers", False, [], "firefox", "foot",
     {"shell": "zsh", "tools": [], "preset": "none"}), cfg
 assert (cfg["style"], cfg["super_position"], cfg["locale"], cfg["timezone"], cfg["keymap"]) == (
     "classic", "alt", "en_US.UTF-8", "UTC", "us"), cfg
@@ -350,7 +350,7 @@ hash_file.write_text("$6$fixture$dummyhashvalue\n")
 os.environ["TUI_BUNDLE"] = str(medium)
 os.environ["TOM_INSTALLER_CACHE_DIR"] = os.environ["TMPDIR"] + "/verify-cache"
 arguments = ["--execute", "--language", "en", "--locale", "en_US.UTF-8", "--timezone", "UTC", "--keymap", "us",
-             "--no-telex", "--no-cjk-fonts", "--super-position", "alt", "--style", "classic", "--workspace", "letters",
+             "--no-cjk-fonts", "--super-position", "alt", "--style", "classic", "--workspace", "letters",
              "--browser", "firefox", "--terminal", "foot", "--font", "maple-mono", "--shell", "zsh",
              "--profile", "recommended", "--no-encrypt", "--disk", "/dev/null", "--user", "anna",
              "--password-hash-file", str(hash_file)]
@@ -377,7 +377,7 @@ hash_file = Path(os.environ["TMPDIR"]) / "cancel.hash"
 hash_file.write_text("$6$fixture$dummyhashvalue\n")
 os.environ["TUI_SLOW_VERIFY"] = "1"
 arguments = ["--execute", "--language", "en", "--locale", "en_US.UTF-8", "--timezone", "UTC", "--keymap", "us",
-             "--no-telex", "--no-cjk-fonts", "--super-position", "alt", "--style", "classic", "--workspace", "letters",
+             "--no-cjk-fonts", "--super-position", "alt", "--style", "classic", "--workspace", "letters",
              "--browser", "firefox", "--terminal", "foot", "--font", "maple-mono", "--shell", "zsh",
              "--profile", "recommended", "--no-encrypt", "--disk", "/dev/null", "--user", "anna",
              "--password-hash-file", str(hash_file)]
@@ -406,7 +406,7 @@ hash_file = Path(os.environ["TMPDIR"]) / "install-progress.hash"
 hash_file.write_text("$6$fixture$dummyhashvalue\n")
 os.environ["TUI_PROGRESS_STEPS"] = "1"
 arguments = ["--execute", "--language", "en", "--locale", "en_US.UTF-8", "--timezone", "UTC", "--keymap", "us",
-             "--no-telex", "--no-cjk-fonts", "--super-position", "alt", "--style", "classic", "--workspace", "letters",
+             "--no-cjk-fonts", "--super-position", "alt", "--style", "classic", "--workspace", "letters",
              "--browser", "firefox", "--terminal", "foot", "--font", "maple-mono", "--shell", "zsh",
              "--profile", "recommended", "--no-encrypt", "--disk", "/dev/null", "--user", "anna",
              "--password-hash-file", str(hash_file)]
@@ -461,7 +461,7 @@ form = Form(restored(run_main(["--execute"])))
 form.answer(WELCOME, "\x03")
 assert "RESTORED" in cancelled(form).output, form.output
 form = Form(restored(run_main(["--execute", "--language", "en", "--locale", "en_US.UTF-8", "--timezone", "UTC", "--keymap", "us",
-                      "--no-telex", "--no-cjk-fonts", "--super-position", "alt", "--style", "classic", "--workspace", "letters",
+                      "--no-cjk-fonts", "--super-position", "alt", "--style", "classic", "--workspace", "letters",
                       "--browser", "firefox", "--terminal", "foot", "--font", "maple-mono", "--shell", "zsh", "--tool", "fzf",
                       "--profile", "recommended", "--no-encrypt", "--disk", "/dev/null", "--user", "anna"])))
 form.answer(WELCOME, ENTER)

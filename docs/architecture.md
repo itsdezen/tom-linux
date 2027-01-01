@@ -43,7 +43,7 @@ core.os: Arch base, kernel, firmware, boot, filesystem, systemd, network, audio
 | `modules/`, `catalog/` | module manifests/catalog and optional app catalog |
 | `shell/` | Quickshell QML shell, services, models, settings/help/welcome/catalog windows |
 | `config/`, `default/`, `etc/` | shipped Hyprland/desktop defaults, seed files, system units and service configs |
-| `styles/`, `themes/`, `cursors/`, `branding/`, `i18n/` | style/theme data, cursor sources, brand assets, EN/VI catalogs |
+| `styles/`, `themes/`, `cursors/`, `branding/`, `i18n/` | style/theme data, cursor sources, brand assets, base and translated string catalogs |
 | `site/`, `preview/` | release website and early bootable preview |
 | `testbed/` | hermetic QEMU harness, scenarios, fixtures and cache |
 | `docs/` | architecture, user manual, development guide, status |
@@ -79,16 +79,16 @@ core.os: Arch base, kernel, firmware, boot, filesystem, systemd, network, audio
 - **Themes/styles** — shared color tokens drive shell, GTK/Qt, terminal and Hyprland borders. `tom theme ...` manages themes; legacy style ids remain accepted values for compatibility, while the UI has no style picker.
 - **Settings** — plain files under `~/.config/tom`, `~/.config/hypr` and standard app paths; GUI and CLI share the same engine (`tom settings list|get|set|reset|path|edit|diff|refresh|apply`), follow symlinks for linked configuration files, watch external edits and never hide state in a database.
 - **User defaults** — `/etc/skel` seeds real Linux files: `~/.zshenv` and `~/.zshrc` (shared zsh defaults with zinit plugins and local environment loading), the LazyVim Neovim bootstrap, `~/.tmux.conf` without a plugin manager, `~/.config/mise/config.toml`, and starship/btop/superfile configs. No AI agent config, git identity or secrets are seeded.
-- **Keyboard** — Super acts as the primary modifier (Command position option `alt` or `win`), configurable presets (`modern`/`classic`), per-action bindings under `~/.config/tom/keybindings/`, conflict detection and cheatsheet.
+- **Keyboard and input sources** — Super acts as the primary modifier (Command position option `alt` or `win`), configurable presets (`modern`/`classic`), per-action bindings under `~/.config/tom/keybindings/`, conflict detection and cheatsheet. Fcitx5 and the Telex engine are base packages; Telex is a normal selectable input source (auto-added next to English (US) for region Vietnam, inactive, with English (US) still the default), and other engines stay in the `input-methods` module.
 - **Lock and pickers** — ext-session-lock/PAM lock screen, Action Center, Wi-Fi/Bluetooth/sound/brightness pickers, keyboard/focus accessibility with named controls and predictable Escape/Tab behavior.
 - **Welcome and Help** — first-login Welcome flow (region, network, keyboard, updates, appearance, tour), offline Help topics, manual reader, diagnostics and support report.
-- **i18n** — English base and complete Vietnamese CLI/shell catalogs; 69 installer/Welcome language choices, region/timezone and keyboard layout data; live language switching; offline only.
+- **i18n, language and region** — English is the base catalog and fallback; any shipped catalog covers translations, and all 69 installer/Welcome languages are equal choices. Language, region and time zone are separate: language sets LANG/UI and LC_TIME formats, while region selects time zone and region metadata and never changes the display language or turns dates into another language. Defaults are English, United States, English (US) keyboard and UTC; live language switching is offline only.
 
 ## Boot, root, installer and ISO
 
 - **Root image** — `tom root build` assembles an Arch root staging tree from base + platform packages, hardware candidates, package repository/mirror, keyring, user seed and config; `tom root-build` supports fixture and real paths.
 - **Boot chain** — `tom boot chain` generates fstab/crypttab and supports systemd-boot/UKI or Limine; LUKS2 encryption, Btrfs subvolumes (`@`, `@home`, `@snapshots`, `@log`), auth/TPM2 PIN options, rollback/finalize/refresh operations.
-- **Installer** — terminal installer (`bin/tom-installer`, `lib/tom/installer_tui.py`) supports interactive TUI and `--config FILE` non-interactive plan/execute; profiles Recommended/Custom/Full; language, keyboard, timezone, disk, account, encryption/TPM2, browser/terminal choices; preflight and progress feedback; confirmation defaults are safe.
+- **Installer** — terminal installer (`bin/tom-installer`, `lib/tom/installer_tui.py`) supports interactive TUI and `--config FILE` non-interactive plan/execute; profiles Recommended/Custom/Full; language, region locale, keyboard, time zone, disk, account, encryption/TPM2, browser/terminal choices; preflight and progress feedback; confirmation defaults are safe. Region Vietnam seeds Telex without a module and leaves the English (US) keyboard active.
 - **ISO** — `tom live build`, `tom iso build`, `tom iso verify` assemble and verify the live installer and install media; offline install works from Ventoy/ISO with full detected drivers and core desktop.
 - **Preview** — `preview/` builds the early bootable Alpine-based preview image used by `tom-testbed play`/`run preview`; it is a preview only, not the final Arch desktop.
 

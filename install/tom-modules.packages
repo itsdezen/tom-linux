@@ -48,14 +48,12 @@ ghostscript  # PostScript and PDF interpreter for printer drivers
 gutenprint  # printer drivers
 sane  # scanner support tools
 hplip  # HP printer and scanner drivers
-fcitx5  # Fcitx5 input method framework
 fcitx5-configtool  # Fcitx5 configuration tool
 fcitx5-gtk  # Fcitx5 GTK input module
 fcitx5-qt  # Fcitx5 Qt input module
 fcitx5-chinese-addons  # Chinese input engines for Fcitx5
 fcitx5-hangul  # Korean Hangul input engine
 fcitx5-m17n  # m17n input engines
-fcitx5-unikey  # Vietnamese Telex and VNI input
 fish  # fish shell, a choice of the installer
 webapp-manager  # create desktop web app launchers
 qemu-desktop  # QEMU machine emulation for native virtual machines

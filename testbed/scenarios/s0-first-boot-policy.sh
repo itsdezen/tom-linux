@@ -306,7 +306,7 @@ def ask(answers, mirror="mirror", offer=True):
     sys.stdin, prompts = io.StringIO(answers), io.StringIO()
     with contextlib.redirect_stderr(prompts):
         installer.interactive_collect(config, {
-            "profile", "disk", "user", "language", "workspace", "locale", "timezone", "keymap", "telex", "cjk_fonts",
+            "profile", "disk", "user", "language", "workspace", "locale", "timezone", "keymap", "cjk_fonts",
             "super_position", "style", "browser", "terminal", "font", "shell", "tools"}, True, offer)
     return config["luks"]["unlock"], "TPM" in prompts.getvalue()
 

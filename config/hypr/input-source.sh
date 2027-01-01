@@ -4,12 +4,20 @@
 
 set -uo pipefail
 
+remote() {
+  if command -v timeout >/dev/null 2>&1; then
+    timeout 1 fcitx5-remote "$@" 2>/dev/null
+  else
+    fcitx5-remote "$@" 2>/dev/null
+  fi
+}
+
 if command -v fcitx5-remote >/dev/null; then
   # 1 is off, 2 is on; anything else means that it is not running.
-  before=$(fcitx5-remote 2>/dev/null)
+  before=$(remote)
   if [[ $before == [12] ]]; then
-    fcitx5-remote -t
-    [[ $(fcitx5-remote 2>/dev/null) == "$before" ]] || exit 0
+    remote -t
+    [[ $(remote) == "$before" ]] || exit 0
   fi
 fi
 hyprctl switchxkblayout all next >/dev/null

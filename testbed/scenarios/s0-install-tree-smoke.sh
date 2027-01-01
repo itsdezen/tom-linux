@@ -226,10 +226,12 @@ for rel in (
     "config/fcitx5/conf/clipboard.conf",
     "config/fcitx5/conf/pinyin.conf",
     "config/fcitx5/conf/quickphrase.conf",
+    "config/fcitx5/conf/unikey.conf",
     "config/fcitx5/conf/wayland.conf",
     "config/fcitx5/conf/xcb.conf",
 ):
     assert bytes_match("etc/xdg/fcitx5/" + rel[len("config/fcitx5/"):], root / rel), rel
+assert "InputMethod=Telex" in (stage / "etc/xdg/fcitx5/conf/unikey.conf").read_text()
 
 # Neovim LazyVim seed lands in /etc/skel and stays available read-only.
 for rel in (

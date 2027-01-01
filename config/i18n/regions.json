@@ -1,518 +1,776 @@
 {
   "af-ZA": {
     "name": "Afrikaans (Suid-Afrika)",
-    "locale": "af_ZA.UTF-8"
+    "locale": "af_ZA.UTF-8",
+    "region": "ZA",
+    "timezone": "Africa/Johannesburg"
   },
   "ar-AE": {
     "name": "العربية (الإمارات)",
-    "locale": "ar_AE.UTF-8"
+    "locale": "ar_AE.UTF-8",
+    "region": "AE",
+    "timezone": "Asia/Dubai"
   },
   "ar-DZ": {
     "name": "العربية (الجزائر)",
-    "locale": "ar_DZ.UTF-8"
+    "locale": "ar_DZ.UTF-8",
+    "region": "DZ",
+    "timezone": "Africa/Algiers"
   },
   "ar-EG": {
     "name": "العربية (مصر)",
-    "locale": "ar_EG.UTF-8"
+    "locale": "ar_EG.UTF-8",
+    "region": "EG",
+    "timezone": "Africa/Cairo"
   },
   "ar-IQ": {
     "name": "العربية (العراق)",
-    "locale": "ar_IQ.UTF-8"
+    "locale": "ar_IQ.UTF-8",
+    "region": "IQ",
+    "timezone": "Asia/Baghdad"
   },
   "ar-JO": {
     "name": "العربية (الأردن)",
-    "locale": "ar_JO.UTF-8"
+    "locale": "ar_JO.UTF-8",
+    "region": "JO",
+    "timezone": "Asia/Amman"
   },
   "ar-KW": {
     "name": "العربية (الكويت)",
-    "locale": "ar_KW.UTF-8"
+    "locale": "ar_KW.UTF-8",
+    "region": "KW",
+    "timezone": "Asia/Kuwait"
   },
   "ar-LB": {
     "name": "العربية (لبنان)",
-    "locale": "ar_LB.UTF-8"
+    "locale": "ar_LB.UTF-8",
+    "region": "LB",
+    "timezone": "Asia/Beirut"
   },
   "ar-MA": {
     "name": "العربية (المغرب)",
-    "locale": "ar_MA.UTF-8"
+    "locale": "ar_MA.UTF-8",
+    "region": "MA",
+    "timezone": "Africa/Casablanca"
   },
   "ar-QA": {
     "name": "العربية (قطر)",
-    "locale": "ar_QA.UTF-8"
+    "locale": "ar_QA.UTF-8",
+    "region": "QA",
+    "timezone": "Asia/Qatar"
   },
   "ar-SA": {
     "name": "العربية (السعودية)",
-    "locale": "ar_SA.UTF-8"
+    "locale": "ar_SA.UTF-8",
+    "region": "SA",
+    "timezone": "Asia/Riyadh"
   },
   "ar-TN": {
     "name": "العربية (تونس)",
-    "locale": "ar_TN.UTF-8"
+    "locale": "ar_TN.UTF-8",
+    "region": "TN",
+    "timezone": "Africa/Tunis"
   },
   "az-AZ": {
     "name": "Azərbaycan (Azərbaycan)",
-    "locale": "az_AZ.UTF-8"
+    "locale": "az_AZ.UTF-8",
+    "region": "AZ",
+    "timezone": "Asia/Baku"
   },
   "be-BY": {
     "name": "Беларуская (Беларусь)",
-    "locale": "be_BY.UTF-8"
+    "locale": "be_BY.UTF-8",
+    "region": "BY",
+    "timezone": "Europe/Minsk"
   },
   "bg-BG": {
     "name": "Български (България)",
-    "locale": "bg_BG.UTF-8"
+    "locale": "bg_BG.UTF-8",
+    "region": "BG",
+    "timezone": "Europe/Sofia"
   },
   "bn-BD": {
     "name": "বাংলা (বাংলাদেশ)",
-    "locale": "bn_BD.UTF-8"
+    "locale": "bn_BD.UTF-8",
+    "region": "BD",
+    "timezone": "Asia/Dhaka"
   },
   "bn-IN": {
     "name": "বাংলা (ভারত)",
-    "locale": "bn_IN.UTF-8"
+    "locale": "bn_IN.UTF-8",
+    "region": "IN",
+    "timezone": "Asia/Kolkata"
   },
   "bs-BA": {
     "name": "Bosanski (Bosna i Hercegovina)",
-    "locale": "bs_BA.UTF-8"
+    "locale": "bs_BA.UTF-8",
+    "region": "BA",
+    "timezone": "Europe/Sarajevo"
   },
   "ca-ES": {
     "name": "Català (Espanya)",
-    "locale": "ca_ES.UTF-8"
+    "locale": "ca_ES.UTF-8",
+    "region": "ES",
+    "timezone": "Europe/Madrid"
   },
   "cs-CZ": {
     "name": "Čeština (Česko)",
-    "locale": "cs_CZ.UTF-8"
+    "locale": "cs_CZ.UTF-8",
+    "region": "CZ",
+    "timezone": "Europe/Prague"
   },
   "cy-GB": {
     "name": "Cymraeg (Y Deyrnas Unedig)",
-    "locale": "cy_GB.UTF-8"
+    "locale": "cy_GB.UTF-8",
+    "region": "GB",
+    "timezone": "Europe/London"
   },
   "da-DK": {
     "name": "Dansk (Danmark)",
-    "locale": "da_DK.UTF-8"
+    "locale": "da_DK.UTF-8",
+    "region": "DK",
+    "timezone": "Europe/Copenhagen"
   },
   "de-AT": {
     "name": "Deutsch (Österreich)",
-    "locale": "de_AT.UTF-8"
+    "locale": "de_AT.UTF-8",
+    "region": "AT",
+    "timezone": "Europe/Vienna"
   },
   "de-BE": {
     "name": "Deutsch (Belgien)",
-    "locale": "de_BE.UTF-8"
+    "locale": "de_BE.UTF-8",
+    "region": "BE",
+    "timezone": "Europe/Brussels"
   },
   "de-CH": {
     "name": "Deutsch (Schweiz)",
-    "locale": "de_CH.UTF-8"
+    "locale": "de_CH.UTF-8",
+    "region": "CH",
+    "timezone": "Europe/Zurich"
   },
   "de-DE": {
     "name": "Deutsch (Deutschland)",
-    "locale": "de_DE.UTF-8"
+    "locale": "de_DE.UTF-8",
+    "region": "DE",
+    "timezone": "Europe/Berlin"
   },
   "de-LI": {
     "name": "Deutsch (Liechtenstein)",
-    "locale": "de_LI.UTF-8"
+    "locale": "de_LI.UTF-8",
+    "region": "LI",
+    "timezone": "Europe/Vaduz"
   },
   "de-LU": {
     "name": "Deutsch (Luxemburg)",
-    "locale": "de_LU.UTF-8"
+    "locale": "de_LU.UTF-8",
+    "region": "LU",
+    "timezone": "Europe/Luxembourg"
   },
   "el-CY": {
     "name": "Ελληνικά (Κύπρος)",
-    "locale": "el_CY.UTF-8"
+    "locale": "el_CY.UTF-8",
+    "region": "CY",
+    "timezone": "Asia/Nicosia"
   },
   "el-GR": {
     "name": "Ελληνικά (Ελλάδα)",
-    "locale": "el_GR.UTF-8"
+    "locale": "el_GR.UTF-8",
+    "region": "GR",
+    "timezone": "Europe/Athens"
   },
   "en-AU": {
     "name": "English (Australia)",
-    "locale": "en_AU.UTF-8"
+    "locale": "en_AU.UTF-8",
+    "region": "AU",
+    "timezone": "Australia/Sydney"
   },
   "en-CA": {
     "name": "English (Canada)",
-    "locale": "en_CA.UTF-8"
+    "locale": "en_CA.UTF-8",
+    "region": "CA",
+    "timezone": "America/Toronto"
   },
   "en-DK": {
     "name": "English (Denmark)",
-    "locale": "en_DK.UTF-8"
+    "locale": "en_DK.UTF-8",
+    "region": "DK",
+    "timezone": "Europe/Copenhagen"
   },
   "en-GB": {
     "name": "English (United Kingdom)",
-    "locale": "en_GB.UTF-8"
+    "locale": "en_GB.UTF-8",
+    "region": "GB",
+    "timezone": "Europe/London"
   },
   "en-HK": {
     "name": "English (Hong Kong)",
-    "locale": "en_HK.UTF-8"
+    "locale": "en_HK.UTF-8",
+    "region": "HK",
+    "timezone": "Asia/Hong_Kong"
   },
   "en-IE": {
     "name": "English (Ireland)",
-    "locale": "en_IE.UTF-8"
+    "locale": "en_IE.UTF-8",
+    "region": "IE",
+    "timezone": "Europe/Dublin"
   },
   "en-IL": {
     "name": "English (Israel)",
-    "locale": "en_IL.UTF-8"
+    "locale": "en_IL.UTF-8",
+    "region": "IL",
+    "timezone": "Asia/Jerusalem"
   },
   "en-IN": {
     "name": "English (India)",
-    "locale": "en_IN.UTF-8"
+    "locale": "en_IN.UTF-8",
+    "region": "IN",
+    "timezone": "Asia/Kolkata"
   },
   "en-NG": {
     "name": "English (Nigeria)",
-    "locale": "en_NG.UTF-8"
+    "locale": "en_NG.UTF-8",
+    "region": "NG",
+    "timezone": "Africa/Lagos"
   },
   "en-NZ": {
     "name": "English (New Zealand)",
-    "locale": "en_NZ.UTF-8"
+    "locale": "en_NZ.UTF-8",
+    "region": "NZ",
+    "timezone": "Pacific/Auckland"
   },
   "en-PH": {
     "name": "English (Philippines)",
-    "locale": "en_PH.UTF-8"
+    "locale": "en_PH.UTF-8",
+    "region": "PH",
+    "timezone": "Asia/Manila"
   },
   "en-SG": {
     "name": "English (Singapore)",
-    "locale": "en_SG.UTF-8"
+    "locale": "en_SG.UTF-8",
+    "region": "SG",
+    "timezone": "Asia/Singapore"
   },
   "en-US": {
     "name": "English (United States)",
-    "locale": "en_US.UTF-8"
+    "locale": "en_US.UTF-8",
+    "region": "US",
+    "timezone": "America/New_York"
   },
   "en-ZA": {
     "name": "English (South Africa)",
-    "locale": "en_ZA.UTF-8"
+    "locale": "en_ZA.UTF-8",
+    "region": "ZA",
+    "timezone": "Africa/Johannesburg"
   },
   "es-AR": {
     "name": "Español (Argentina)",
-    "locale": "es_AR.UTF-8"
+    "locale": "es_AR.UTF-8",
+    "region": "AR",
+    "timezone": "America/Argentina/Buenos_Aires"
   },
   "es-BO": {
     "name": "Español (Bolivia)",
-    "locale": "es_BO.UTF-8"
+    "locale": "es_BO.UTF-8",
+    "region": "BO",
+    "timezone": "America/La_Paz"
   },
   "es-CL": {
     "name": "Español (Chile)",
-    "locale": "es_CL.UTF-8"
+    "locale": "es_CL.UTF-8",
+    "region": "CL",
+    "timezone": "America/Santiago"
   },
   "es-CO": {
     "name": "Español (Colombia)",
-    "locale": "es_CO.UTF-8"
+    "locale": "es_CO.UTF-8",
+    "region": "CO",
+    "timezone": "America/Bogota"
   },
   "es-CR": {
     "name": "Español (Costa Rica)",
-    "locale": "es_CR.UTF-8"
+    "locale": "es_CR.UTF-8",
+    "region": "CR",
+    "timezone": "America/Costa_Rica"
   },
   "es-CU": {
     "name": "Español (Cuba)",
-    "locale": "es_CU.UTF-8"
+    "locale": "es_CU.UTF-8",
+    "region": "CU",
+    "timezone": "America/Havana"
   },
   "es-DO": {
     "name": "Español (República Dominicana)",
-    "locale": "es_DO.UTF-8"
+    "locale": "es_DO.UTF-8",
+    "region": "DO",
+    "timezone": "America/Santo_Domingo"
   },
   "es-EC": {
     "name": "Español (Ecuador)",
-    "locale": "es_EC.UTF-8"
+    "locale": "es_EC.UTF-8",
+    "region": "EC",
+    "timezone": "America/Guayaquil"
   },
   "es-ES": {
     "name": "Español (España)",
-    "locale": "es_ES.UTF-8"
+    "locale": "es_ES.UTF-8",
+    "region": "ES",
+    "timezone": "Europe/Madrid"
   },
   "es-GT": {
     "name": "Español (Guatemala)",
-    "locale": "es_GT.UTF-8"
+    "locale": "es_GT.UTF-8",
+    "region": "GT",
+    "timezone": "America/Guatemala"
   },
   "es-HN": {
     "name": "Español (Honduras)",
-    "locale": "es_HN.UTF-8"
+    "locale": "es_HN.UTF-8",
+    "region": "HN",
+    "timezone": "America/Tegucigalpa"
   },
   "es-MX": {
     "name": "Español (México)",
-    "locale": "es_MX.UTF-8"
+    "locale": "es_MX.UTF-8",
+    "region": "MX",
+    "timezone": "America/Mexico_City"
   },
   "es-NI": {
     "name": "Español (Nicaragua)",
-    "locale": "es_NI.UTF-8"
+    "locale": "es_NI.UTF-8",
+    "region": "NI",
+    "timezone": "America/Managua"
   },
   "es-PA": {
     "name": "Español (Panamá)",
-    "locale": "es_PA.UTF-8"
+    "locale": "es_PA.UTF-8",
+    "region": "PA",
+    "timezone": "America/Panama"
   },
   "es-PE": {
     "name": "Español (Perú)",
-    "locale": "es_PE.UTF-8"
+    "locale": "es_PE.UTF-8",
+    "region": "PE",
+    "timezone": "America/Lima"
   },
   "es-PR": {
     "name": "Español (Puerto Rico)",
-    "locale": "es_PR.UTF-8"
+    "locale": "es_PR.UTF-8",
+    "region": "PR",
+    "timezone": "America/Puerto_Rico"
   },
   "es-PY": {
     "name": "Español (Paraguay)",
-    "locale": "es_PY.UTF-8"
+    "locale": "es_PY.UTF-8",
+    "region": "PY",
+    "timezone": "America/Asuncion"
   },
   "es-SV": {
     "name": "Español (El Salvador)",
-    "locale": "es_SV.UTF-8"
+    "locale": "es_SV.UTF-8",
+    "region": "SV",
+    "timezone": "America/El_Salvador"
   },
   "es-US": {
     "name": "Español (Estados Unidos)",
-    "locale": "es_US.UTF-8"
+    "locale": "es_US.UTF-8",
+    "region": "US",
+    "timezone": "America/New_York"
   },
   "es-UY": {
     "name": "Español (Uruguay)",
-    "locale": "es_UY.UTF-8"
+    "locale": "es_UY.UTF-8",
+    "region": "UY",
+    "timezone": "America/Montevideo"
   },
   "es-VE": {
     "name": "Español (Venezuela)",
-    "locale": "es_VE.UTF-8"
+    "locale": "es_VE.UTF-8",
+    "region": "VE",
+    "timezone": "America/Caracas"
   },
   "et-EE": {
     "name": "Eesti (Eesti)",
-    "locale": "et_EE.UTF-8"
+    "locale": "et_EE.UTF-8",
+    "region": "EE",
+    "timezone": "Europe/Tallinn"
   },
   "eu-ES": {
     "name": "Euskara (Espainia)",
-    "locale": "eu_ES.UTF-8"
+    "locale": "eu_ES.UTF-8",
+    "region": "ES",
+    "timezone": "Europe/Madrid"
   },
   "fa-IR": {
     "name": "فارسی (ایران)",
-    "locale": "fa_IR.UTF-8"
+    "locale": "fa_IR.UTF-8",
+    "region": "IR",
+    "timezone": "Asia/Tehran"
   },
   "fi-FI": {
     "name": "Suomi (Suomi)",
-    "locale": "fi_FI.UTF-8"
+    "locale": "fi_FI.UTF-8",
+    "region": "FI",
+    "timezone": "Europe/Helsinki"
   },
   "fil-PH": {
     "name": "Filipino (Pilipinas)",
-    "locale": "fil_PH.UTF-8"
+    "locale": "fil_PH.UTF-8",
+    "region": "PH",
+    "timezone": "Asia/Manila"
   },
   "fr-BE": {
     "name": "Français (Belgique)",
-    "locale": "fr_BE.UTF-8"
+    "locale": "fr_BE.UTF-8",
+    "region": "BE",
+    "timezone": "Europe/Brussels"
   },
   "fr-CA": {
     "name": "Français (Canada)",
-    "locale": "fr_CA.UTF-8"
+    "locale": "fr_CA.UTF-8",
+    "region": "CA",
+    "timezone": "America/Toronto"
   },
   "fr-CH": {
     "name": "Français (Suisse)",
-    "locale": "fr_CH.UTF-8"
+    "locale": "fr_CH.UTF-8",
+    "region": "CH",
+    "timezone": "Europe/Zurich"
   },
   "fr-FR": {
     "name": "Français (France)",
-    "locale": "fr_FR.UTF-8"
+    "locale": "fr_FR.UTF-8",
+    "region": "FR",
+    "timezone": "Europe/Paris"
   },
   "fr-LU": {
     "name": "Français (Luxembourg)",
-    "locale": "fr_LU.UTF-8"
+    "locale": "fr_LU.UTF-8",
+    "region": "LU",
+    "timezone": "Europe/Luxembourg"
   },
   "ga-IE": {
     "name": "Gaeilge (Éire)",
-    "locale": "ga_IE.UTF-8"
+    "locale": "ga_IE.UTF-8",
+    "region": "IE",
+    "timezone": "Europe/Dublin"
   },
   "gl-ES": {
     "name": "Galego (España)",
-    "locale": "gl_ES.UTF-8"
+    "locale": "gl_ES.UTF-8",
+    "region": "ES",
+    "timezone": "Europe/Madrid"
   },
   "he-IL": {
     "name": "עברית (ישראל)",
-    "locale": "he_IL.UTF-8"
+    "locale": "he_IL.UTF-8",
+    "region": "IL",
+    "timezone": "Asia/Jerusalem"
   },
   "hi-IN": {
     "name": "हिन्दी (भारत)",
-    "locale": "hi_IN.UTF-8"
+    "locale": "hi_IN.UTF-8",
+    "region": "IN",
+    "timezone": "Asia/Kolkata"
   },
   "hr-HR": {
     "name": "Hrvatski (Hrvatska)",
-    "locale": "hr_HR.UTF-8"
+    "locale": "hr_HR.UTF-8",
+    "region": "HR",
+    "timezone": "Europe/Zagreb"
   },
   "hu-HU": {
     "name": "Magyar (Magyarország)",
-    "locale": "hu_HU.UTF-8"
+    "locale": "hu_HU.UTF-8",
+    "region": "HU",
+    "timezone": "Europe/Budapest"
   },
   "hy-AM": {
     "name": "Հայերեն (Հայաստան)",
-    "locale": "hy_AM.UTF-8"
+    "locale": "hy_AM.UTF-8",
+    "region": "AM",
+    "timezone": "Asia/Yerevan"
   },
   "id-ID": {
     "name": "Bahasa Indonesia (Indonesia)",
-    "locale": "id_ID.UTF-8"
+    "locale": "id_ID.UTF-8",
+    "region": "ID",
+    "timezone": "Asia/Jakarta"
   },
   "is-IS": {
     "name": "Íslenska (Ísland)",
-    "locale": "is_IS.UTF-8"
+    "locale": "is_IS.UTF-8",
+    "region": "IS",
+    "timezone": "Atlantic/Reykjavik"
   },
   "it-CH": {
     "name": "Italiano (Svizzera)",
-    "locale": "it_CH.UTF-8"
+    "locale": "it_CH.UTF-8",
+    "region": "CH",
+    "timezone": "Europe/Zurich"
   },
   "it-IT": {
     "name": "Italiano (Italia)",
-    "locale": "it_IT.UTF-8"
+    "locale": "it_IT.UTF-8",
+    "region": "IT",
+    "timezone": "Europe/Rome"
   },
   "ja-JP": {
     "name": "日本語 (日本)",
-    "locale": "ja_JP.UTF-8"
+    "locale": "ja_JP.UTF-8",
+    "region": "JP",
+    "timezone": "Asia/Tokyo"
   },
   "ka-GE": {
     "name": "ქართული (საქართველო)",
-    "locale": "ka_GE.UTF-8"
+    "locale": "ka_GE.UTF-8",
+    "region": "GE",
+    "timezone": "Asia/Tbilisi"
   },
   "kk-KZ": {
     "name": "Қазақша (Қазақстан)",
-    "locale": "kk_KZ.UTF-8"
+    "locale": "kk_KZ.UTF-8",
+    "region": "KZ",
+    "timezone": "Asia/Almaty"
   },
   "km-KH": {
     "name": "ខ្មែរ (កម្ពុជា)",
-    "locale": "km_KH.UTF-8"
+    "locale": "km_KH.UTF-8",
+    "region": "KH",
+    "timezone": "Asia/Phnom_Penh"
   },
   "ko-KR": {
     "name": "한국어 (대한민국)",
-    "locale": "ko_KR.UTF-8"
+    "locale": "ko_KR.UTF-8",
+    "region": "KR",
+    "timezone": "Asia/Seoul"
   },
   "lo-LA": {
     "name": "ລາວ (ລາວ)",
-    "locale": "lo_LA.UTF-8"
+    "locale": "lo_LA.UTF-8",
+    "region": "LA",
+    "timezone": "Asia/Vientiane"
   },
   "lt-LT": {
     "name": "Lietuvių (Lietuva)",
-    "locale": "lt_LT.UTF-8"
+    "locale": "lt_LT.UTF-8",
+    "region": "LT",
+    "timezone": "Europe/Vilnius"
   },
   "lv-LV": {
     "name": "Latviešu (Latvija)",
-    "locale": "lv_LV.UTF-8"
+    "locale": "lv_LV.UTF-8",
+    "region": "LV",
+    "timezone": "Europe/Riga"
   },
   "mk-MK": {
     "name": "Македонски (Северна Македонија)",
-    "locale": "mk_MK.UTF-8"
+    "locale": "mk_MK.UTF-8",
+    "region": "MK",
+    "timezone": "Europe/Skopje"
   },
   "mn-MN": {
     "name": "Монгол (Монгол Улс)",
-    "locale": "mn_MN.UTF-8"
+    "locale": "mn_MN.UTF-8",
+    "region": "MN",
+    "timezone": "Asia/Ulaanbaatar"
   },
   "mr-IN": {
     "name": "मराठी (भारत)",
-    "locale": "mr_IN.UTF-8"
+    "locale": "mr_IN.UTF-8",
+    "region": "IN",
+    "timezone": "Asia/Kolkata"
   },
   "ms-MY": {
     "name": "Bahasa Melayu (Malaysia)",
-    "locale": "ms_MY.UTF-8"
+    "locale": "ms_MY.UTF-8",
+    "region": "MY",
+    "timezone": "Asia/Kuala_Lumpur"
   },
   "my-MM": {
     "name": "မြန်မာ (မြန်မာ)",
-    "locale": "my_MM.UTF-8"
+    "locale": "my_MM.UTF-8",
+    "region": "MM",
+    "timezone": "Asia/Yangon"
   },
   "nb-NO": {
     "name": "Norsk bokmål (Norge)",
-    "locale": "nb_NO.UTF-8"
+    "locale": "nb_NO.UTF-8",
+    "region": "NO",
+    "timezone": "Europe/Oslo"
   },
   "ne-NP": {
     "name": "नेपाली (नेपाल)",
-    "locale": "ne_NP.UTF-8"
+    "locale": "ne_NP.UTF-8",
+    "region": "NP",
+    "timezone": "Asia/Kathmandu"
   },
   "nl-BE": {
     "name": "Nederlands (België)",
-    "locale": "nl_BE.UTF-8"
+    "locale": "nl_BE.UTF-8",
+    "region": "BE",
+    "timezone": "Europe/Brussels"
   },
   "nl-NL": {
     "name": "Nederlands (Nederland)",
-    "locale": "nl_NL.UTF-8"
+    "locale": "nl_NL.UTF-8",
+    "region": "NL",
+    "timezone": "Europe/Amsterdam"
   },
   "pl-PL": {
     "name": "Polski (Polska)",
-    "locale": "pl_PL.UTF-8"
+    "locale": "pl_PL.UTF-8",
+    "region": "PL",
+    "timezone": "Europe/Warsaw"
   },
   "pt-BR": {
     "name": "Português (Brasil)",
-    "locale": "pt_BR.UTF-8"
+    "locale": "pt_BR.UTF-8",
+    "region": "BR",
+    "timezone": "America/Sao_Paulo"
   },
   "pt-PT": {
     "name": "Português (Portugal)",
-    "locale": "pt_PT.UTF-8"
+    "locale": "pt_PT.UTF-8",
+    "region": "PT",
+    "timezone": "Europe/Lisbon"
   },
   "ro-RO": {
     "name": "Română (România)",
-    "locale": "ro_RO.UTF-8"
+    "locale": "ro_RO.UTF-8",
+    "region": "RO",
+    "timezone": "Europe/Bucharest"
   },
   "ru-RU": {
     "name": "Русский (Россия)",
-    "locale": "ru_RU.UTF-8"
+    "locale": "ru_RU.UTF-8",
+    "region": "RU",
+    "timezone": "Europe/Moscow"
   },
   "si-LK": {
     "name": "සිංහල (ශ්‍රී ලංකාව)",
-    "locale": "si_LK.UTF-8"
+    "locale": "si_LK.UTF-8",
+    "region": "LK",
+    "timezone": "Asia/Colombo"
   },
   "sk-SK": {
     "name": "Slovenčina (Slovensko)",
-    "locale": "sk_SK.UTF-8"
+    "locale": "sk_SK.UTF-8",
+    "region": "SK",
+    "timezone": "Europe/Bratislava"
   },
   "sl-SI": {
     "name": "Slovenščina (Slovenija)",
-    "locale": "sl_SI.UTF-8"
+    "locale": "sl_SI.UTF-8",
+    "region": "SI",
+    "timezone": "Europe/Ljubljana"
   },
   "sq-AL": {
     "name": "Shqip (Shqipëri)",
-    "locale": "sq_AL.UTF-8"
+    "locale": "sq_AL.UTF-8",
+    "region": "AL",
+    "timezone": "Europe/Tirane"
   },
   "sr-RS": {
     "name": "Српски (Србија)",
-    "locale": "sr_RS.UTF-8"
+    "locale": "sr_RS.UTF-8",
+    "region": "RS",
+    "timezone": "Europe/Belgrade"
   },
   "sv-FI": {
     "name": "Svenska (Finland)",
-    "locale": "sv_FI.UTF-8"
+    "locale": "sv_FI.UTF-8",
+    "region": "FI",
+    "timezone": "Europe/Helsinki"
   },
   "sv-SE": {
     "name": "Svenska (Sverige)",
-    "locale": "sv_SE.UTF-8"
+    "locale": "sv_SE.UTF-8",
+    "region": "SE",
+    "timezone": "Europe/Stockholm"
   },
   "sw-KE": {
     "name": "Kiswahili (Kenya)",
-    "locale": "sw_KE.UTF-8"
+    "locale": "sw_KE.UTF-8",
+    "region": "KE",
+    "timezone": "Africa/Nairobi"
   },
   "sw-TZ": {
     "name": "Kiswahili (Tanzania)",
-    "locale": "sw_TZ.UTF-8"
+    "locale": "sw_TZ.UTF-8",
+    "region": "TZ",
+    "timezone": "Africa/Dar_es_Salaam"
   },
   "ta-IN": {
     "name": "தமிழ் (இந்தியா)",
-    "locale": "ta_IN.UTF-8"
+    "locale": "ta_IN.UTF-8",
+    "region": "IN",
+    "timezone": "Asia/Kolkata"
   },
   "te-IN": {
     "name": "తెలుగు (భారతదేశం)",
-    "locale": "te_IN.UTF-8"
+    "locale": "te_IN.UTF-8",
+    "region": "IN",
+    "timezone": "Asia/Kolkata"
   },
   "th-TH": {
     "name": "ไทย (ประเทศไทย)",
-    "locale": "th_TH.UTF-8"
+    "locale": "th_TH.UTF-8",
+    "region": "TH",
+    "timezone": "Asia/Bangkok"
   },
   "tr-TR": {
     "name": "Türkçe (Türkiye)",
-    "locale": "tr_TR.UTF-8"
+    "locale": "tr_TR.UTF-8",
+    "region": "TR",
+    "timezone": "Europe/Istanbul"
   },
   "uk-UA": {
     "name": "Українська (Україна)",
-    "locale": "uk_UA.UTF-8"
+    "locale": "uk_UA.UTF-8",
+    "region": "UA",
+    "timezone": "Europe/Kyiv"
   },
   "ur-PK": {
     "name": "اردو (پاکستان)",
-    "locale": "ur_PK.UTF-8"
+    "locale": "ur_PK.UTF-8",
+    "region": "PK",
+    "timezone": "Asia/Karachi"
   },
   "uz-UZ": {
     "name": "Oʻzbekcha (Oʻzbekiston)",
-    "locale": "uz_UZ.UTF-8"
+    "locale": "uz_UZ.UTF-8",
+    "region": "UZ",
+    "timezone": "Asia/Tashkent"
   },
   "vi-VN": {
     "name": "Tiếng Việt (Việt Nam)",
-    "locale": "vi_VN.UTF-8"
+    "locale": "vi_VN.UTF-8",
+    "region": "VN",
+    "timezone": "Asia/Ho_Chi_Minh"
   },
   "zh-CN": {
     "name": "简体中文 (中国)",
-    "locale": "zh_CN.UTF-8"
+    "locale": "zh_CN.UTF-8",
+    "region": "CN",
+    "timezone": "Asia/Shanghai"
   },
   "zh-HK": {
     "name": "繁體中文 (香港)",
-    "locale": "zh_HK.UTF-8"
+    "locale": "zh_HK.UTF-8",
+    "region": "HK",
+    "timezone": "Asia/Hong_Kong"
   },
   "zh-SG": {
     "name": "简体中文 (新加坡)",
-    "locale": "zh_SG.UTF-8"
+    "locale": "zh_SG.UTF-8",
+    "region": "SG",
+    "timezone": "Asia/Singapore"
   },
   "zh-TW": {
     "name": "繁體中文 (台灣)",
-    "locale": "zh_TW.UTF-8"
+    "locale": "zh_TW.UTF-8",
+    "region": "TW",
+    "timezone": "Asia/Taipei"
   }
 }

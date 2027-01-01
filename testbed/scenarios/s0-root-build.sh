@@ -307,6 +307,20 @@ assert_file "$root/etc/tom/install-profile.json"
 assert_contains "$(cat "$root/etc/tom/install-profile.json")" '"profile": "recommended"' "install profile recorded"
 pass "user, skel copy, shadow hash, locale/timezone and installer profile are configured"
 
+# Region Vietnam keeps the display language English and adds Telex next to the
+# English (US) keyboard without activating it.
+vnroot="$TMP/root-vn"
+build_fixture_root "$vnroot" --user bob --language en --locale vi_VN.UTF-8 --timezone UTC \
+  --profile recommended >/dev/null
+assert_contains "$(cat "$vnroot/etc/locale.conf")" "LANG=en_US.UTF-8" "region Vietnam keeps the English locale"
+assert_contains "$(cat "$vnroot/etc/locale.conf")" "LC_TIME=en_US.UTF-8" "and English date formats"
+assert_not_contains "$(cat "$vnroot/etc/locale.conf")" "vi_VN" "region Vietnam is not a system locale"
+assert_contains "$(cat "$vnroot/etc/skel/.config/tom/language.conf")" "region = vi_VN.UTF-8" "region is recorded for the user"
+assert_contains "$(cat "$vnroot/etc/skel/.config/fcitx5/profile")" "Name=unikey" "Telex is seeded for region Vietnam"
+assert_contains "$(cat "$vnroot/etc/skel/.config/fcitx5/profile")" "DefaultIM=keyboard-us" "the English (US) keyboard stays active"
+assert_eq "$(readlink "$vnroot/etc/localtime")" "/usr/share/zoneinfo/UTC" "timezone stays unchanged when explicitly chosen"
+pass "region Vietnam seeds Telex without changing the language or active keyboard"
+
 # The desktop's layout follows the console keymap, unless one is given.
 PYTHONDONTWRITEBYTECODE=1 python3 - "$PROJECT_ROOT/lib/tom" "$TMP/keyboard" <<'PY'
 import argparse, sys

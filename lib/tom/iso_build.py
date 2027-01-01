@@ -72,6 +72,8 @@ I18N_FILES = ("en.json", "vi.json", "schema/catalog.schema.json")
 PROVISION_FILES = (
     "install/hardware/leaves.list", "install/provisioning/tom-provision-hardware.service",
     *(f"install/{name}" for name in package_set.LIST_FILES),
+    "install/installer/languages.json",
+    "config/i18n/regions.json", "config/i18n/keyboards.json",
     *root_build.POWER_DEFAULT_SOURCES,
 )
 # Never the ISO label: the live system looks its medium up by that.

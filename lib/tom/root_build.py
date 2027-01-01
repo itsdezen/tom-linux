@@ -123,6 +123,10 @@ USER_RE = re.compile(r"^[a-z_][a-z0-9_-]{0,31}$")
 HOSTNAME_RE = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$")
 TIMEZONE_RE = re.compile(r"^[A-Za-z0-9._+-]+(/[A-Za-z0-9._+-]+)*$")
 LOCALE_RE = re.compile(r"^[A-Za-z0-9_.@-]+$")
+LOCALE_FORMATS = ("LC_TIME", "LC_NUMERIC", "LC_MONETARY", "LC_PAPER", "LC_MEASUREMENT",
+                  "LC_ADDRESS", "LC_TELEPHONE", "LC_NAME")
+LANGUAGES_REL = "install/installer/languages.json"
+REGIONS_REL = "config/i18n/regions.json"
 KEYMAP_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
 # Layouts of the desktop: up to four, with a variant for each by position.
 XKB_LAYOUT_RE = re.compile(r"^[a-z][a-z0-9_]{1,15}(,[a-z][a-z0-9_]{1,15}){0,3}\Z")
@@ -2017,7 +2021,43 @@ def configure_keyboard(root, args, epoch):
     write_lines(root, "etc/vconsole.conf", lines, 0o644, epoch)
 
 
-def configure_system(root, args, epoch):
+def language_locale(repo, language):
+    """The glibc locale of a display language key."""
+    language = str(language or "en")
+    if "." in language and LOCALE_RE.match(language):
+        return language
+    path = Path(repo) / LANGUAGES_REL
+    try:
+        options = json.loads(path.read_text(encoding="utf-8"))["options"]
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise RootBuildError(f"cannot read languages from {path}: {exc}")
+    for item in options:
+        if item.get("id") == language and item.get("locale"):
+            return item["locale"]
+    raise RootBuildError(f"unknown language: {language}")
+
+
+def region_for(repo, value):
+    """(key, record) of a region by key, locale or country code, or None."""
+    value = str(value or "")
+    path = Path(repo) / REGIONS_REL
+    try:
+        regions = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise RootBuildError(f"cannot read regions from {path}: {exc}")
+    for key, entry in regions.items():
+        if value in (key, entry.get("locale"), entry.get("region")):
+            return key, entry
+    return None
+
+
+def locale_conf_text(locale):
+    lines = [f"LANG={locale}", *(f"{name}={locale}" for name in LOCALE_FORMATS)]
+    return "\n".join(lines) + "\n"
+
+
+def configure_system(root, args, epoch, repo=None):
+    repo = Path(repo) if repo is not None else repo_root()
     write_file(root, "etc/hostname", args.hostname + "\n", 0o644, epoch)
     write_file(
         root, "etc/hosts",
@@ -2030,12 +2070,91 @@ def configure_system(root, args, epoch):
     if not tz_path.is_file():
         raise RootBuildError(f"timezone not found in root: {args.timezone}")
     write_symlink(root / "etc/localtime", f"/usr/share/zoneinfo/{args.timezone}")
-    write_file(root, "etc/locale.conf", f"LANG={args.locale}\n", 0o644, epoch)
+    # Language controls the UI and every locale format; region only selects
+    # metadata such as the time zone and is never written as LANG or LC_TIME.
+    write_file(root, "etc/locale.conf", locale_conf_text(language_locale(repo, getattr(args, "language", "en"))), 0o644, epoch)
     configure_keyboard(root, args, epoch)
     write_file(root, FAILLOCK_REL, FAILLOCK, 0o644, epoch)
     if PLATFORM_ARCH[args.platform] == "x86_64":
         enable_arch_mirror(root, epoch)
     configure_release_repo(root, epoch)
+
+
+def input_profile_text(layout, extra=()):
+    """Fcitx profile for a new user: the keyboard stays the default."""
+    default_im = f"keyboard-{layout}"
+    text = (f"[Groups/0]\nName=Default\nDefault Layout={layout}\nDefaultIM={default_im}\n\n"
+            f"[Groups/0/Items/0]\nName=keyboard-{layout}\nLayout=\n")
+    for index, name in enumerate(extra, start=1):
+        engine = "us" if layout != "us" else ""
+        text += f"\n[Groups/0/Items/{index}]\nName={name}\nLayout={engine}\n"
+    return text + "\n[GroupOrder]\n0=Default\n"
+
+
+def configure_input_methods(root, repo, args, epoch):
+    """Seed Fcitx so Vietnam's region adds Telex next to English (US)."""
+    repo = Path(repo)
+    keymap = getattr(args, "keymap", "us")
+    xkb_layout = getattr(args, "xkb_layout", "")
+    xkb_variant = getattr(args, "xkb_variant", "")
+    xkb = (xkb_layout, xkb_variant or "") if xkb_layout else xkb_for_keymap(root, keymap)
+    layout = "us"
+    if xkb:
+        candidate = xkb[0].split(",")[0]
+        variant = xkb[1].split(",")[0]
+        try:
+            non_latin = set(json.loads((repo / "config/i18n/keyboards.json").read_text(encoding="utf-8")).get("non_latin_layouts", []))
+        except (OSError, ValueError, TypeError):
+            non_latin = set()
+        if candidate and candidate not in non_latin and re.fullmatch(r"[A-Za-z0-9_-]+", candidate + variant):
+            layout = candidate + (f"-{variant}" if variant else "")
+    region = region_for(repo, getattr(args, "locale", "en_US.UTF-8"))
+    extra = ("unikey",) if region and region[1].get("region") == "VN" else ()
+    profile = root / "etc/skel/.config/fcitx5/profile"
+    existing = profile.read_text(encoding="utf-8") if profile.is_file() and not profile.is_symlink() else ""
+    if not existing.strip():
+        write_file(root, "etc/skel/.config/fcitx5/profile", input_profile_text(layout, extra), 0o644, epoch)
+    elif extra and "Name=unikey" not in existing:
+        indices = [int(m.group(1)) for line in existing.splitlines()
+                   if (m := re.fullmatch(r"\[Groups/0/Items/(\d+)\]", line.strip()))]
+        index = max(indices, default=-1) + 1
+        block = f"\n[Groups/0/Items/{index}]\nName=unikey\nLayout={'us' if layout != 'us' else ''}\n"
+        anchor = re.search(r"(?m)^\[GroupOrder\]\s*$", existing)
+        updated = existing[:anchor.start()] + block + "\n" + existing[anchor.start():] if anchor else existing.rstrip() + "\n" + block
+        write_file(root, "etc/skel/.config/fcitx5/profile", updated, 0o644, epoch)
+
+def configure_region_conf(root, repo, args, epoch):
+    """Record non-default region and timezone choices for the first user."""
+    repo = Path(repo)
+    path = root / "etc/skel/.config/tom/language.conf"
+    existing = path.read_text(encoding="utf-8") if path.is_file() and not path.is_symlink() else ""
+    lines = existing.splitlines()
+    wanted = {}
+    locale = getattr(args, "locale", "en_US.UTF-8")
+    if locale != "en_US.UTF-8":
+        wanted["region"] = locale
+    if getattr(args, "timezone", "UTC") != "UTC":
+        wanted["timezone"] = args.timezone
+    if not wanted:
+        return
+    result, seen = [], set()
+    for line in lines:
+        match = re.match(r"^\s*([A-Za-z0-9_.-]+)\s*=", line)
+        key = match.group(1) if match else None
+        if key in wanted:
+            if key in seen:
+                continue
+            seen.add(key)
+            result.append(f"{key} = {wanted[key]}")
+        elif key == "locale" and "region" in wanted:
+            # The old name for the region line; keep region as the single key.
+            continue
+        else:
+            result.append(line)
+    for key, value in wanted.items():
+        if key not in seen:
+            result.append(f"{key} = {value}")
+    write_file(root, "etc/skel/.config/tom/language.conf", "\n".join(result) + "\n", 0o644, epoch)
 
 
 def configure_release_repo(root, epoch):
@@ -2610,7 +2729,7 @@ def chosen_arguments(args):
     return {
         "language": args.language, "super_position": args.super_position, "style": args.style,
         "workspace": args.workspace,
-        "browser": args.browser, "terminal": args.terminal, "font": args.font, "telex": args.telex,
+        "browser": args.browser, "terminal": args.terminal, "font": args.font,
         "cjk_fonts": args.cjk_fonts,
         "shell": args.shell, "tools": args.tool or None, "preset": args.tool_preset,
     }
@@ -2634,6 +2753,7 @@ def make_inputs(args):
     if ".." in args.timezone:
         raise RootBuildError("invalid timezone")
     validate_plain(args.locale, LOCALE_RE, "locale")
+    language_locale(repo_root(), getattr(args, "language", "en"))
     validate_plain(args.keymap, KEYMAP_RE, "keymap")
     check_xkb(args.xkb_layout, args.xkb_variant)
     if args.profile not in PROFILE_IDS:
@@ -2805,8 +2925,9 @@ def build_into(staging, args, info, epoch):
     reset_identity(staging, epoch)
 
     ensure_dir(staging / "etc/tom", 0o755, epoch)
-    configure_system(staging, args, epoch)
-    generate_locale(staging, args.locale, epoch, real_packages)
+    configure_system(staging, args, epoch, repo=repo)
+    configure_input_methods(staging, repo, args, epoch)
+    generate_locale(staging, language_locale(repo, getattr(args, "language", "en")), epoch, real_packages)
     configure_session_defaults(staging, epoch, repo=repo)
     write_file(staging, "etc/greetd/config.toml", GREETD_CONFIG + (
         GREETD_AUTOLOGIN.format(user=args.user) if args.autologin else ""), 0o644, epoch)
@@ -2831,6 +2952,7 @@ def build_into(staging, args, info, epoch):
     module_services = materialize_modules(staging, repo, info["resolution"], epoch, real_packages, services,
                                           keep=info["chosen_packages"])
     configure_choices(staging, repo, info["choices"], epoch)
+    configure_region_conf(staging, repo, args, epoch)
 
     # User + skel (after packages installed /etc/skel additions).
     uid, gid = create_user(

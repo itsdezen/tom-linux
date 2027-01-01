@@ -329,7 +329,7 @@ case "$package" in
     #   default/voxtype/config.toml: copied by `tom dictation install voxtype`
     #     (online-only through the dictation module; not active in /etc/skel).
     #   default/i18n/** (50 languages): reference catalogs; Tom's runtime UI
-    #     translations stay English and Vietnamese.
+    #     catalogs use the English base and each shipped translation.
     #   default/fcitx5/** and default/bash/env-bootstrap are inert reference
     #   copies: active fcitx defaults come from config/fcitx5; default/bash/envs
     #   and env-bootstrap are installed under /usr/share/tom/default for

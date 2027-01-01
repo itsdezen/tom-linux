@@ -97,6 +97,11 @@ assert_contains "$(cat "$CALLS")" "fcitx5 --replace" "without a working service 
 ENVIRONMENT=()
 assert_contains "$(cat default/systemd/user/tom-fcitx5.service)" \
   "ExecStart=/bin/bash /usr/share/tom/config/hypr/input-method.sh run" "the service keeps the defaults of the modules"
+assert_contains "$(cat default/systemd/user/tom-fcitx5.service)" "ConditionPathExists=/usr/bin/fcitx5" "the service is guarded when fcitx5 is absent"
+assert_contains "$(cat default/systemd/user/tom-fcitx5.service)" "StartLimitBurst=3" "a crash loop is bounded"
+mkdir -p "$TMP/empty-path"
+assert_eq "$(env -i PATH="$TMP/empty-path" /bin/bash "$PROJECT_ROOT/config/hypr/input-method.sh" >/dev/null 2>&1; echo $?)" 0 \
+  "a missing fcitx5 never breaks session startup"
 pass "sound and fcitx5 restart, and say when they do not"
 
 # --- where a virtual output plays --------------------------------------------
@@ -257,9 +262,9 @@ reset_fcitx
 ENVIRONMENT=(FCITX="$FCITX" ADD="Japanese (Mozc)")
 assert_eq "$(status tom-keyboard-input-methods)" 0 "input methods are chosen"
 assert_eq "$(head -n 1 "$CALLS" | jq -c '[.title, .multiple, .selected, (.options | index("Korean (Hangul)") != null)]')" \
-  '["Input methods",true,["Vietnamese (Unikey)"],true]' "from the presets and what is in use"
+  '["Input methods",true,["Vietnamese (Telex)"],true]' "from the presets and what is in use"
 assert_eq "$(items)" '["keyboard-us","unikey","mozc"]' "a new one comes after the others"
-assert_contains "$(cat "$CALLS")" 'now ["Vietnamese (Unikey)", "Japanese (Mozc)"]' "and the window hears what is in effect"
+assert_contains "$(cat "$CALLS")" 'now ["Vietnamese (Telex)", "Japanese (Mozc)"]' "and the window hears what is in effect"
 assert_contains "$(cat "$TMP/home/.config/fontconfig/conf.d/50-tom-input-method.conf")" "CJK JP" "with its font"
 reset_fcitx
 ENVIRONMENT=(FCITX="$FCITX" ADD="Korean (Hangul)")
