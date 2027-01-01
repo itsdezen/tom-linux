@@ -84,7 +84,7 @@ if [[ -n $REAL_QEMU && -x $REAL_QEMU && -f $REAL_ISO && -f "$REAL_ISO.sha256" ]]
     TOM_QEMU_X86_64="$REAL_QEMU" TOM_SMOKE_X86_TIMEOUT=120 \
     "$RUNNER" smoke-x86 2>&1) || fail "smoke-x86 failed: $out"
   assert_contains "$out" "ok - x86_64 TCG smoke VM booted offline" "smoke-x86 boot"
-  run_dir=$(find "$TMP/real-runs" -maxdepth 1 -mindepth 1 -type d -name 'smoke-x86-*' | head -n 1)
+  run_dir=$(find "$TMP/real-runs" -maxdepth 1 -mindepth 1 -type d -name 'smoke-x86-*' | sed -n '1p')
   [[ -n $run_dir && -d $run_dir ]] || fail "smoke-x86 did not create a run directory"
   [[ -f $run_dir/serial.log ]] || fail "smoke-x86 did not write serial.log"
   assert_contains "$(cat "$run_dir/serial.log")" "localhost login:" "x86_64 TCG serial login"

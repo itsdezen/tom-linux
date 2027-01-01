@@ -51,8 +51,8 @@ list2=$(bin/tom-i18n list --locale vi --json)
 assert_eq "$list1" "$list2" "list output is deterministic"
 assert_eq "$(jq -r '.locale' <<<"$list1")" vi "list locale"
 assert_eq "$(jq -r '.strings["update.check.offline"]' <<<"$list1")" "Máy tính này đang ngoại tuyến." "Vietnamese list value"
-assert_eq "$(bin/tom-i18n list --locale vi | head -n 1 | cut -f1)" \
-  "$(bin/tom-i18n list --locale en | head -n 1 | cut -f1)" "same sorted keys for both locales"
+assert_eq "$(bin/tom-i18n list --locale vi | sed -n '1p' | cut -f1)" \
+  "$(bin/tom-i18n list --locale en | sed -n '1p' | cut -f1)" "same sorted keys for both locales"
 bin/tom-i18n missing --locale vi >"$TMP/missing" || fail "Vietnamese catalog has missing keys"
 [[ ! -s $TMP/missing ]] || fail "Vietnamese catalog is missing: $(cat "$TMP/missing")"
 assert_eq "$(bin/tom-i18n missing --locale vi --json | jq -c .missing)" '[]' "missing JSON empty"

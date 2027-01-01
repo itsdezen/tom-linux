@@ -81,7 +81,7 @@ assert_contains "$out" "Tom interactive trial VM" "play starts VM"
 assert_contains "$out" "$TOM_TESTBED_CACHE/tom-preview-test.iso" "play selects latest cached Tom preview ISO"
 assert_contains "$out" "offline (-nic none)" "play is offline"
 
-run_dir=$(find "$TOM_TESTBED_RUNS" -maxdepth 1 -mindepth 1 -type d -name 'play-*' | head -n 1)
+run_dir=$(find "$TOM_TESTBED_RUNS" -maxdepth 1 -mindepth 1 -type d -name 'play-*' | sed -n '1p')
 [[ -n $run_dir && -d $run_dir ]] || fail "play did not create run directory"
 assert_file "$run_dir/disk0.qcow2"
 assert_file "$run_dir/$VARS_NAME"

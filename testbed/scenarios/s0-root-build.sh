@@ -918,7 +918,7 @@ fi
 assert_contains "$out" "not allowed with argument" "mutually exclusive source error"
 # Tampered package checksum in a copied mirror.
 cp -R "$TMP/mirror" "$TMP/tampered-mirror"
-tampered_pkg=$(find "$TMP/tampered-mirror/aarch64" -name 'tom-0.1.0dev-1-any.pkg.tar.zst' | head -n 1)
+tampered_pkg=$(find "$TMP/tampered-mirror/aarch64" -name 'tom-0.1.0dev-1-any.pkg.tar.zst' | sed -n '1p')
 printf 'corrupt\n' >>"$tampered_pkg"
 if out=$( "$BUILD" --root "$TMP/tampered-root" --fixture --mirror "$TMP/tampered-mirror" \
   --platform aarch64 --user alice 2>&1 ); then

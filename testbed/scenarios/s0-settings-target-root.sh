@@ -222,7 +222,7 @@ assert_contains "$out" "refreshed keyboard.conf (backup: $USER_CONFIG/tom/keyboa
   "target-root refresh reports the backup path"
 assert_eq "$(cat "$USER_CONFIG/tom/keyboard.conf")" "layout = us" "refresh writes staged default bytes into target root"
 [[ ! -L $USER_CONFIG/tom/keyboard.conf ]] || fail "refresh made a regular user file a symlink"
-backup=$(find "$USER_CONFIG/tom" -name 'keyboard.conf.bak.*' -type f | head -n 1)
+backup=$(find "$USER_CONFIG/tom" -name 'keyboard.conf.bak.*' -type f | sed -n '1p')
 [[ -n $backup && -f $backup ]] || fail "refresh did not keep a timestamped backup in the target root"
 [[ ${backup##*/} =~ ^keyboard\.conf\.bak\.[0-9]{8}-[0-9]{6}(\.[0-9]+)?$ ]] ||
   fail "target-root backup has an unexpected name: ${backup##*/}"

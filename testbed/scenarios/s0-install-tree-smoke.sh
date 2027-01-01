@@ -612,7 +612,7 @@ grep -qF -- "-- staged smoke edit" "$user_hypr" || fail "refused refresh changed
 out=$(run_tom settings refresh --yes hyprland.lua)
 assert_contains "$out" "refreshed hyprland.lua (backup: $user_hypr.bak." "installed refresh backup report"
 cmp -s "$user_hypr" "$staged_default" || fail "installed refresh did not restore shipped default"
-backup=$(find "$TARGET" -name 'hyprland.lua.bak.*' -type f | head -n 1)
+backup=$(find "$TARGET" -name 'hyprland.lua.bak.*' -type f | sed -n '1p')
 [[ -n $backup && -f $backup ]] || fail "installed refresh did not create a backup"
 [[ $backup == "$TARGET"/* ]] || fail "installed refresh backup escaped the target root"
 grep -qF -- "-- staged smoke edit" "$backup" || fail "backup does not keep previous user content"

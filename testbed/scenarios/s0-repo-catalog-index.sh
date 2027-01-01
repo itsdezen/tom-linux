@@ -348,7 +348,7 @@ fi
 assert_contains "$out" "database checksum mismatch" "tampered db error"
 
 cp -R "$TMP/mirror" "$TMP/mirror-bad-pkg"
-first_pkg=$(find "$TMP/mirror-bad-pkg/aarch64" -maxdepth 1 -name '*-any.pkg.tar.zst' | LC_ALL=C sort | head -1)
+first_pkg=$(find "$TMP/mirror-bad-pkg/aarch64" -maxdepth 1 -name '*-any.pkg.tar.zst' | LC_ALL=C sort | sed -n '1p')
 printf 'tamper' >>"$first_pkg"
 if out=$("$generator" --mirror "$TMP/mirror-bad-pkg" --modules-dir "$TMP/modules" --out "$TMP/bad" 2>&1); then
   fail "tampered package payload must fail catalog generation"
