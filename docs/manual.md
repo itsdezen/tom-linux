@@ -45,6 +45,8 @@ Tom installs one terminal (`foot`), one file manager (`nautilus`), one browser (
 
 New users get real default files from `/etc/skel`: `~/.zshenv` and `~/.zshrc` (shared zsh defaults with zinit plugins and local environment loading), `~/.tmux.conf` without a plugin manager, `~/.config/mise/config.toml`, LazyVim Neovim bootstrap files, and starship, btop and superfile configs. AI agent configs, git identity and secrets are never seeded.
 
+Files (Nautilus) starts with sidebar shortcuts from the XDG user folders: Desktop, Documents, Downloads, Pictures, Music and Videos appear under the bookmarks section, plus Other Locations, alongside Nautilus's built-in Home, Recent, Starred, Network and Trash. The seed at `~/.config/gtk-3.0/bookmarks` (and the matching `gtk-4.0/bookmarks` for GTK file dialogs) holds only Other Locations; `tom settings apply` fills in existing XDG folders on the first session using `~/.config/user-dirs.dirs`, skips missing folders and never rewrites an existing or customized bookmark file. Add or remove shortcuts in Files with Ctrl+D. Nautilus has no Applications location, and its sidebar place order is fixed by Nautilus.
+
 ## Apps, catalog and modules
 
 - **No ghost apps**: launchers show only real installed `.desktop` entries.

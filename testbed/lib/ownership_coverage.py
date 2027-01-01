@@ -176,7 +176,11 @@ CONFIG_EXTRA_DESTINATIONS = {
     "config/user-defaults/superfile/config.toml": ["etc/skel/.config/superfile/config.toml"],
     "config/user-defaults/superfile/hotkeys.toml": ["etc/skel/.config/superfile/hotkeys.toml"],
     "config/user-defaults/mise/config.toml": ["etc/skel/.config/mise/config.toml"],
+    "config/user-defaults/gtk-3.0/bookmarks": ["etc/skel/.config/gtk-3.0/bookmarks"],
+    "config/user-defaults/gtk-4.0/bookmarks": ["etc/skel/.config/gtk-4.0/bookmarks"],
 }
+BOOKMARK_SCHEMES = {"file", "recent", "starred", "trash", "network", "computer"}
+BOOKMARK_LINE_RE = re.compile(r"^([a-z][a-z0-9+.-]*://\S+)(?: (.+))?$")
 
 
 def fail(message):
@@ -412,6 +416,8 @@ def audit_scope(root, recipes, owner_by_dest, pkg_root, dev_entries):
         "etc/xdg/fcitx5/conf/xcb.conf",
         "etc/skel/.XCompose",
         "etc/skel/.gnupg/dirmngr.conf",
+        "etc/skel/.config/gtk-3.0/bookmarks",
+        "etc/skel/.config/gtk-4.0/bookmarks",
         "etc/systemd/system/tom-clear-vt.service",
         "etc/systemd/system/graphical.target.wants/tom-clear-vt.service",
         "etc/xkb/rules/evdev",
@@ -563,6 +569,45 @@ def audit_seed_trees(root, recipes, owner_by_dest, pkg_root):
     )
 
 
+def audit_bookmarks(root, pkg_root):
+    """Check the seeded GTK bookmark files: GTK line syntax, supported schemes,
+    static safe defaults only (no user path placeholders or hardcoded homes)."""
+    checked = 0
+    for version in (3, 4):
+        rel = f"config/user-defaults/gtk-{version}.0/bookmarks"
+        source = root / rel
+        dest = pkg_root / "tom-desktop" / f"etc/skel/.config/gtk-{version}.0/bookmarks"
+        if not source.is_file():
+            fail(f"missing bookmark seed: {rel}")
+        if not dest.is_file():
+            fail(f"missing installed bookmark seed: {rel}")
+        if source.read_bytes() != dest.read_bytes():
+            fail(f"installed bookmark seed differs from source: {rel}")
+        text = source.read_text(encoding="utf-8")
+        if not text.endswith("\n"):
+            fail(f"bookmark seed must end with a newline: {rel}")
+        for lineno, raw in enumerate(text.splitlines(), 1):
+            if not raw or raw != raw.strip():
+                fail(f"{rel}:{lineno}: blank or padded bookmark line")
+            match = BOOKMARK_LINE_RE.match(raw)
+            if not match:
+                fail(f"{rel}:{lineno}: malformed bookmark line: {raw!r}")
+            uri, label = match.group(1), match.group(2)
+            scheme = uri.split("://", 1)[0]
+            if scheme not in BOOKMARK_SCHEMES:
+                fail(f"{rel}:{lineno}: unsupported bookmark scheme: {scheme}")
+            if any(token in uri for token in ("~", "$HOME", "${HOME}")):
+                fail(f"{rel}:{lineno}: seed bookmark must not depend on a user path")
+            if scheme == "file":
+                # Static seeds must stay user-independent; per-user file
+                # bookmarks are generated from XDG dirs at first session.
+                fail(f"{rel}:{lineno}: static seed must not hardcode a file path")
+            if label is not None and not label.strip():
+                fail(f"{rel}:{lineno}: empty bookmark label")
+            checked += 1
+    print(f"ok - {checked} seeded GTK bookmark entries use supported static URIs")
+
+
 def audit_placeholder_settings(root, work):
     src = work / "future-src"
     dest = work / "future-pkg"
@@ -577,7 +622,7 @@ def audit_placeholder_settings(root, work):
         else:
             target.write_text("#!/bin/bash\nexit 0\n", encoding="utf-8")
             target.chmod(0o755)
-    for name in ("settings.sh", "settings-query.sh", "config-edit.sh", "config-helpers.sh", "displays.sh"):
+    for name in ("settings.sh", "settings-query.sh", "config-edit.sh", "config-helpers.sh", "displays.sh", "files-bookmarks.sh"):
         shutil.copy2(root / "lib" / "tom" / name, src / "lib" / "tom" / name)
     for name in FUTURE_SETTINGS_LIBS:
         lib = src / "lib" / "tom" / name
@@ -696,6 +741,7 @@ def main():
         recipes, owner_by_dest, pkg_root = install_all_packages(root, work)
         audit_scope(root, recipes, owner_by_dest, pkg_root, dev_entries)
         audit_seed_trees(root, recipes, owner_by_dest, pkg_root)
+        audit_bookmarks(root, pkg_root)
         audit_placeholder_settings(root, work)
         audit_docs(root, recipes)
 
