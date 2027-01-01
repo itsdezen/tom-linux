@@ -645,7 +645,7 @@ pass "T7 closure catches missing packages, missing transitive deps, wrong arch a
 # Rebuild a clean mirror and tamper a package file.
 "$PROJECT_ROOT/bin/tom-mirror-build" --fixture "$TMP/full-spec.json" \
   --output "$TMP/mirror-tamper" --name tom >/dev/null
-first_pkg=$(find "$TMP/mirror-tamper/aarch64" -maxdepth 1 -name '*.pkg.tar.zst' | LC_ALL=C sort | head -1)
+first_pkg=$(find "$TMP/mirror-tamper/aarch64" -maxdepth 1 -name '*.pkg.tar.zst' | LC_ALL=C sort | sed -n '1p')
 printf 'tamper' >>"$first_pkg"
 if out=$(python3 "$closure" "$PROJECT_ROOT" --mirror "$TMP/mirror-tamper" 2>&1); then
   fail "tampered package checksum must fail T7 closure"
