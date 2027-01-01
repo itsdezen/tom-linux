@@ -32,6 +32,128 @@ grep -qF 'strokeWidth: -1' shell/ui/Glyph.qml || fail "Glyph draws fills only"
 grep -qF 'fillColor: root.color' shell/ui/Glyph.qml || fail "Glyph uses the theme color"
 if grep -qE 'strokeColor|strokeWidth:[[:space:]]*[0-9]|outline' shell/ui/Glyph.qml; then fail "Glyph must not draw outlines"; fi
 pass "all symbolic glyphs are solid filled shapes"
+# --- every glyph name referenced by the shell has a filled shape ---------------
+TOM_ROOT="$PROJECT_ROOT" node <<'EOL' || fail "missing or blank glyph references"
+const assert = require("assert/strict")
+const fs = require("fs"), path = require("path")
+const root = process.env.TOM_ROOT
+const { GLYPHS } = require(`${root}/shell/models/Glyphs.js`)
+const Status = require(`${root}/shell/models/StatusModel.js`)
+const files = []
+function walk(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const file = path.join(dir, entry.name)
+    if (entry.isDirectory()) { if (!["tests", "__pycache__"].includes(entry.name)) walk(path.join(dir, entry.name)) }
+    else if (/\.(qml|js|json)$/.test(entry.name)) files.push(file)
+  }
+}
+walk(`${root}/shell`)
+function expression(text, at) {
+  let out = "", depth = 0, quote = null, escaped = false
+  for (let i = at; i < text.length; i++) {
+    const c = text[i]
+    if (quote) {
+      out += c
+      if (escaped) escaped = false
+      else if (c === "\\") escaped = true
+      else if (c === quote) quote = null
+      continue
+    }
+    if (c === "\"" || c === "'") { quote = c; out += c; continue }
+    if ("([{".includes(c)) { depth++; out += c; continue }
+    if (")]}".includes(c)) { if (depth === 0) break; depth--; out += c; continue }
+    if ((c === "," || c === ";") && depth === 0) break
+    if (c === "\n" && depth === 0) break
+    out += c
+  }
+  return out
+}
+function callArgs(text, at) {
+  const args = []
+  let current = "", depth = 0, quote = null, escaped = false
+  for (let i = at; i < text.length; i++) {
+    const c = text[i]
+    if (quote) {
+      current += c
+      if (escaped) escaped = false
+      else if (c === "\\") escaped = true
+      else if (c === quote) quote = null
+      continue
+    }
+    if (c === "\"" || c === "'") { quote = c; current += c; continue }
+    if ("([{".includes(c)) depth++
+    else if (")]}".includes(c)) {
+      if (depth === 0 && c === ")") { args.push(current); break }
+      depth--
+    } else if (c === "," && depth === 0) { args.push(current); current = ""; continue }
+    current += c
+  }
+  return args
+}
+function namesIn(text, expr) {
+  const result = []
+  for (const match of expr.matchAll(/["']([a-z][a-z0-9-]*)["']/g)) {
+    const before = expr.slice(0, match.index).trim()
+    if (/(===|!==|==|!=|indexOf\(|includes\(|match\(|startsWith\()$/.test(before)) continue
+    if (match[1] === "true" || match[1] === "false" || match[1] === "null") continue
+    result.push(match[1])
+  }
+  return result
+}
+const used = new Map()
+function referenced(name, file, where) { if (!used.has(name)) used.set(name, `${file}: ${where}`) }
+for (const file of files) {
+  const text = fs.readFileSync(file, "utf8")
+  const rel = path.relative(root, file)
+  for (const match of text.matchAll(/(?<!["'\w.])glyph["']?\s*:\s*/g)) {
+    const expr = expression(text, match.index + match[0].length)
+    for (const name of namesIn(text, expr)) referenced(name, rel, expr.trim().slice(0, 80))
+  }
+  for (const match of text.matchAll(/\brow\(/g)) {
+    const args = callArgs(text, match.index + match[0].length)
+    if (args.length >= 3) for (const name of namesIn(text, args[2])) referenced(name, rel, args[2].trim())
+  }
+  for (const match of text.matchAll(/Glyph\s*\{/g)) {
+    let depth = 1, i = match.index + match[0].length
+    const start = i
+    while (i < text.length && depth) { if (text[i] === "{") depth++; else if (text[i] === "}") depth--; i++ }
+    const block = text.slice(start, i - 1)
+    for (const nameMatch of block.matchAll(/\bname\s*:\s*/g)) {
+      const expr = expression(block, nameMatch.index + nameMatch[0].length)
+      for (const name of namesIn(block, expr)) referenced(name, rel, expr.trim().slice(0, 80))
+    }
+  }
+}
+// Glyphs returned by model helpers.
+const Bluetooth = require(`${root}/shell/models/BluetoothModel.js`)
+for (const [device, expected] of [
+  [{ icon: "audio-headphones" }, "headphones"], [{ icon: "input-keyboard" }, "keyboard"],
+  [{ icon: "input-mouse" }, "mouse"], [{ icon: "input-gaming" }, "gamepad"],
+  [{ icon: "phone" }, "phone"], [{ icon: "computer" }, "display"], [{ icon: "other" }, "bluetooth"]
+]) {
+  const name = Bluetooth.glyph(device)
+  assert.equal(name, expected)
+  referenced(name, "shell/models/BluetoothModel.js", "glyph(device)")
+}
+const Icon = require(`${root}/shell/models/IconModel.js`)
+for (const name of Object.values(Icon.SYSTEM)) referenced(name, "shell/models/IconModel.js", "SYSTEM")
+for (const [fraction, charging, expected] of [
+  [0, false, "battery-0"], [0.2, false, "battery-25"], [0.5, false, "battery-50"],
+  [0.8, false, "battery-75"], [1, false, "battery-100"], [0.5, true, "battery-charging"]
+]) {
+  assert.equal(Status.batteryGlyph(fraction, charging), expected)
+  referenced(expected, "shell/models/StatusModel.js", "batteryGlyph")
+}
+for (const required of ["airplane", "folder-download", "battery-0", "battery-25", "battery-50", "battery-75", "battery-100", "battery-charging", "input-source", "globe", "keyboard"]) {
+  assert.ok(GLYPHS[required], `required glyph ${required} is missing`)
+}
+const missing = [...used.keys()].filter(name => !GLYPHS[name])
+assert.deepEqual(missing, [], `glyph references without a shape: ${missing.map(name => `${name} (${used.get(name)})`).join("; ")}`)
+for (const name of used.keys()) assert.ok(GLYPHS[name].fill.length > 20, `${name} is blank`)
+console.log(`ok - ${used.size} referenced glyph names all have non-empty shapes`)
+EOL
+pass "every icon referenced across the shell has a glyph"
+
 
 # --- which pictures are tiles already --------------------------------------------
 TOM_ROOT="$PROJECT_ROOT" node <<'EOL' || fail "app icons are told apart by their pixels"

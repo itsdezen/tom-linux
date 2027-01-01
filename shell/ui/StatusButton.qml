@@ -8,6 +8,8 @@ Pressable {
   property string label
   // A second glyph, behind the label.
   property string trailing
+  property real trailingRotation: 0
+  property real glyphRotation: 0
   // How wide the label may get.
   property real longest: 10000
   property bool bold: false
@@ -31,6 +33,7 @@ Pressable {
       name: root.glyph
       color: root.tint
       size: 15
+      rotation: root.glyphRotation
     }
     Label {
       anchors.verticalCenter: parent.verticalCenter
@@ -47,6 +50,7 @@ Pressable {
       name: root.trailing
       color: root.shell.theme.colors.muted
       size: 12
+      rotation: root.trailingRotation
     }
   }
 }

@@ -33,6 +33,7 @@ ShellRoot {
   readonly property alias battery: battery
   readonly property alias media: media
   readonly property alias layouts: layouts
+  readonly property alias inputSources: inputSources
   readonly property alias osd: osd
   readonly property alias controls: controls
   readonly property alias notifications: notifications
@@ -73,6 +74,7 @@ ShellRoot {
   Media { id: media; i18n: i18n }
   Controls { id: controls; config: config; surfaces: surfaces; i18n: i18n }
   Layouts { id: layouts; config: config }
+  InputSources { id: inputSources; config: config }
   Osd { id: osd; audio: audio; controls: controls; media: media; layouts: layouts; surfaces: surfaces; i18n: i18n }
   Notifications { id: notifications; i18n: i18n; apps: apps; windows: windows }
   Surfaces { id: surfaces; skin: skin }

@@ -74,13 +74,13 @@ Column {
       onClicked: root.shell.controls.toggleDark()
     }
     Tile {
-      visible: root.shell.layouts.count > 1
+      objectName: "tile-input-source"
       width: parent.cell
-      glyph: "keyboard"
-      title: root.shell.i18n.t("shell.osd.keyboard_layout", {}, "Keyboard layout")
-      detail: root.shell.layouts.name
+      glyph: root.shell.inputSources.glyph
+      title: root.shell.i18n.t("shell.action_center.input_source", {}, "Input Sources")
+      detail: root.shell.inputSources.label
       switches: false
-      onClicked: root.shell.layouts.next()
+      onClicked: root.shell.inputSources.next()
     }
     Tile {
       visible: root.shell.capture.programs.indexOf("wf-recorder") >= 0

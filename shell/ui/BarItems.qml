@@ -25,6 +25,7 @@ Row {
   })
 
   height: parent ? parent.height : implicitHeight
+  spacing: root.shell.skin.space.xs
 
   Repeater {
     model: root.names
@@ -122,11 +123,12 @@ Row {
   Component {
     id: battery
     SurfaceItem {
+      objectName: "bar-battery"
       surface: "power"
       visible: root.shell.battery.present
-      label: Status.percent(root.shell.battery.level) + "%"
-      tint: root.shell.battery.charging ? root.shell.theme.colors.green
-        : root.shell.battery.level < 0.15 ? root.shell.theme.colors.red : root.shell.theme.colors.foreground
+      glyph: Status.batteryGlyph(root.shell.battery.level, root.shell.battery.charging)
+      tint: !root.shell.battery.charging && root.shell.battery.level < 0.15
+        ? root.shell.theme.colors.red : root.shell.theme.colors.foreground
       Accessible.name: root.shell.i18n.t("shell.bar.battery", { label: Status.batteryLabel(root.shell.battery.level, root.shell.battery.charging, root.shell.battery.secondsLeft, root.shell.i18n.t) }, "Battery " + Status.batteryLabel(root.shell.battery.level, root.shell.battery.charging, root.shell.battery.secondsLeft, root.shell.i18n.t))
     }
   }
@@ -183,12 +185,49 @@ Row {
   }
   Component {
     id: layout
-    BarButton {
-      objectName: "bar-layout"
-      visible: root.shell.layouts.count > 1
-      label: root.shell.layouts.code
-      Accessible.name: root.shell.i18n.t("shell.osd.keyboard_layout", {}, "Keyboard layout") + ": " + root.shell.layouts.name
-      onClicked: root.shell.layouts.next()
+    Item {
+      id: inputItem
+      objectName: "bar-input-source"
+      readonly property var sources: root.shell.inputSources
+      width: inputButton.width
+      height: root.height
+
+      BarButton {
+        id: inputButton
+        objectName: "bar-layout"
+        glyph: inputItem.sources.glyph
+        tint: root.shell.theme.colors.foreground
+        Accessible.name: root.shell.i18n.t("shell.bar.input_source", { name: inputItem.sources.label }, "Input source: " + inputItem.sources.label)
+        Accessible.description: inputItem.sources.active ? root.shell.i18n.t("shell.input_sources.active", {}, "Input method active") : root.shell.i18n.t("shell.input_sources.keyboard", {}, "Keyboard")
+        onClicked: inputMenu.toggle()
+        onRightClicked: inputItem.sources.next()
+        onMiddleClicked: inputItem.sources.next()
+      }
+      PopupMenu {
+        id: inputMenu
+        shell: root.shell
+        host: root.window
+        target: inputButton
+        entries: {
+          var rows = inputItem.sources.items.map(function(item) {
+            return {
+              id: "source", value: item.id, title: item.name,
+              glyph: item.kind === "engine" ? "globe" : "keyboard",
+              checked: item.id === inputItem.sources.current
+            }
+          })
+          if (rows.length > 0) rows.push({ separator: true })
+          rows.push({ id: "settings", title: root.shell.i18n.t("shell.settings.page.keyboard.title", {}, "Keyboard") + " — " + root.shell.i18n.t("shell.settings.input_sources.title", {}, "Input Sources"), glyph: "settings" })
+          return rows
+        }
+        onChosen: function(entry) {
+          if (entry.id === "settings") root.shell.settings.open("keyboard")
+          else if (entry.id === "source") {
+            if (entry.value === inputItem.sources.current) inputItem.sources.next()
+            else inputItem.sources.activate(entry.value)
+          }
+        }
+      }
     }
   }
   Component {

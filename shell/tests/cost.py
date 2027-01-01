@@ -47,7 +47,7 @@ timers = [t for t in harness.shell.findChildren(QObject) if t.metaObject().class
 QTest.qWait(3000)
 check(len(drawn) <= 2, f"a desktop at rest is not drawn again and again: {len(drawn)} frames in 3 s")
 ticking = [t for t in timers if t.property("running")]
-check(len(timers) >= 10 and not ticking, f"none of the {len(timers)} timers of the services runs: {len(ticking)}")
+check(len(timers) >= 10 and not ticking, f"none of the {len(timers)} timers of the services runs: {len(ticking)} {[(t.objectName(), t.property('interval'), t.property('repeat')) for t in ticking]}")
 check(len(quickshell.commands) == commands, "and no command is started")
 
 # --- panels and windows come and go ---------------------------------------------

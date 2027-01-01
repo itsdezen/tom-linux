@@ -34,6 +34,16 @@ function duration(seconds, t) {
 }
 
 // secondsLeft is time to full while charging, else time to empty.
+function batteryGlyph(fraction, charging) {
+  if (charging) return "battery-charging"
+  var share = percent(fraction)
+  if (share <= 10) return "battery-0"
+  if (share < 38) return "battery-25"
+  if (share < 63) return "battery-50"
+  if (share < 88) return "battery-75"
+  return "battery-100"
+}
+
 function batteryLabel(fraction, charging, secondsLeft, t) {
   var left = duration(secondsLeft, t)
   var text = percent(fraction) + "%"
@@ -127,6 +137,7 @@ if (typeof module !== "undefined") {
     volumeGlyph: volumeGlyph,
     networkGlyph: networkGlyph,
     networkLabel: networkLabel,
+    batteryGlyph: batteryGlyph,
     batteryLabel: batteryLabel
   }
 }

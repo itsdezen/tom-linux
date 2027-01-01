@@ -1,16 +1,15 @@
 import QtQuick
 import "../models/OptionModel.js" as Model
 
-// A button with what is chosen, which opens the list over its window.
+// A compact popup button with the current choice. The list opens over its
+// window, with search and a checkmark on the chosen row.
 StatusButton {
   id: root
 
   property var options: []
   property var value
-  // What to say while nothing is chosen.
   property string none: ""
   property string title
-  // A sentence above the list.
   property string note: ""
   property string prefix: "option="
   property bool open: false
@@ -24,11 +23,13 @@ StatusButton {
   }
 
   label: current ? current.label : value !== null && value !== undefined && value !== "" ? String(value) : none
-  implicitHeight: shell.skin.space.control
+  implicitHeight: 28
   height: implicitHeight
   padding: shell.skin.space.m
-  trailing: "expand"
-  idleColor: Qt.alpha(shell.theme.colors.foreground, 0.08)
+  trailing: "forward"
+  trailingRotation: 90
+  idleColor: Qt.alpha(shell.theme.colors.foreground, 0.07)
+  tint: shell.theme.colors.foreground
   activeFocusOnTab: true
   Accessible.name: title + ", " + label
   onClicked: open = true
@@ -50,11 +51,10 @@ StatusButton {
       OptionList {
         shell: root.shell
         width: parent.width
-        maximumHeight: Math.max(108, Math.min(360, root.Window.height - 280))
+        maximumHeight: Math.max(108, Math.min(380, root.Window.height - 260))
         options: root.options
         value: root.value
         prefix: root.prefix
-        // Tab would leave the question for what is behind it.
         Keys.onTabPressed: function(event) { event.accepted = true }
         Keys.onBacktabPressed: function(event) { event.accepted = true }
         onChosen: function(value) {

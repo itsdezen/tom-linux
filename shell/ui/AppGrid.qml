@@ -1,24 +1,28 @@
 import QtQuick
 
-// Every installed app over the whole screen. Behind it is the blurred desktop,
-// or the dimmed wallpaper where nothing can blur.
+// The launcher: a compact, centered floating glass panel over a softly dimmed
+// desktop. It never fills the screen; a click outside or Escape closes it.
 Overlay {
   id: root
 
   readonly property bool clear: shell.skin.material.panel.blur
 
-  backdrop: Qt.alpha(shell.theme.colors.background, clear ? 0.6 : 1)
+  backdrop: Qt.alpha(shell.theme.colors.background, clear ? 0.18 : 0.55)
 
-  WallpaperImage {
-    objectName: "grid-wallpaper"
+  Card {
+    id: panel
+    objectName: "launcher-panel"
     shell: root.shell
-    anchors.fill: parent
-    visible: !root.clear
-    opacity: 0.18
-  }
-  AppPages {
-    shell: root.shell
-    host: root
-    anchors { fill: parent; topMargin: Math.min(80, parent.height * 0.08); bottomMargin: Math.max(Math.min(80, parent.height * 0.08), root.beside("bottom")); leftMargin: Math.max(60, root.beside("left")); rightMargin: Math.max(60, root.beside("right")) }
+    anchors.centerIn: parent
+    width: Math.min(900, parent.width - root.shell.skin.space.huge * 2)
+    height: Math.min(580, parent.height - 140)
+    radius: shell.skin.radius.panel
+
+    AppPages {
+      shell: root.shell
+      host: root
+      anchors { fill: parent; margins: root.shell.skin.space.l }
+      fieldWidth: 560
+    }
   }
 }

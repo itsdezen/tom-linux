@@ -17,8 +17,8 @@ Item {
   property int maximumColumns: 7
 
   readonly property var apps: SearchModel.rank(shell.apps.list, field.text, AppModel.fold)
-  readonly property int cellWidth: 140
-  readonly property int cellHeight: 132
+  readonly property int cellWidth: 124
+  readonly property int cellHeight: 124
   readonly property int columns: Math.max(Math.min(Math.floor(width / cellWidth), maximumColumns), 1)
   readonly property int rows: Math.max(Math.floor(pages.height / cellHeight), 1)
   readonly property int pageCount: GridModel.pages(apps.length, columns * rows)
@@ -91,7 +91,7 @@ Item {
   ListView {
     id: pages
     objectName: "app-pages"
-    anchors { top: field.bottom; topMargin: 24; bottom: dots.top; bottomMargin: 12; horizontalCenter: parent.horizontalCenter }
+    anchors { top: field.bottom; topMargin: 18; bottom: dots.top; bottomMargin: 8; horizontalCenter: parent.horizontalCenter }
     width: root.columns * root.cellWidth
     orientation: ListView.Horizontal
     snapMode: ListView.SnapOneItem
@@ -121,10 +121,13 @@ Item {
           turned = 0
         }
       }
+      readonly property var pack: root.apps.slice(sheet.index * root.columns * root.rows, (sheet.index + 1) * root.columns * root.rows)
       Grid {
         columns: root.columns
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: Math.min(root.columns, Math.max(sheet.pack.length, 1)) * root.cellWidth
         Repeater {
-          model: root.apps.slice(sheet.index * root.columns * root.rows, (sheet.index + 1) * root.columns * root.rows)
+          model: sheet.pack
           Item {
             required property var modelData
             required property int index
@@ -218,7 +221,7 @@ Item {
     objectName: "app-" + app.id
     width: root.cellWidth - 8
     height: root.cellHeight - 8
-    radius: shell.skin.radius.card
+    radius: shell.skin.radius.control
     highlighted: position === root.selected
     Accessible.name: app.name
     onClicked: root.start(app)
@@ -238,8 +241,8 @@ Item {
     AppIcon {
       id: icon
       shell: root.shell
-      anchors { top: parent.top; topMargin: 14; horizontalCenter: parent.horizontalCenter }
-      size: 64
+      anchors { top: parent.top; topMargin: 12; horizontalCenter: parent.horizontalCenter }
+      size: 60
       icon: cell.app.icon
       name: cell.app.name
     }
@@ -248,6 +251,10 @@ Item {
       anchors { top: icon.bottom; topMargin: 8; left: parent.left; right: parent.right; margins: 6 }
       horizontalAlignment: Text.AlignHCenter
       text: cell.app.name
+      scaleBy: 0.9
+      wrapMode: Text.Wrap
+      maximumLineCount: 2
+      elide: Text.ElideRight
       color: cell.highlighted ? shell.theme.colors.selection_foreground : shell.theme.colors.foreground
     }
   }

@@ -4,10 +4,7 @@
 // in one pass, and validating catalogs. Nothing here touches the network.
 
 var BASE = "en"
-var LOCALES = [
-  { id: "en", name: "English" },
-  { id: "vi", name: "Tiếng Việt" }
-]
+var LANGUAGE = /^[a-z]{2,3}(-[a-z0-9]+)*$/
 var PLACEHOLDER = /\{([A-Za-z_][A-Za-z0-9_]*)\}/g
 
 function parse(text) {
@@ -27,7 +24,19 @@ function stringsOf(text) {
   return data ? data.strings : {}
 }
 
-function locales() { return LOCALES.map(function(item) { return item.id }) }
+// Available shell catalogs come from the shipped manifest, not a hardcoded
+// pair of languages. Any other valid locale still resolves and falls back to
+// English per key when its catalog file is absent.
+function catalogLocales(text) {
+  var value = null
+  try { value = JSON.parse(String(text || "")) } catch (error) {}
+  var items = value && Array.isArray(value.locales) ? value.locales : []
+  var ids = items.map(function(item) { return typeof item === "string" ? item : item && item.id })
+    .filter(function(id) { return typeof id === "string" && LANGUAGE.test(id) })
+  return ids.length > 0 && ids.indexOf(BASE) < 0 ? [BASE].concat(ids) : ids.length > 0 ? ids : [BASE]
+}
+
+function locales(text) { return catalogLocales(text) }
 
 function normalizeLocale(value) {
   var raw = String(value || "").trim()
@@ -53,14 +62,38 @@ function confValue(text, name) {
 // The language chosen in language.conf (or an explicit locale). Missing,
 // malformed or unknown values fall back to English; a regional value such as
 // vi_VN maps to its language when that catalog exists.
-function localeFrom(text, locales) {
-  var available = locales || LOCALES.map(function(item) { return item.id })
-  var chosen = confValue(text, "language")
+function localeFrom(text, available) {
+  var chosen = String(confValue(text, "language") || "").trim()
   var normalized = normalizeLocale(chosen)
-  if (!normalized) return BASE
-  if (available.indexOf(normalized) >= 0) return normalized
+  if (!normalized || !LANGUAGE.test(normalized)) return BASE
   var language = normalized.split("-", 1)[0]
-  return available.indexOf(language) >= 0 ? language : BASE
+  // A full POSIX locale such as vi_VN.UTF-8 names its language, not a language
+  // choice with a region suffix.
+  if (chosen.indexOf("_") >= 0 || chosen.indexOf(".") >= 0) return language
+  var list = Array.isArray(available) ? available : null
+  if (!list || list.indexOf(normalized) >= 0) return normalized
+  if (list.indexOf(language) >= 0) return language
+  return normalized
+}
+
+// The formatting locale for dates and numbers follows the interface language,
+// not the region choice: English with Region Vietnam stays English while the
+// system time zone still follows the region.
+function formatLocale(language, dataText) {
+  var id = normalizeLocale(language) || BASE
+  var data = null
+  try { data = JSON.parse(String(dataText || "")) } catch (error) {}
+  if (data && typeof data === "object") {
+    var found = null
+    Object.keys(data).forEach(function(key) {
+      if (!found && normalizeLocale(key) === id) found = data[key]
+    })
+    if (found && (found.formatLocale || found.locale)) return String(found.formatLocale || found.locale).replace(/\.UTF-8$/, "").replace(/_/g, "-")
+  }
+  var base = id.split("-", 1)[0]
+  var usual = { en: "en-US", vi: "vi-VN" }
+  if (usual[base]) return usual[base]
+  return id
 }
 
 // The locale that dates follow: the chosen region, else the chosen language
@@ -138,9 +171,9 @@ function placeholders(template) {
 
 if (typeof module !== "undefined") {
   module.exports = {
-    BASE: BASE, LOCALES: LOCALES,
-    parse: parse, stringsOf: stringsOf, locales: locales,
-    normalizeLocale: normalizeLocale, confValue: confValue, localeFrom: localeFrom, formatsFrom: formatsFrom, dateFormat: dateFormat,
+    BASE: BASE,
+    parse: parse, stringsOf: stringsOf, locales: locales, catalogLocales: catalogLocales,
+    normalizeLocale: normalizeLocale, confValue: confValue, localeFrom: localeFrom, formatsFrom: formatsFrom, formatLocale: formatLocale, dateFormat: dateFormat,
     merge: merge, format: format, translate: translate, missingTranslations: missingTranslations, placeholders: placeholders
   }
 }

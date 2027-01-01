@@ -23,7 +23,7 @@ Row {
       objectName: "workspace-" + modelData.id
       shell: root.shell
       height: root.height
-      width: Math.max(number.implicitWidth + 12, 22) + 2
+      width: Math.max(number.implicitWidth + 18, 24) + 2
       color: "transparent"
       quiet: true
       reach: root.inset
@@ -35,17 +35,18 @@ Row {
 
       Rectangle {
         anchors.centerIn: parent
-        width: parent.width - 2
-        height: parent.height
+        width: parent.width - 4
+        height: Math.max(18, parent.height - 6)
         radius: root.shell.skin.pill(height)
-        color: entry.modelData.focused ? entry.activeColor : entry.modelData.active ? root.shell.theme.colors.border : "transparent"
+        color: entry.modelData.focused ? entry.activeColor : entry.modelData.used ? Qt.alpha(root.shell.theme.colors.foreground, 0.06) : "transparent"
       }
       Label {
         id: number
         shell: root.shell
         anchors.centerIn: parent
-        text: entry.modelData.label
-        font.bold: entry.modelData.focused
+        text: entry.modelData.label.toLowerCase()
+        font.bold: true
+        scaleBy: 0.82
         color: entry.modelData.urgent ? shell.theme.colors.red
           : entry.modelData.used || entry.modelData.focused ? shell.theme.colors.foreground : shell.theme.colors.muted
       }

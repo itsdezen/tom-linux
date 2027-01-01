@@ -1,9 +1,9 @@
 import QtQuick
 import "../ui"
 
-// The name above a group of rows.
+// The quiet name above a group of rows.
 Label {
   font.bold: true
-  scaleBy: 0.9
+  scaleBy: 0.8
   color: shell.theme.colors.muted
 }

@@ -41,7 +41,7 @@ Column {
           ? shell.i18n.t("shell.welcome.tools_missing", {}, "missing")
           : shell.i18n.t("shell.welcome.tools_installed", {}, "installed")
         detail: modelData.configs && modelData.configs.length > 0 ? modelData.configs.join(", ") : ""
-        detailColor: root.missing.indexOf(modelData.package) >= 0 ? shell.theme.colors.accent : shell.theme.colors.muted
+        detailColor: root.missing.indexOf(modelData.package) >= 0 ? shell.theme.colors.foreground : shell.theme.colors.muted
       }
     }
   }

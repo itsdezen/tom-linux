@@ -120,14 +120,18 @@
       "glyph": "keyboard",
       "group": "Hardware",
       "aliases": [
-        "input"
+        "input",
+        "input-sources"
       ],
-      "summary": "Layout, key repeat and shortcuts.",
+      "summary": "Input sources, layout, key repeat and shortcuts.",
       "keywords": [
         "keys",
         "language",
         "command",
-        "typing"
+        "typing",
+        "input source",
+        "telex",
+        "ime"
       ],
       "advanced_keys": [
         "keyboard.repeat-rate",
@@ -140,11 +144,6 @@
           "title": "Shortcuts",
           "detail": "Choose a preset and change single shortcuts.",
           "page": "shortcuts"
-        },
-        {
-          "title": "Vietnamese typing (Telex)",
-          "detail": "Add or remove it as a module. After the next login, Ctrl+Space turns it on and off.",
-          "modules": "vietnamese-telex"
         }
       ]
     },
@@ -306,10 +305,9 @@
         "region",
         "locale"
       ],
-      "summary": "Language, region and formats.",
+      "summary": "Display language, region and formats.",
       "keywords": [
         "translation",
-        "vietnamese",
         "english"
       ],
       "links": [
@@ -317,11 +315,6 @@
           "title": "Keyboard layout",
           "detail": "Set on the Keyboard page.",
           "page": "keyboard.layout"
-        },
-        {
-          "title": "Vietnamese typing (Telex)",
-          "detail": "Add or remove it as a module. After the next login, Ctrl+Space turns it on and off.",
-          "modules": "vietnamese-telex"
         }
       ]
     },
@@ -2225,8 +2218,6 @@
       "summary": "Language of menus, windows and apps. Where Tom has no translation, its own menus stay in English.",
       "keywords": [
         "english",
-        "vietnamese",
-        "tiếng việt",
         "translation"
       ],
       "type": "choice",
@@ -2732,9 +2723,7 @@
         "locale",
         "regional",
         "dates",
-        "numbers",
-        "vietnamese",
-        "english"
+        "numbers"
       ],
       "type": "choice",
       "value_type": "string",

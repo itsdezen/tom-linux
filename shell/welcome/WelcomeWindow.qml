@@ -35,7 +35,7 @@ FloatingWindow {
       anchors { top: parent.top; topMargin: root.gap * 5; horizontalCenter: parent.horizontalCenter }
       width: body.width
       spacing: root.gap
-      Glyph { anchors.horizontalCenter: parent.horizontalCenter; visible: root.at === 0; name: "tom"; size: 72; color: root.shell.theme.colors.accent }
+      Glyph { anchors.horizontalCenter: parent.horizontalCenter; visible: root.at === 0; name: "tom"; size: 72; color: root.shell.theme.colors.foreground }
       Label {
         shell: root.shell
         width: parent.width

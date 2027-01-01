@@ -64,8 +64,12 @@ run() {
 }
 run "$TMP/clicks" settings_clicks >"$TMP/clicks.log" 2>&1 &
 clicks=$!
+run "$TMP/inputs" input_sources >"$TMP/inputs.log" 2>&1 &
+inputs=$!
 run "$TMP" settings || fail "settings run against stubs"
 wait "$clicks" || { cat "$TMP/clicks.log"; fail "settings by hand against stubs"; }
 cat "$TMP/clicks.log"
+wait "$inputs" || { cat "$TMP/inputs.log"; fail "input sources against stubs"; }
+cat "$TMP/inputs.log"
 
 pass "s0-settings-qml"

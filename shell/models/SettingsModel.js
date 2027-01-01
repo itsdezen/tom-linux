@@ -139,12 +139,9 @@ function display(setting, value, t) {
 function control(setting) {
   if (setting.type === "boolean") return "toggle"
   if (setting.type === "integer" || setting.type === "number") return "slider"
-  // A chooser may be filled from installed things, even when the setting is a
-  // plain string with a strict pattern (the default terminal).
-  if (setting.choices_from) return "choice"
+  // Choices, including installed apps and long lists, use a popup with a check.
+  if (setting.choices_from || setting.type === "choice") return "picker"
   if (setting.type === "string") return "text"
-  // More than fit on a page are a list of their own.
-  if (setting.type === "choice" && setting.choices && setting.choices.length > 8) return "picker"
   return setting.type
 }
 
@@ -159,8 +156,8 @@ function options(setting, value, lists) {
   if (!known && value !== null && value !== undefined && (setting.type === "choice" || setting.choices_from)) {
     found.push({ value: value, label: String(value) })
   }
-  // None of a few choices is a choice, too, where it has a name.
-  if (setting.default_label && control(setting) === "choice") {
+  // None is a choice, too, where it has a name.
+  if (setting.default_label && (control(setting) === "choice" || control(setting) === "picker")) {
     found.unshift({ value: null, label: setting.default_label })
   }
   return found

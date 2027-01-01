@@ -254,8 +254,12 @@ allow("shell/models/I18nModel.js", "native language names and developer validati
     "/en.json: malformed placeholder in ",
     ".json: invalid key ", ".json: key outside ", ".json: empty string ",
     ".json: malformed placeholder in ", ".json: placeholders differ for ",
-    ".json: unknown key ",
+    ".json: unknown key ", "en-US", "vi-VN",
 ])
+allow("shell/services/InputSources.qml", "default keyboard label and helper subcommand", [
+    "English (US)", "watch",
+])
+allow("shell/settings/InputSourcesSection.qml", "test objectName prefix", ["input-source="])
 allow("shell/models/LockModel.js", "canonical English state messages mapped to shell.lock.*", [
     "The password could not be checked. Try again.",
     "Too many wrong passwords.", "Incorrect password.",

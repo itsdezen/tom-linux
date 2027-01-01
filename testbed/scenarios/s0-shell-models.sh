@@ -90,6 +90,12 @@ assert.equal(App.forNotification(apps, "", ""), null)
 const row = ["launcher", "app:a", "app:b", "line", "app:c"]
 assert.deepEqual([-500, 0, 500].map(at => Dock.pinAt(row, 40, 8, at)), [0, 1, 3], "where an app lands among the pins")
 
+// --- status: battery icons and labels ---------------------------------------
+assert.deepEqual([0, 20, 50, 80, 100].map(p => Status.batteryGlyph(p / 100, false)),
+  ["battery-0", "battery-25", "battery-50", "battery-75", "battery-100"])
+assert.equal(Status.batteryGlyph(0.5, true), "battery-charging", "charging has its own glyph")
+assert.ok(Status.batteryLabel(0.5, false, 3600, null).includes("50%"), "the accessible label keeps the percent")
+
 // --- windows -----------------------------------------------------------------
 const Win = model("WindowModel")
 assert.equal(Win.request("close", "a1"), 'hl.dsp.window.close({ window = "address:0xa1" })')

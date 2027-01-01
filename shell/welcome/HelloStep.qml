@@ -20,7 +20,7 @@ Column {
       required property var modelData
       anchors.horizontalCenter: parent.horizontalCenter
       spacing: 14
-      Glyph { anchors.verticalCenter: parent.verticalCenter; name: line.modelData.glyph; size: 20; color: root.shell.theme.colors.accent }
+      Glyph { anchors.verticalCenter: parent.verticalCenter; name: line.modelData.glyph; size: 20; color: root.shell.theme.colors.muted }
       Label { shell: root.shell; width: Math.min(440, root.width - 34); text: line.modelData.text; wrapMode: Text.Wrap }
     }
   }

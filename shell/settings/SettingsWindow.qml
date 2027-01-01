@@ -3,8 +3,8 @@ import Quickshell
 import Quickshell.Wayland
 import "../ui"
 
-// The Settings window: a searchable sidebar and one page. It is a normal
-// window that Hyprland manages like any other.
+// The Settings window: a searchable grouped sidebar and one page. It is a
+// normal window that Hyprland manages like any other.
 FloatingWindow {
   id: root
 
@@ -14,13 +14,11 @@ FloatingWindow {
 
   title: shell.i18n.t("shell.settings.title", {}, "Settings")
   color: shell.theme.colors.background
-  implicitWidth: 900
-  implicitHeight: 640
-  minimumSize: Qt.size(640, 420)
+  implicitWidth: 920
+  implicitHeight: 660
+  minimumSize: Qt.size(640, 440)
   onClosed: settings.close()
 
-  // Put the keyboard back where it was after a reset question closes. The
-  // question takes the focus as it opens, so the last one before is kept.
   property Item lastFocused: null
   property Item returnTo: null
   Connections {
@@ -38,7 +36,6 @@ FloatingWindow {
     }
   }
 
-  // Behind the question everything is out of reach, for the pointer and keys.
   Item {
     anchors.fill: parent
     enabled: !root.settings.question && !recorder.active
@@ -47,22 +44,20 @@ FloatingWindow {
 
     Rectangle {
       id: side
-      // Wider for larger text.
-      width: Math.round(Math.min(240 * Math.max(1, root.shell.theme.typography.ui_size / 11), root.width * 0.36))
+      width: Math.round(Math.min(224 * Math.max(1, root.shell.theme.typography.ui_size / 11), root.width * 0.36))
       height: parent.height
       color: root.shell.theme.colors.surface
 
       Sidebar {
-        anchors { fill: parent; margins: root.shell.skin.space.m; bottomMargin: 0 }
+        anchors { fill: parent; margins: root.shell.skin.space.m; topMargin: root.shell.skin.space.m; bottomMargin: root.shell.skin.space.s }
         shell: root.shell
       }
     }
 
     Page {
-      anchors { left: side.right; right: parent.right; top: parent.top; bottom: parent.bottom; margins: root.shell.skin.space.xl; topMargin: root.shell.skin.space.l; bottomMargin: 0 }
+      anchors { left: side.right; right: parent.right; top: parent.top; bottom: parent.bottom; margins: root.shell.skin.space.xl; topMargin: root.shell.skin.space.l + root.shell.skin.space.xs; bottomMargin: 0 }
       shell: root.shell
     }
-
   }
 
   Loader {
@@ -77,8 +72,6 @@ FloatingWindow {
     active: !!root.shell.shortcutEditor.recording
     sourceComponent: ShortcutRecorder { shell: root.shell }
   }
-  // Otherwise the desktop would act on a shortcut that is in use instead of
-  // passing it on.
   ShortcutInhibitor {
     window: root
     enabled: recorder.active && !root.shell.shortcutEditor.conflict

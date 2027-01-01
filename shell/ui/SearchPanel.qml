@@ -30,7 +30,7 @@ Column {
   objectName: "search-panel"
   onQueryChanged: selected = 0
   onResultsChanged: selected = Math.min(selected, Math.max(results.length - 1, 0))
-  spacing: shell.theme.geometry.spacing
+  spacing: root.shell.skin.space.s
 
   function choose(row) {
     if (!row) return
@@ -67,11 +67,10 @@ Column {
       else if (root.searching) more.clicked()
     }
   }
-  Rectangle {
+  Item {
     visible: root.spacious && (root.results.length > 0 || more.visible)
     width: root.width
-    height: 1
-    color: root.shell.theme.colors.border
+    height: root.shell.skin.space.xs
   }
 
   PickerRow {
@@ -105,17 +104,17 @@ Column {
       readonly property bool headed: first && root.spacious
 
       width: list.width
-      height: row.height + (headed ? 28 : 0)
+      height: row.height + (headed ? 26 : 0)
 
       Label {
         shell: root.shell
         visible: slot.headed
         x: shell.skin.space.m
-        height: 28
+        height: 26
         text: slot.modelData.group
         color: shell.theme.colors.muted
         font.bold: true
-        scaleBy: 0.85
+        scaleBy: 0.78
       }
       Pressable {
         id: row
@@ -124,7 +123,7 @@ Column {
         anchors.bottom: parent.bottom
         radius: shell.skin.radius.item
         width: parent.width
-        height: root.spacious ? 44 : 40
+        height: root.spacious ? 42 : 38
         highlighted: slot.index === root.selected
         Accessible.role: Accessible.ListItem
         Accessible.name: slot.modelData.title
@@ -137,7 +136,7 @@ Column {
           shell: root.shell
           visible: slot.modelData.kind === "app" || slot.modelData.kind === "window"
           anchors { left: parent.left; leftMargin: shell.skin.space.m; verticalCenter: parent.verticalCenter }
-          size: root.spacious ? 28 : 24
+          size: root.spacious ? 26 : 22
           icon: slot.modelData.icon
           name: slot.modelData.appName || slot.modelData.title
         }

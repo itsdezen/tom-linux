@@ -31,6 +31,16 @@ def click(name):
     return harness.click(window(), f"item.objectName === '{name}'")
 
 
+def choose(key, value):
+    """Open a popup choice and pick its row, as a person does."""
+    if not click(key):
+        return False
+    if not wait(lambda: harness.search(window(), "item.objectName === 'option-list'", "true"), 5):
+        return False
+    QTest.qWait(40)
+    return harness.click(window(), f"item.objectName === '{key}={value}'")
+
+
 def press(code):
     # A new dock or bar may have become the active window.
     window().requestActivate()
@@ -106,7 +116,7 @@ check(idle() and value("keyboard.layout") == "al", "a click changes the layout")
 check((CONFIG / "keyboard.conf").read_text() == "layout = al\n", "the change is in keyboard.conf")
 js("settings.open('keyboard.super-position')")
 QTest.qWait(100)
-click("keyboard.super-position=win")
+choose("keyboard.super-position", "win")
 check(idle() and "super-position = win" in (CONFIG / "keyboard.conf").read_text(), "Super position goes through its command")
 fragment = HOME / ".local/state/tom/current/keyboard/hyprland.lua"
 check("super-position = win" in fragment.read_text(), "and generates the keyboard fragment")
@@ -129,10 +139,12 @@ QTest.mouseRelease(window(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoMo
 js("settings.open('apps')")
 check(wait(lambda: js("apps.terminals.length") == 2), "installed terminals are listed for the default terminal")
 QTest.qWait(80)
-check(shows("Foot") and shows("Test Term"), "Applications shows their friendly names")
-check(search("item.item && item.item.key === 'apps.terminal'", "item.item.control") == "choice",
-      "the default terminal is a chooser, not free text")
-click("apps.terminal=test-term")
+check(shows("Foot"), "Applications shows the friendly name of the current terminal")
+check(harness.click(window(), "item.objectName === 'apps.terminal'"), "the terminal popup opens")
+check(wait(lambda: harness.search(window(), "item.objectName === 'option-list'", "true")), "with its list")
+check(harness.search(window(), "item.objectName === 'option-list'", "item.found.map(o => o.label).join(', ')") == "Foot, Test Term",
+      "the popup lists friendly names")
+check(harness.click(window(), "item.objectName === 'apps.terminal=test-term'"), "an installed terminal can be chosen")
 check(idle() and value("apps.terminal") == "test-term", "choosing an installed terminal saves its program")
 check(json.loads((CONFIG / "shell.json").read_text())["terminal"] == "test-term", "and writes shell.json")
 js("settings.reset('apps.terminal')")
@@ -153,16 +165,16 @@ check(shown("apps.browser") == "firefox.desktop" and shown("apps.editor") == "or
       "defaults come from the base apps when no system override exists")
 check(search("item.item && item.item.key === 'apps.browser'", "item.item.options.map(o => o.label).join(', ')")
       == "Firefox, Test Browser", "browsers use names from desktop entries, not app ids")
-click("apps.browser=test-browser.desktop")
+choose("apps.browser", "test-browser.desktop")
 check(idle() and value("apps.browser") == "test-browser.desktop", "choosing a browser saves its desktop id")
 mimeapps = MIMEAPPS.read_text()
 check(all(f"{kind}=test-browser.desktop" in mimeapps for kind in
           ("text/html", "application/xhtml+xml", "x-scheme-handler/http", "x-scheme-handler/https")),
       "the browser writes the standard web types to mimeapps.list")
-click("apps.audio=vlc.desktop")
+choose("apps.audio", "vlc.desktop")
 check(idle() and value("apps.audio") == "vlc.desktop" and "audio/mpeg=vlc.desktop" in MIMEAPPS.read_text(),
       "choosing an audio app writes its association")
-click("apps.video=vlc.desktop")
+choose("apps.video", "vlc.desktop")
 check(idle() and value("apps.video") == "vlc.desktop" and "video/mp4=vlc.desktop" in MIMEAPPS.read_text(),
       "choosing a video app writes its association")
 js("settings.reset('apps.browser')")
@@ -184,16 +196,16 @@ check(len(list((HOME / ".config").glob("mimeapps.list.bak.*"))) == 1, "page rese
 # --- appearance through the window --------------------------------------------
 js("settings.open('appearance')")
 QTest.qWait(50)
-check(shows("Light, dark, accent and menu bar."), "Appearance summarizes what the page still offers")
+check(shows("Light, dark, accent, glass and menu bar."), "Appearance summarizes what the page still offers")
 shown_keys = js("settings.data.settings.filter(s => s.page === 'appearance' && !s.hidden).map(s => s.key)")
 check("appearance.mode" in shown_keys and "appearance.accent" in shown_keys
-      and "appearance.menu-bar-background" in shown_keys
+      and "appearance.glass" in shown_keys and "appearance.menu-bar-background" in shown_keys
       and "appearance.style" not in shown_keys and "appearance.theme" not in shown_keys,
       "Appearance has light/dark, accent and the menu bar background, with no style or theme picker")
 js("settings.set('appearance.style', 'sleek')")
 check(idle() and wait(lambda: js("style.id") == "sleek"), "a style can still change through the command")
 check(window() is not None and "tom-dock" in names(), "Settings stays open when the style changes")
-click("appearance.mode=dark")
+choose("appearance.mode", "dark")
 check(idle() and wait(lambda: js("theme.id") == "tom-dark"), "dark mode recolors the desktop")
 js("settings.set('appearance.accent', '#4a7fc1')")
 check(idle() and wait(lambda: js("theme.colors.accent") == "#4a7fc1"), "an accent recolors the desktop")
@@ -218,7 +230,7 @@ removed = ("appearance.roundness", "appearance.radius.window", "appearance.radiu
            "appearance.radius.control", "appearance.radius.dock", "appearance.transparency",
            "appearance.blur", "appearance.shadows", "appearance.motion")
 check(all(key not in page_keys for key in removed), "Shape and Effects controls are gone")
-check(js("skin.radius.window") == 20 and js("skin.radius.panel") == 20 and js("skin.radius.dock") == 24,
+check(js("skin.radius.window") == 22 and js("skin.radius.panel") == 22 and js("skin.radius.dock") == 26,
       "the fixed default corners apply")
 check(json.loads(SKIN.read_text())["window"]["border"] == 0, "windows are borderless")
 before = SKIN.read_text()

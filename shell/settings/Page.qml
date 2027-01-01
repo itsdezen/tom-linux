@@ -65,7 +65,7 @@ Item {
       id: headingWords
       anchors { left: parent.left; right: resetPage.left; rightMargin: shell.skin.space.m }
       spacing: 2
-      Label { shell: root.shell; width: parent.width; text: root.page ? root.page.title : ""; font.bold: true; scaleBy: 1.45 }
+      Label { shell: root.shell; width: parent.width; text: root.page ? root.page.title : ""; font.bold: true; scaleBy: 1.55 }
       Label {
         shell: root.shell
         width: parent.width
@@ -123,7 +123,7 @@ Item {
     Column {
       id: body
       width: parent.width
-      spacing: root.shell.skin.space.l
+      spacing: root.shell.skin.space.xl
 
       StatusSection { shell: root.shell; width: parent.width; page: root.settings.page }
       Loader {
@@ -167,6 +167,13 @@ Item {
             }
           }
         }
+      }
+
+      Loader {
+        width: parent.width
+        visible: active
+        active: root.settings.page === "keyboard"
+        sourceComponent: InputSourcesSection { shell: root.shell }
       }
 
       Group {
@@ -295,7 +302,7 @@ Item {
               required property int index
               width: parent.width
               height: Math.max(42, paths.implicitHeight + root.shell.skin.space.m)
-              Rectangle { visible: file.index > 0; width: parent.width; height: 1; color: root.shell.theme.colors.border }
+              Rectangle { visible: file.index > 0; width: parent.width - root.shell.skin.space.l * 2; x: root.shell.skin.space.l; height: 1; color: root.shell.theme.colors.border }
               Column {
                 id: paths
                 anchors { left: parent.left; leftMargin: root.shell.skin.space.l; right: buttons.left; rightMargin: root.gap; verticalCenter: parent.verticalCenter }

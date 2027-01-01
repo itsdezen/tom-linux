@@ -2,22 +2,18 @@ import QtQuick
 import "../models/AppModel.js" as AppModel
 import "../models/OptionModel.js" as Model
 
-// A long list to choose from, with a field that finds what is typed. The field
-// keeps the keyboard: Up, Down, Page Up, Page Down move, Enter chooses.
+// A searchable list to choose from. The field keeps the keyboard: Up, Down,
+// Page Up, Page Down move, Enter chooses.
 Column {
   id: root
 
   required property var shell
-  // See OptionModel.js.
   property var options: []
   property var value
-  // For several answers at once: what is chosen, instead of `value`. `chosen` is
-  // then a wish to switch one.
   property var values: null
   property string placeholder: shell.i18n.t("shell.common.search", {}, "Search")
   property real maximumHeight: 360
   property alias query: field.text
-  // The objectName of each row is this and its value.
   property string prefix: "option="
   readonly property var found: Model.find(options, field.text, AppModel.fold)
   property int selected: 0
@@ -40,7 +36,7 @@ Column {
   Component.onCompleted: Qt.callLater(root.start)
   Keys.onPressed: function(event) {
     if (event.key !== Qt.Key_PageDown && event.key !== Qt.Key_PageUp) return
-    step((event.key === Qt.Key_PageDown ? 1 : -1) * Math.max(1, Math.floor(list.height / shell.skin.space.row) - 1))
+    step((event.key === Qt.Key_PageDown ? 1 : -1) * Math.max(1, Math.floor(list.height / 34) - 1))
     event.accepted = true
   }
 
@@ -49,6 +45,7 @@ Column {
     objectName: "option-search"
     shell: root.shell
     width: parent.width
+    height: 32
     grabFocus: false
     placeholder: root.placeholder
     onTextChanged: {
@@ -82,23 +79,22 @@ Column {
       id: slot
       required property var modelData
       required property int index
-      // While searching the best match is first, so headings would be wrong.
       readonly property bool headed: !!modelData.heading && field.text.trim() === ""
         && (index === 0 || root.found[index - 1].heading !== modelData.heading)
 
       width: list.width
-      height: row.height + (headed ? 28 : 0)
+      height: row.height + (headed ? 26 : 0)
 
       Label {
         shell: root.shell
         visible: slot.headed
         x: shell.skin.space.m
         width: parent.width - x * 2
-        height: 28
+        height: 26
         text: slot.modelData.heading || ""
         color: shell.theme.colors.muted
         font.bold: true
-        scaleBy: 0.85
+        scaleBy: 0.8
       }
       Pressable {
         id: row
@@ -108,7 +104,7 @@ Column {
         objectName: root.prefix + slot.modelData.value
         anchors.bottom: parent.bottom
         width: parent.width
-        height: Math.max(shell.skin.space.row, name.implicitHeight + shell.skin.space.m)
+        height: Math.max(32, name.implicitHeight + shell.skin.space.s * 2)
         radius: shell.skin.radius.item
         highlighted: slot.index === root.selected
         Accessible.role: root.values ? Accessible.CheckBox : Accessible.RadioButton
@@ -116,30 +112,34 @@ Column {
         Accessible.checked: current
         onClicked: root.chosen(slot.modelData.value)
 
-        Glyph {
-          anchors { left: parent.left; leftMargin: root.shell.skin.space.m; verticalCenter: parent.verticalCenter }
-          name: "check"
-          visible: row.current
-          color: row.highlighted ? row.ink : root.shell.theme.colors.accent
-          size: 14
-        }
         Label {
           id: name
           shell: root.shell
-          anchors { left: parent.left; leftMargin: root.shell.skin.space.m + 14 + root.shell.skin.space.s; verticalCenter: parent.verticalCenter }
-          width: Math.min(implicitWidth, row.width * (extra.text ? 0.58 : 0.86))
+          anchors { left: parent.left; leftMargin: root.shell.skin.space.m; right: extra.left; rightMargin: root.shell.skin.space.s; verticalCenter: parent.verticalCenter }
           text: slot.modelData.label
           color: row.ink
           font.bold: row.current
+          elide: Text.ElideRight
         }
         Label {
           id: extra
           shell: root.shell
-          anchors { left: name.right; leftMargin: root.shell.skin.space.m; right: parent.right; rightMargin: root.shell.skin.space.m; verticalCenter: parent.verticalCenter }
+          anchors { right: check.left; rightMargin: root.shell.skin.space.s; verticalCenter: parent.verticalCenter }
+          width: Math.min(implicitWidth, row.width * 0.42)
           horizontalAlignment: Text.AlignRight
           text: slot.modelData.detail && slot.modelData.detail !== slot.modelData.label ? slot.modelData.detail : ""
-          color: row.highlighted ? row.ink : shell.theme.colors.muted
-          scaleBy: 0.9
+          color: row.highlighted ? row.ink : root.shell.theme.colors.muted
+          scaleBy: 0.88
+          elide: Text.ElideRight
+        }
+        Glyph {
+          id: check
+          anchors { right: parent.right; rightMargin: root.shell.skin.space.m; verticalCenter: parent.verticalCenter }
+          name: "check"
+          width: 14
+          visible: row.current
+          color: row.highlighted ? row.ink : root.shell.theme.colors.accent
+          size: 14
         }
       }
     }

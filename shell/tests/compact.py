@@ -63,7 +63,8 @@ check(item("bar-media", "item.label") == "Nap Song", "what plays is in the bar")
 click(bar, "item.objectName === 'bar-media'")
 check(js("media.playing") is False, "where a click pauses it")
 js("media.toggle()")
-check(item("bar-layout", "item.label") == "DE", "the keyboard layout shows when there are several")
+check(item("bar-layout", "item.glyph") == "keyboard" and "English (US)" in item("bar-layout", "String(item.Accessible.name)"),
+      "the input source is an icon naming the current source")
 check(item("bar-updates", "1") is None and item("bar-microphone", "1") is None, "items with nothing to say take no room")
 
 # --- on-screen display -------------------------------------------------------------

@@ -12,13 +12,14 @@ Scope {
 
   required property var config
 
-  // What language.conf says, or English when it is missing or unknown.
-  readonly property string locale: Model.localeFrom(languageFile.content, Model.locales())
-  // How dates are written: the chosen region, else the language, else the session's.
-  readonly property string formatsName: Model.formatsFrom(languageFile.content)
-  readonly property var formats: formatsName ? Qt.locale(formatsName) : Qt.locale()
-  // The languages there are catalogs for.
-  readonly property var locales: Model.locales()
+  // What language.conf says, or English when it is missing or malformed.
+  readonly property string locale: Model.localeFrom(languageFile.content, locales)
+  // Display dates follow the interface language; the region sets system formats
+  // and apps, not the shell's display language.
+  readonly property string formatsName: Model.formatLocale(locale, languageData.content)
+  readonly property var formats: Qt.locale(formatsName)
+  // The shipped shell catalogs, from the manifest.
+  readonly property var locales: Model.catalogLocales(manifest.content)
   // English catalogs and the chosen locale's catalogs, merged with fallback.
   readonly property var strings: Model.merge(coreEn.content, coreLocalized.content, shellEn.content, shellLocalized.content)
   readonly property var missing: Model.missingTranslations(shellEn.content, shellLocalized.content)
@@ -42,6 +43,8 @@ Scope {
   function words(key, text) { return english[key] === text ? t(key, {}, text) : text }
 
   WatchedText { id: languageFile; path: root.config.configHome + "/tom/language.conf" }
+  WatchedText { id: manifest; path: root.config.tomPath + "/shell/i18n/manifest.json" }
+  WatchedText { id: languageData; path: root.config.tomPath + "/config/i18n/locales.json" }
 
   WatchedText { id: coreEn; path: root.config.tomPath + "/i18n/en.json" }
   WatchedText { id: shellEn; path: root.config.tomPath + "/shell/i18n/en.json" }

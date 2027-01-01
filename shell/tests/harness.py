@@ -455,7 +455,7 @@ def pick(window, name, query, value):
     if not wait(lambda: search(window, "item.objectName === 'option-search'", "true"), 5):
         return False
     window.requestActivate()
-    wait(lambda: search(window, "item.objectName === 'option-search'", "item.border.width === 2"), 5)
+    wait(lambda: search(window, "item.objectName === 'option-search'", "item.border.width === 1"), 5)
     for letter in query:
         QTest.keyClick(window, letter)
     QTest.qWait(50)

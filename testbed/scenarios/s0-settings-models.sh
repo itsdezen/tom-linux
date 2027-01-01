@@ -79,7 +79,7 @@ assert.equal(Settings.items(registry, {}, lists)["keyboard.layout"].value, null,
 const terminalData = { pages: registry.pages, settings: [setting("apps.terminal", { value: "test-term" })], files: [] }
 const terminals = [{ id: "foot", name: "Foot" }, { id: "test-term", name: "Test Term" }]
 const terminalItems = Settings.items(terminalData, {}, { terminals })
-assert.equal(terminalItems["apps.terminal"].control, "choice", "the default terminal is a chooser")
+assert.equal(terminalItems["apps.terminal"].control, "picker", "the default terminal is a popup chooser")
 assert.deepEqual(terminalItems["apps.terminal"].options, [{ value: "foot", label: "Foot" }, { value: "test-term", label: "Test Term" }],
   "installed terminals are shown by their friendly names")
 const customTerminal = Settings.items({ pages: registry.pages, settings: [setting("apps.terminal", { value: "/opt/term" })], files: [] }, {}, { terminals })
@@ -87,7 +87,7 @@ assert.deepEqual(customTerminal["apps.terminal"].options, [{ value: "foot", labe
   "a terminal written by hand stays visible")
 const audioItems = Settings.items({ pages: registry.pages, settings: [setting("apps.audio", { value: null })], files: [] }, {},
   { audio: [{ id: "vlc.desktop", name: "VLC" }] })
-assert.equal(audioItems["apps.audio"].control, "choice", "file associations are choosers")
+assert.equal(audioItems["apps.audio"].control, "picker", "file associations are popup choosers")
 assert.deepEqual(audioItems["apps.audio"].options,
   [{ value: null, label: "System default" }, { value: "vlc.desktop", label: "VLC" }],
   "a default app chooser can go back to the system default")

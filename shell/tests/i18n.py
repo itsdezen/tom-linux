@@ -59,8 +59,9 @@ check(wait(lambda: "thg" in (harness.search(next(w for w in panels() if harness.
       "and the clock writes its date in Vietnamese")
 check(idle() and js("settings.data.settings.find(s => s.key === 'language.locale').value") == "vi",
       "the setting reads back as Vietnamese")
-check(LANGUAGE.exists() and LANGUAGE.read_text().split("\n")[:2] == ["language = vi", "locale = vi_VN.UTF-8"],
-      "the language and its region are plain lines in ~/.config/tom/language.conf")
+check(LANGUAGE.exists() and LANGUAGE.read_text().splitlines()[:1] == ["language = vi"],
+      "the language is a plain line in ~/.config/tom/language.conf")
+check("locale = vi_VN.UTF-8" not in LANGUAGE.read_text(), "the region is not changed just because the language is")
 check(wait(lambda: window("Cài đặt") is not None), "the Settings window title changes at once")
 settings = window("Cài đặt")
 check(shows(settings, "Ngôn ngữ & khu vực") and shows(settings, "Ngôn ngữ"),
@@ -166,8 +167,8 @@ check_texts("vi", "Cài đặt", "Chào mừng đến với Tom")
 
 # --- plain-file edits switch live, and unknown values fall back to English ------
 LANGUAGE.write_text("language = fr\n")
-check(wait(lambda: js("i18n.locale") == "en"), "an unknown language in the file falls back to English")
-check(js("actions.leaves.find(i => i.id === 'session.lock').title") == "Lock", "and the menu is English again")
+check(wait(lambda: js("i18n.locale") == "fr"), "a locale without a shell catalog still resolves")
+check(js("actions.leaves.find(i => i.id === 'session.lock').title") == "Lock", "and its missing strings fall back to English")
 
 LANGUAGE.write_text("# mine\nlanguage = vi  # Vietnamese\n")
 check(wait(lambda: js("i18n.locale") == "vi"), "a hand edit of the plain file switches live too")

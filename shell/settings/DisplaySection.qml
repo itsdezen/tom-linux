@@ -107,7 +107,8 @@ Column {
 
     Rectangle {
       visible: row.divided
-      width: parent.width
+      x: root.shell.skin.space.l
+      width: parent.width - root.shell.skin.space.l * 2
       height: 1
       color: root.shell.theme.colors.border
     }

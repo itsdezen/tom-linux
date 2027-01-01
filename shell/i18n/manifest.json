@@ -1,0 +1,6 @@
+{
+  "locales": [
+    { "id": "en", "name": "English" },
+    { "id": "vi", "name": "Tiếng Việt" }
+  ]
+}

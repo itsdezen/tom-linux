@@ -25,7 +25,8 @@ Item {
 
   Rectangle {
     visible: root.divided
-    width: parent.width
+    x: shell.skin.space.l
+    width: parent.width - shell.skin.space.l * 2
     height: 1
     color: root.shell.theme.colors.border
   }
