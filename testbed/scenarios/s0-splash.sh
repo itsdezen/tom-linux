@@ -21,37 +21,134 @@ fi
 
 # --- generated theme colors and QML artwork -----------------------------------
 python3 -B "$PROJECT_ROOT/packages/tom-splash/render-assets.py" --check >/dev/null
-pass "splash pictures and generated colors match the logo and theme"
+pass "splash pictures and generated colors match the mark and boot palette"
 
 python3 - "$PROJECT_ROOT" <<'PY'
-import json, re, sys
+import re, struct, sys, zlib
 from pathlib import Path
 root = Path(sys.argv[1])
 base = root / "packages/tom-splash"
-colors = json.loads((root / "themes/tom-dark/theme.json").read_text(encoding="utf-8"))["colors"]
 palette = {
-    "background": colors["background"],
-    "foreground": colors["foreground"],
-    "muted": colors["muted"],
-    "accent": colors["accent"],
-    "error": colors.get("error", colors["red"]),
+    "background": "#000000",
+    "foreground": "#ffffff",
+    "muted": "#9b9b9b",
+    "accent": "#ffffff",
+    "error": "#e5776f",
 }
+def read_png(path):
+    data = path.read_bytes()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n", path
+    pos, chunks = 8, []
+    while pos < len(data):
+        length = int.from_bytes(data[pos:pos + 4], "big")
+        kind = data[pos + 4:pos + 8]
+        body = data[pos + 8:pos + 8 + length]
+        chunks.append((kind, body))
+        pos += 12 + length
+    header = next(body for kind, body in chunks if kind == b"IHDR")
+    width, height, depth, color_type, _, _, _ = struct.unpack(">IIBBBBB", header)
+    assert (depth, color_type) == (8, 6), path
+    raw = zlib.decompress(b"".join(body for kind, body in chunks if kind == b"IDAT"))
+    stride = width * 4
+    assert len(raw) == height * (1 + stride), path
+    rows = []
+    for y in range(height):
+        assert raw[y * (1 + stride)] == 0, path
+        line = raw[y * (1 + stride) + 1:(y + 1) * (1 + stride)]
+        rows.append([tuple(line[x * 4:x * 4 + 4]) for x in range(width)])
+    return width, height, rows
+
 found = {}
 for line in (base / "tom/colors").read_text(encoding="utf-8").splitlines():
     key, value = line.split("=", 1)
     found[key] = value
 assert found == palette, (found, palette)
+assert found["background"] == "#000000" and found["foreground"] == "#ffffff"
+assert found["accent"] == "#ffffff" and found["muted"] == "#9b9b9b"
+r, g, b = (int(found["muted"][i:i + 2], 16) for i in (1, 3, 5))
+assert r == g == b and 0 < r < 255, "muted is a neutral grey"
+assert found["error"] == "#e5776f", "error keeps the existing red"
 qml = (root / "default/splash/ui/SplashColors.qml").read_text(encoding="utf-8")
 for key, value in palette.items():
     assert f'{key}: "{value}"' in qml, (key, value)
 assert "const result = {" in qml and "// END generated theme colors" in qml
 script = (base / "tom/tom.script").read_text(encoding="utf-8")
 assert "window.SetBackground" not in script
-assert colors["background"].lstrip("#") in (base / "tom/tom.plymouth").read_text(encoding="utf-8")
+for line in (
+    "Window.SetBackgroundTopColor(0.000000, 0.000000, 0.000000);",
+    "Window.SetBackgroundBottomColor(0.000000, 0.000000, 0.000000);",
+    "global.text_red = 1.000000; global.text_green = 1.000000; global.text_blue = 1.000000;",
+    "global.accent_red = 1.000000; global.accent_green = 1.000000; global.accent_blue = 1.000000;",
+):
+    assert line in script, line
+assert "global.muted_red = 0.607843; global.muted_green = 0.607843; global.muted_blue = 0.607843;" in script
+for name in ("tom/tom.plymouth", "tom-vi/tom-vi.plymouth"):
+    assert "ConsoleLogBackgroundColor=0x000000" in (base / name).read_text(encoding="utf-8"), name
 assert (base / "tom/logo-accent.png").is_file()
-print("ok - splash colors file, QML defaults, script and Plymouth fallback all follow theme tokens")
+
+# The logo is the mark alone, white, with no wordmark strokes or lockup ratio.
+logo = read_png(base / "tom/logo-accent.png")
+plain = read_png(base / "tom/logo.png")
+assert logo == plain, "logo.png and logo-accent.png are the same white mark"
+width, height, pixels = logo
+assert (width, height) == (246, 202), (width, height)
+assert 1.15 < width / height < 1.3, "mark aspect ratio, not the old 566x156 wordmark lockup"
+visible = [(r, g, b, a) for row in pixels for r, g, b, a in row if a > 0]
+assert visible and all((r, g, b) == (255, 255, 255) for r, g, b, a in visible), "mark is white"
+assert any(a == 255 for _, _, _, a in visible)
+renderer = (base / "render-assets.py").read_text(encoding="utf-8")
+assert "BOOT_PALETTE" in renderer and "concept-paw-beans.svg" in renderer
+for old in ("LOCKUP", "WORDMARK", "def strokes(", "themes/tom-dark/theme.json"):
+    assert old not in renderer, f"boot assets no longer depend on {old}"
+assert "logo-accent.png" in (root / "default/splash/ui/Logo.qml").read_text(encoding="utf-8")
+
+# The rounded progress artwork is white on a neutral track, with rounded ends.
+bar_w, bar_h, bar = read_png(base / "tom/progress-bar.png")
+box_w, box_h, box = read_png(base / "tom/progress-box.png")
+assert (bar_w, bar_h) == (box_w, box_h) == (400, 8), ((bar_w, bar_h), (box_w, box_h))
+assert bar[0][0][3] == 0 and bar[0][-1][3] == 0, "progress bar corners are rounded"
+assert bar[bar_h // 2][0][:3] == (255, 255, 255) and bar[bar_h // 2][-1][:3] == (255, 255, 255)
+assert bar[bar_h // 2][bar_w // 2] == (255, 255, 255, 255)
+assert box[0][0][3] == 0 and box[0][-1][3] == 0, "progress track corners are rounded"
+tr, tg, tb, ta = box[box_h // 2][box_w // 2]
+assert ta == 255 and tr == tg == tb and 0 < tr < 80, "progress track is neutral dark grey"
+entry_w, entry_h, entry = read_png(base / "tom/entry.png")
+assert (entry_w, entry_h) == (572, 96)
+assert entry[0][0][3] == 0 and entry[entry_h // 2][entry_w // 2][:3] == (0, 0, 0)
+assert entry[0][entry_w // 2][:3] == (255, 255, 255) and entry[0][entry_w // 2][3] == 255
+for name in ("lock.png", "bullet.png"):
+    pixels = read_png(base / "tom" / name)[2]
+    assert any(r == g == b == 255 and a for row in pixels for r, g, b, a in row), name
+for name in ("logo.png", "logo-accent.png", "entry.png", "lock.png", "bullet.png",
+             "progress-bar.png", "progress-box.png"):
+    for row in read_png(base / "tom" / name)[2]:
+        for r, g, b, a in row:
+            assert not (a and b > r + 40), f"{name} still has blue theme pixels"
+
+# Plymouth fallback crops a rounded full-size bar so its ends stay round.
+assert "Crop(" in script and "progress_bar.full.Crop" in script
+assert ".Scale(bar_width" not in script, "progress bar no longer squashes rounded ends"
+assert "progress_cap.sprite.SetOpacity(shown)" in script
+callback = re.search(r"fun progress_callback\(duration, progress\) \{(.*?)\n\}", script, re.S)
+assert callback and "advance(progress);" in callback[1]
+assert "WAIT_LIMIT" not in callback[1], "real boot progress is not held back by the synthetic cap"
+
+# QML keeps the mark compact and the loader thin and rounded.
+splash = (root / "default/splash/ui/Splash.qml").read_text(encoding="utf-8")
+logo_qml = (root / "default/splash/ui/Logo.qml").read_text(encoding="utf-8")
+assert 'objectName: "splash-logo"' in logo_qml
+for marker in ('objectName: "splash-field"', 'objectName: "splash-layout"',
+               'objectName: "splash-message"', 'objectName: "splash-progress"',
+               'objectName: "splash-progress-fill"'):
+    assert marker in splash, marker
+assert "Math.min(120, parent.width - 80, parent.height * 0.2)" in splash
+assert "height: width * 202 / 246" in splash
+assert "width: 200" in splash and "height: 4" in splash and "radius: height / 2" in splash
+assert "y: logo.y + logo.height + 40" in splash
+assert "wordmark" not in splash.lower() and "wordmark" not in logo_qml.lower()
+print("ok - boot palette, mark-only logo, rounded artwork, QML layout and Plymouth fallback are neutral white on black")
 PY
-pass "theme color generation covers the QML splash and Plymouth fallback"
+pass "boot palette and mark-only artwork cover the QML splash and Plymouth fallback"
 
 # --- package layout and adapted-code attribution -------------------------------
 STAGE="$TMP/stage"
@@ -229,6 +326,21 @@ QML
   out=$(QT_QPA_PLATFORM=offscreen "$QMLTEST" -input "$TMP/tst_splash.qml" -o -,txt 2>&1) ||
     fail "splash QML password/layout tests failed: $out"
   pass "splash QML edits passwords and cycles layouts"
+fi
+
+# --- QML render: centred white mark, thin rounded loader, readable states -----
+PYTHON=${TOM_QML_PYTHON:-python3}
+if ! "$PYTHON" -c 'import PySide6.QtQuick' 2>/dev/null; then
+  skip "splash QML renders the neutral mark and loader" "needs a Python with PySide6, see TOM_QML_PYTHON"
+else
+  [[ -z ${TOM_QML_SHOTS:-} ]] || mkdir -p "$TOM_QML_SHOTS"
+  if ! env PYTHONDONTWRITEBYTECODE=1 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
+      "$PYTHON" -B "$PROJECT_ROOT/packages/tom-splash/tests/render.py" "$PROJECT_ROOT" "$TMP" \
+      ${TOM_QML_SHOTS:+"$TOM_QML_SHOTS"} >"$TMP/splash-render.log" 2>&1; then
+    cat "$TMP/splash-render.log" >&2
+    fail "splash QML render test failed"
+  fi
+  pass "splash QML renders the black/white mark and thin rounded loader"
 fi
 
 # --- systemd ask-password Plymouth protocol bridge ----------------------------

@@ -201,7 +201,15 @@ from pathlib import Path
 root = Path(sys.argv[1])
 base = root / "packages/tom-splash"
 script = (base / "tom/tom.script").read_text(encoding="utf-8")
-colors = json.loads((root / "themes/tom-dark/theme.json").read_text(encoding="utf-8"))["colors"]
+# The boot splash has its own neutral white-on-black palette, independent of
+# the desktop theme.
+colors = {
+    "background": "#000000",
+    "foreground": "#ffffff",
+    "muted": "#9b9b9b",
+    "accent": "#ffffff",
+    "error": "#e5776f",
+}
 
 
 def channels(token):

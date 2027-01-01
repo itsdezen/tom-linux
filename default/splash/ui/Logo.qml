@@ -1,7 +1,7 @@
 import QtQuick
 
-// Tom's lockup mark and lowercase wordmark, rendered by
-// packages/tom-splash/render-assets.py in the theme accent color.
+// Tom's mark alone, rendered by packages/tom-splash/render-assets.py in the
+// neutral boot palette (white on black).
 // /usr/share/tom/default/splash/LICENSE.MIT); the artwork is Tom's own.
 Image {
   id: logo
