@@ -4,6 +4,7 @@ Usage: dock.py <repository> <temporary directory> [<screenshot directory>]
 """
 
 import json
+import time
 
 from PySide6.QtCore import QPoint, Qt, QUrl
 from PySide6.QtQml import QQmlComponent
@@ -38,7 +39,34 @@ def revealed(dock):
 
 
 def middle(window, condition):
-    return search(window, condition, "item.mapToItem(null, item.width / 2, item.height / 2)").toPoint()
+    # A layout pass after a window resize can trail the new window size by a
+    # tick; wait until the target maps inside the window before clicking it.
+    point = None
+    end = time.monotonic() + 3
+    while time.monotonic() < end:
+        found = search(window, condition, "item.mapToItem(null, item.width / 2, item.height / 2)")
+        if found is not None:
+            point = found.toPoint()
+            if 0 <= point.x() < window.width() and 0 <= point.y() < window.height():
+                return point
+        QTest.qWait(20)
+    if point is None:
+        raise RuntimeError("target not found: " + condition)
+    return point
+
+
+def settled(window):
+    """Wait until the dock shelf is centred for the current window size."""
+    def centred():
+        box = search(window, named("dock-shelf"),
+                     "[item.mapToItem(null, 0, 0).x, item.mapToItem(null, 0, 0).y, item.width, item.height]")
+        if not box:
+            return False
+        vertical = state(window, "vertical")
+        if vertical:
+            return abs(box[1] + box[3] / 2 - window.height() / 2) <= 1
+        return abs(box[0] + box[2] / 2 - window.width() / 2) <= 1
+    return wait(centred, 3)
 
 
 def named(object_name):
@@ -111,6 +139,7 @@ tom("settings", "set", "dock.autohide", "false")
 wait(lambda: js("config.user.dockPosition") == "bottom" and js("config.user.dockMagnification") == 100
      and js("config.user.dockAutohide") is False)
 dock = panel("dock")
+check(settled(dock), "the dock shelf settles inside its smaller window")
 
 # --- normal dock: one divider, neutral material and distinct places ----------
 check(state(dock, "mask.item.objectName") == "dock-shelf", "without auto-hide the input region is the shelf")
@@ -152,18 +181,18 @@ QTest.qWait(60)
 QTest.mouseMove(dock, QPoint(4, 4))
 tom("settings", "set", "dock.autohide", "true")
 check(wait(lambda: js("config.user.dockAutohide") is True and hidden(dock)), "auto-hide starts hidden")
-check(wait(lambda: dock.width() == 1280), "auto-hide spans the screen edge so the whole edge triggers it")
+check(wait(lambda: dock.width() == 1280) and settled(dock), "auto-hide spans the screen edge so the whole edge triggers it")
 check(wait(lambda: search(dock, named("dock-shelf"), "item.opacity") == 0), "the hidden shelf is faded out")
 check(search(dock, named("dock-shelf"), "item.enabled") is False, "the hidden shelf takes no clicks")
 tom("settings", "set", "dock.autohide", "false")
 check(wait(lambda: js("config.user.dockAutohide") is False and state(dock, "revealed") is True
            and state(dock, "mask.item.objectName") == "dock-shelf"),
       "turning auto-hide off reveals the dock at once")
-check(wait(lambda: dock.width() < 1280), "and it hugs the shelf again")
+check(wait(lambda: dock.width() < 1280) and settled(dock), "and it hugs the shelf again")
 QTest.mouseMove(dock, QPoint(4, 4))
 tom("settings", "set", "dock.autohide", "true")
-check(wait(lambda: js("config.user.dockAutohide") is True and hidden(dock) and dock.width() == 1280),
-      "turning auto-hide on hides it again and spans the edge")
+check(wait(lambda: js("config.user.dockAutohide") is True and hidden(dock) and dock.width() == 1280)
+      and settled(dock), "turning auto-hide on hides it again and spans the edge")
 QTest.qWait(50)
 
 # A click on a hidden item never reaches it; a click on the edge only reveals.
@@ -258,6 +287,7 @@ for position_edge, away_point in (("left", lambda w: QPoint(w.width() - 2, 4)),
     wait(lambda: js("config.user.dockPosition") == position_edge)
     QTest.qWait(120)
     dock = panel("dock")
+    settled(dock)
     QTest.mouseMove(dock, away_point(dock))
     wait(lambda: hidden(dock))
     check(wait(lambda: dock.height() == 800), f"{position_edge}: the dock spans the whole vertical edge")
@@ -277,6 +307,7 @@ tom("settings", "set", "dock.position", "bottom")
 wait(lambda: js("config.user.dockPosition") == "bottom")
 QTest.qWait(120)
 dock = panel("dock")
+settled(dock)
 QTest.mouseMove(dock, QPoint(4, 4))
 wait(lambda: hidden(dock))
 
@@ -294,6 +325,8 @@ if len(both) == 2:
     QTest.qWait(100)
     one.requestActivate()
     QTest.qWait(200)
+    settled(one)
+    settled(two)
     QTest.mouseMove(one, QPoint(100, 10))
     QTest.qWait(100)
     QTest.mouseMove(one, QPoint(5, one.height() - 2))
@@ -310,6 +343,7 @@ if len(both) == 2:
 quickshell.plug({"name": "one", "x": 0, "width": 1280, "height": 800})
 QTest.qWait(150)
 dock = panel("dock")
+settled(dock)
 wait(lambda: hidden(dock))
 
 # --- reduced motion / no motion keeps the same hit-testing ---------------------
