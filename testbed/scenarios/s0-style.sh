@@ -60,12 +60,12 @@ done
 assert_eq "$(tom style set --dry-run sleek)" "no changes" "repeated style set"
 
 # --- symlinked selection -----------------------------------------------------
-mkdir -p "$TOM_TARGET_ROOT/home/ada/dotfiles"
-mv "$CONFIG/tom/style" "$TOM_TARGET_ROOT/home/ada/dotfiles/style"
-ln -s ../../dotfiles/style "$CONFIG/tom/style"
+mkdir -p "$TOM_TARGET_ROOT/home/ada/linked"
+mv "$CONFIG/tom/style" "$TOM_TARGET_ROOT/home/ada/linked/style"
+ln -s ../../linked/style "$CONFIG/tom/style"
 tom style set classic >/dev/null
 [[ -L $CONFIG/tom/style ]] || fail "style symlink was replaced"
-assert_eq "$(cat "$TOM_TARGET_ROOT/home/ada/dotfiles/style")" "classic" "linked style selection"
+assert_eq "$(cat "$TOM_TARGET_ROOT/home/ada/linked/style")" "classic" "linked style selection"
 
 # --- rejected input and recovery ---------------------------------------------
 assert_cmd_fails "unknown style is rejected" tom style set nope

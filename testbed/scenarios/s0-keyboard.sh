@@ -91,14 +91,14 @@ else
 fi
 
 # --- user file: symlink, comments, other keys --------------------------------
-mkdir -p "$TOM_TARGET_ROOT/home/ada/dotfiles"
-printf '# keyboard\nsuper-position=alt # mac habit\nfuture-key = 1\n' >"$TOM_TARGET_ROOT/home/ada/dotfiles/keyboard.conf"
+mkdir -p "$TOM_TARGET_ROOT/home/ada/linked"
+printf '# keyboard\nsuper-position=alt # mac habit\nfuture-key = 1\n' >"$TOM_TARGET_ROOT/home/ada/linked/keyboard.conf"
 rm "$CONF"
-ln -s ../../dotfiles/keyboard.conf "$CONF"
+ln -s ../../linked/keyboard.conf "$CONF"
 assert_contains "$(tom keyboard show)" "super-position: alt (config)" "hand-written keyboard.conf"
 tom keyboard super-position win >/dev/null
 [[ -L $CONF ]] || fail "keyboard.conf symlink was replaced"
-assert_eq "$(cat "$TOM_TARGET_ROOT/home/ada/dotfiles/keyboard.conf")" \
+assert_eq "$(cat "$TOM_TARGET_ROOT/home/ada/linked/keyboard.conf")" \
   $'# keyboard\nsuper-position = win\nfuture-key = 1' "linked keyboard.conf"
 assert_eq "$(grep -v '^--' "$FRAGMENT" || true)" "" "win clears the swap, fragment code"
 

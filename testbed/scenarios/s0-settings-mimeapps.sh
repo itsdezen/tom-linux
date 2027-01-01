@@ -47,7 +47,7 @@ export XDG_STATE_HOME="$HOME/.local/state"
 export TOM_TARGET_ROOT="$TMP/root"
 unset XDG_CONFIG_DIRS XDG_DATA_DIRS
 mkdir -p "$TOM_TARGET_ROOT/home/ada/.config" "$TOM_TARGET_ROOT/home/ada/.local/state" \
-  "$TOM_TARGET_ROOT/etc/xdg" "$TOM_TARGET_ROOT/home/ada/dotfiles"
+  "$TOM_TARGET_ROOT/etc/xdg" "$TOM_TARGET_ROOT/home/ada/linked"
 CONFIG="$TOM_TARGET_ROOT$XDG_CONFIG_HOME"
 MIMEAPPS="$CONFIG/mimeapps.list"
 
@@ -85,7 +85,7 @@ assert_eq "$(env XDG_CURRENT_DESKTOP=Hyprland "$PROJECT_ROOT/bin/tom" settings g
 rm "$TOM_TARGET_ROOT/etc/xdg/hyprland-mimeapps.list"
 
 # --- edits keep comments, unknown lines, sections and symlinks ----------------
-cat >"$TOM_TARGET_ROOT/home/ada/dotfiles/mimeapps.list" <<'EOF'
+cat >"$TOM_TARGET_ROOT/home/ada/linked/mimeapps.list" <<'EOF'
 # my associations
 [Added Associations]
 text/plain=gedit.desktop;
@@ -99,12 +99,12 @@ image/png=duplicate.desktop
 [Removed Associations]
 application/pdf=remove-me.desktop
 EOF
-ln -s ../dotfiles/mimeapps.list "$MIMEAPPS"
+ln -s ../linked/mimeapps.list "$MIMEAPPS"
 assert_eq "$(settings get apps.images)" "old-viewer.desktop" "a user association overrides the default"
 
 settings set apps.browser firefox.desktop >/dev/null
 assert_eq "$(settings get --json apps.browser | jq -r .source)" "config" "a set value comes from config"
-target="$TOM_TARGET_ROOT/home/ada/dotfiles/mimeapps.list"
+target="$TOM_TARGET_ROOT/home/ada/linked/mimeapps.list"
 [[ -L $MIMEAPPS ]] || fail "setting must keep a symlinked mimeapps.list a link"
 for kind in text/html application/xhtml+xml x-scheme-handler/http x-scheme-handler/https; do
   assert_eq "$(grep -cxF "$kind=firefox.desktop" "$target")" "1" "$kind is written once"

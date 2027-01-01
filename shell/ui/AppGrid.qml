@@ -6,6 +6,12 @@ Overlay {
   id: root
 
   readonly property bool clear: shell.skin.material.panel.blur
+  readonly property real maxWidth: Math.min(900, width - shell.skin.space.huge * 2)
+  readonly property real maxHeight: Math.min(580, height - 140)
+  readonly property int columns: Math.max(1, Math.min(7, Math.floor((maxWidth - shell.skin.space.l * 2) / 124)))
+  readonly property int rows: Math.max(1, Math.min(Math.ceil(Math.max(shell.apps.list.length, 1) / columns),
+    Math.max(1, Math.floor((maxHeight - 134) / 124))))
+  property string query: ""
 
   backdrop: Qt.alpha(shell.theme.colors.background, clear ? 0.18 : 0.55)
 
@@ -14,8 +20,8 @@ Overlay {
     objectName: "launcher-panel"
     shell: root.shell
     anchors.centerIn: parent
-    width: Math.min(900, parent.width - root.shell.skin.space.huge * 2)
-    height: Math.min(580, parent.height - 140)
+    width: root.maxWidth
+    height: Math.min(root.maxHeight, 134 + root.rows * 124)
     radius: shell.skin.radius.panel
 
     AppPages {

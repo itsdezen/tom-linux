@@ -2,7 +2,7 @@
 # S0 (settings target root) — tom settings path/edit/diff/refresh with
 # TOM_TARGET_ROOT set and read-only staged shipped defaults outside that root:
 # diff/refresh must read shipped defaults without writable containment while
-# user paths stay confined, symlink/dotfiles writes stay safe, and escapes,
+# user paths stay confined, symlink/linked writes stay safe, and escapes,
 # missing defaults and backups behave as documented. Isolated temp roots only.
 
 set -euo pipefail
@@ -42,7 +42,7 @@ TARGET="$TMP/target"
 USER_CONFIG="$TARGET$HOME_DIR/.config"
 mkdir -p "$STAGED/tom" "$STAGED/hypr/user" \
   "$USER_CONFIG/tom" "$USER_CONFIG/hypr" \
-  "$TARGET$HOME_DIR/.local/state" "$TARGET$HOME_DIR/dotfiles" \
+  "$TARGET$HOME_DIR/.local/state" "$TARGET$HOME_DIR/linked" \
   "$TMP/outside" "$TMP/bin" "$TMP/outside-dir"
 
 printf 'layout = us\n' >"$STAGED/tom/keyboard.conf"
@@ -98,19 +98,19 @@ assert_eq "$(run_root path language.conf)" "$USER_CONFIG/tom/language.conf" \
 
 printf 'layout = de\n' >"$USER_CONFIG/tom/keyboard.conf"
 printf -- '-- user hyprland\n' >"$USER_CONFIG/hypr/hyprland.lua"
-printf -- '-- user bindings\n' >"$TARGET$HOME_DIR/dotfiles/bindings.lua"
-ln -s ../../dotfiles/bindings.lua "$USER_CONFIG/hypr/bindings.lua"
-printf 'left-handed = true\n' >"$TARGET$HOME_DIR/dotfiles/input.conf"
-ln -s /home/ada/dotfiles/input.conf "$USER_CONFIG/tom/input.conf"
+printf -- '-- user bindings\n' >"$TARGET$HOME_DIR/linked/bindings.lua"
+ln -s ../../linked/bindings.lua "$USER_CONFIG/hypr/bindings.lua"
+printf 'left-handed = true\n' >"$TARGET$HOME_DIR/linked/input.conf"
+ln -s /home/ada/linked/input.conf "$USER_CONFIG/tom/input.conf"
 printf 'a = mine\n' >"$USER_CONFIG/tom/a.conf"
 printf 'z = mine\n' >"$USER_CONFIG/tom/z.conf"
 
 assert_eq "$(run_root path keyboard.conf)" "$USER_CONFIG/tom/keyboard.conf" \
   "path keeps a regular user file inside the target root"
-assert_eq "$(run_root path bindings.lua)" "$TARGET$HOME_DIR/dotfiles/bindings.lua" \
-  "path follows a relative dotfiles symlink inside the target root"
-assert_eq "$(run_root path input.conf)" "$TARGET$HOME_DIR/dotfiles/input.conf" \
-  "path follows an absolute dotfiles symlink interpreted inside the target root"
+assert_eq "$(run_root path bindings.lua)" "$TARGET$HOME_DIR/linked/bindings.lua" \
+  "path follows a relative linked symlink inside the target root"
+assert_eq "$(run_root path input.conf)" "$TARGET$HOME_DIR/linked/input.conf" \
+  "path follows an absolute linked symlink interpreted inside the target root"
 pass "path resolves staged defaults outside the root and symlinked user files inside it"
 
 # --- diff: staged defaults outside target root ---------------------------------
@@ -165,7 +165,7 @@ rc=0
 out=$(run_root diff custom.conf 2>"$TMP/err") || rc=$?
 assert_eq "$rc" 2 "diff of a missing user file exits 2 under target root"
 assert_contains "$(cat "$TMP/err")" "no config file for custom.conf" "missing target-root user file is named"
-ln -s ../../dotfiles/monitors-new.lua "$USER_CONFIG/hypr/monitors.lua"
+ln -s ../../linked/monitors-new.lua "$USER_CONFIG/hypr/monitors.lua"
 rc=0
 out=$(run_root diff monitors.lua 2>"$TMP/err") || rc=$?
 assert_eq "$rc" 2 "diff of a dangling symlink exits 2 under target root"
@@ -250,30 +250,30 @@ out=$(run_root refresh --yes bindings.lua)
 assert_contains "$out" "refreshed bindings.lua (backup: $USER_CONFIG/hypr/bindings.lua.bak." \
   "relative symlink refresh reports backup next to link"
 [[ -L $USER_CONFIG/hypr/bindings.lua ]] || fail "refresh replaced the relative symlink"
-assert_eq "$(readlink "$USER_CONFIG/hypr/bindings.lua")" "../../dotfiles/bindings.lua" \
+assert_eq "$(readlink "$USER_CONFIG/hypr/bindings.lua")" "../../linked/bindings.lua" \
   "refresh keeps the relative link target"
-assert_eq "$(cat "$TARGET$HOME_DIR/dotfiles/bindings.lua")" "-- shipped bindings" \
+assert_eq "$(cat "$TARGET$HOME_DIR/linked/bindings.lua")" "-- shipped bindings" \
   "refresh writes staged default through the relative symlink into the root"
-[[ -z $(find "$TARGET$HOME_DIR/dotfiles" -name '*.bak.*' -print -quit) ]] ||
-  fail "target-root backup was placed inside dotfiles"
+[[ -z $(find "$TARGET$HOME_DIR/linked" -name '*.bak.*' -print -quit) ]] ||
+  fail "target-root backup was placed inside linked"
 
 # Absolute symlink inside the target root: resolved as the booted system sees it.
 out=$(run_root refresh --yes input.conf)
 assert_contains "$out" "refreshed input.conf (backup: $USER_CONFIG/tom/input.conf.bak." \
   "absolute symlink refresh reports backup next to link"
 [[ -L $USER_CONFIG/tom/input.conf ]] || fail "refresh replaced the absolute symlink"
-assert_eq "$(readlink "$USER_CONFIG/tom/input.conf")" "/home/ada/dotfiles/input.conf" \
+assert_eq "$(readlink "$USER_CONFIG/tom/input.conf")" "/home/ada/linked/input.conf" \
   "refresh keeps the absolute link target"
-assert_eq "$(cat "$TARGET$HOME_DIR/dotfiles/input.conf")" "left-handed = false" \
+assert_eq "$(cat "$TARGET$HOME_DIR/linked/input.conf")" "left-handed = false" \
   "refresh writes through an absolute symlink inside the target root"
 
 # Dangling relative link under the root gets its target created and stays a link.
-ln -s ../../dotfiles/monitors-new.lua "$USER_CONFIG/hypr/monitors.lua"
+ln -s ../../linked/monitors-new.lua "$USER_CONFIG/hypr/monitors.lua"
 out=$(run_root refresh --yes monitors.lua)
 assert_contains "$out" "refreshed monitors.lua (created $USER_CONFIG/hypr/monitors.lua)" \
   "target-root refresh creates a dangling link target"
 [[ -L $USER_CONFIG/hypr/monitors.lua ]] || fail "refresh replaced a dangling symlink"
-assert_eq "$(cat "$TARGET$HOME_DIR/dotfiles/monitors-new.lua")" "-- shipped monitors" \
+assert_eq "$(cat "$TARGET$HOME_DIR/linked/monitors-new.lua")" "-- shipped monitors" \
   "dangling target-root link target receives the staged default"
 
 # Default symlinks outside the root work for refresh as read-only sources too.
@@ -322,9 +322,9 @@ run_root_edit() {
     OPENER_LOG="$TMP/opener.log" LC_ALL=C PYTHONDONTWRITEBYTECODE=1 \
     "$PROJECT_ROOT/bin/tom" settings edit "$@"
 }
-# edit follows an absolute dotfiles symlink inside the target root.
+# edit follows an absolute linked symlink inside the target root.
 run_root_edit input.conf || fail "edit of an absolute symlink inside target root"
-assert_eq "$(tail -n 1 "$TMP/opener.log")" "$TARGET$HOME_DIR/dotfiles/input.conf" \
+assert_eq "$(tail -n 1 "$TMP/opener.log")" "$TARGET$HOME_DIR/linked/input.conf" \
   "edit opens the target-rooted absolute link target"
 : >"$TMP/opener.log"
 

@@ -7,7 +7,7 @@ Tom is a minimal, modular Linux desktop built on Arch Linux, Hyprland and Quicks
 - Minimal core: one terminal, one file manager, one browser, settings, and the default desktop.
 - Modules add optional capabilities; catalog apps install on demand and never appear before installation.
 - Universal hardware: the install media carries all drivers and firmware, while only matched packages install.
-- One unnamed default desktop interface with Light/Dark and an accent color; Hyprland remains the window manager.
+- One unnamed default desktop interface with Light/Dark, a neutral palette, an accent color and a glass-intensity slider; Hyprland remains the window manager.
 
 ## Trying the preview
 
@@ -33,7 +33,7 @@ Welcome opens on first login and can be reopened with `tom welcome` or `tom welc
 
 ## Shell, styles and themes
 
-Tom has one fixed default desktop interface over Hyprland and Quickshell; there is no style picker. Light/Dark and accent can change live. `tom style ...` remains as a compatibility CLI for legacy config values.
+Tom has one fixed default desktop interface over Hyprland and Quickshell; there is no style picker. Light/Dark, accent and glass intensity can change live. The top bar has an input-source icon, a level-and-charge battery icon and uniform workspace pills; the launcher is a compact centered floating panel, and search is a rounded Spotlight-style field with grouped results. The dock hides by default, keeps pinned apps followed by other running apps, and puts only Downloads and Trash after its single divider. `tom style ...` remains as a compatibility CLI for legacy config values.
 
 ### Themes and cursor
 
@@ -79,7 +79,9 @@ Super behaves like the primary modifier (Command position). Choose physical plac
 
 ## Language and translations
 
-`language.locale` selects the interface language; `language.conf` and Welcome/Settings update it live. English is the base and Tiếng Việt (Vietnamese) is complete; missing strings fall back to English. `tom i18n locales|list|missing|translate|format|validate` works offline on CLI catalogs; shell catalogs live under `shell/i18n/`.
+`language.locale` selects the interface language; `language.conf` and Welcome/Settings update it live. English is the base and any catalog under `shell/i18n/` or `i18n/` loads generically, with missing strings falling back to English per key. Language and region are independent: `language.format` sets regional formats and the time zone is separate, while the shell displays dates in the chosen interface language. `tom i18n locales|list|missing|translate|format|validate` works offline on CLI catalogs; shell catalogs live under `shell/i18n/`.
+
+Keyboard and input-source defaults are English (US). Input Sources in Settings and the menu bar list the keyboard plus the generic Fcitx5 engines (including Vietnamese Telex) with add, remove, reorder and Ctrl+Space switching. Choosing Region Vietnam adds Telex alongside the US keyboard without activating it; other regions only add it when chosen.
 
 ## Accessibility and keyboard focus
 

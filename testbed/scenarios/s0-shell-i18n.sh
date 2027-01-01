@@ -135,13 +135,13 @@ assert_eq "$(cat "$LANG_CONF")" "language = vi" "a refused value writes nothing"
 bin/tom settings reset language.locale >/dev/null
 assert_eq "$(cat "$LANG_CONF" 2>/dev/null || true)" "" "reset removes the language line"
 assert_eq "$(bin/tom settings get language.locale)" "en" "reset returns to English"
-mkdir -p "$TOM_TARGET_ROOT/home/ada/dotfiles" "$TOM_TARGET_ROOT/home/ada/.config/tom"
-: >"$TOM_TARGET_ROOT/home/ada/dotfiles/language.conf"
+mkdir -p "$TOM_TARGET_ROOT/home/ada/linked" "$TOM_TARGET_ROOT/home/ada/.config/tom"
+: >"$TOM_TARGET_ROOT/home/ada/linked/language.conf"
 rm -f "$LANG_CONF"
-ln -s ../../dotfiles/language.conf "$LANG_CONF"
+ln -s ../../linked/language.conf "$LANG_CONF"
 bin/tom settings set language.locale vi >/dev/null
 [[ -L $LANG_CONF ]] || fail "a symlinked language.conf must stay a link"
-assert_eq "$(cat "$TOM_TARGET_ROOT/home/ada/dotfiles/language.conf")" "language = vi" "the link target receives the line"
+assert_eq "$(cat "$TOM_TARGET_ROOT/home/ada/linked/language.conf")" "language = vi" "the link target receives the line"
 pass "language.locale is a plain-file setting with validation, reset and dotfile-safe writes"
 
 # --- the shell helper reads the same plain file -------------------------------

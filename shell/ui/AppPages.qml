@@ -25,8 +25,10 @@ Item {
   property int selected: 0
   readonly property int page: Math.floor(selected / (columns * rows))
   property string query: field.text
-
-  onQueryChanged: selected = 0
+  onQueryChanged: {
+    selected = 0
+    if (host && host.query !== undefined) host.query = query
+  }
   onAppsChanged: selected = Math.min(selected, Math.max(apps.length - 1, 0))
   onPageChanged: pages.currentIndex = page
 

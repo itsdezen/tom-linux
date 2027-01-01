@@ -1,6 +1,6 @@
 #!/bin/bash
 # Plain-file config helpers: discover config names and shipped defaults, follow
-# dotfiles links, and build the paths/names used by tom settings path|edit|diff|refresh.
+# linked files, and build the paths/names used by tom settings path|edit|diff|refresh.
 # The shipped defaults root is fixture-rootable with TOM_CONFIG_DEFAULTS_DIR.
 
 # shellcheck shell=bash
@@ -166,7 +166,7 @@ tom_config_default_real_path() {
 }
 
 # The path to show for a config: the real file when the user file exists
-# (following dotfiles links), else the shipped default when one exists, else
+# (following linked files), else the shipped default when one exists, else
 # the user path where the file would be created.
 tom_config_real_path() {
   local real

@@ -114,19 +114,19 @@ part_revision() {
 
 part_reset() {
   begin reset
-  local before dotfiles="$TOM_TARGET_ROOT/home/ada/dotfiles"
+  local before linked="$TOM_TARGET_ROOT/home/ada/linked"
   assert_eq "$(keyboard reset --all --yes)" "no changes" "nothing to reset"
-  mkdir "$dotfiles"
-  printf '# mine\napp.find = Super+F9\nnonsense\n' >"$dotfiles/keys"
-  ln -s ../../../dotfiles/keys "$DIR/my.conf"
-  assert_eq "$(keyboard list --json | jq -r '.files[0].linked_to')" "$DIR/../../../dotfiles/keys" "a link names its target"
+  mkdir "$linked"
+  printf '# mine\napp.find = Super+F9\nnonsense\n' >"$linked/keys"
+  ln -s ../../../linked/keys "$DIR/my.conf"
+  assert_eq "$(keyboard list --json | jq -r '.files[0].linked_to')" "$DIR/../../../linked/keys" "a link names its target"
   assert_cmd_fails "a mistake elsewhere stops a single reset" keyboard reset app.find
   assert_cmd_fails "without --yes nothing is removed" keyboard reset --all </dev/null
-  assert_contains "$(keyboard reset --all --dry-run)" "update $DIR/../../../dotfiles/keys" "dry run"
-  before=$(cat "$dotfiles/keys")
+  assert_contains "$(keyboard reset --all --dry-run)" "update $DIR/../../../linked/keys" "dry run"
+  before=$(cat "$linked/keys")
   assert_contains "$(keyboard reset --all --yes)" "  app.find = Super+F9" "removed lines are shown"
   [[ -L $DIR/my.conf ]] || fail "the link was replaced"
-  assert_eq "$(cat "$dotfiles/keys")" "# mine" "comments stay"
+  assert_eq "$(cat "$linked/keys")" "# mine" "comments stay"
   assert_eq "$(cat "$DIR"/my.conf.bak.*)" "$before" "the backup"
   assert_eq "$(keys app.find)" Super+F "the default is back, and the backup is not read"
   assert_eq "$(cat "$FRAGMENT")" "$(cat "$PROJECT_ROOT/config/hypr/bindings.lua")" "the generated bindings are the preset's"

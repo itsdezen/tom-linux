@@ -95,7 +95,7 @@ Column {
     Tile {
       visible: root.shell.controls.hasPowerMode || root.shell.battery.present
       width: parent.cell
-      glyph: root.shell.battery.present ? "battery" : "gauge"
+      glyph: root.shell.battery.present ? Status.batteryGlyph(root.shell.battery.level, root.shell.battery.charging) : "gauge"
       title: root.shell.battery.present ? root.shell.i18n.t("shell.ui.battery_percent", { percent: Status.percent(root.shell.battery.level) }, "Battery " + Status.percent(root.shell.battery.level) + "%") : root.shell.i18n.t("shell.action_center.power", {}, "Power")
       detail: root.shell.controls.hasPowerMode ? root.shell.controls.powerModeName : root.shell.battery.charging ? root.shell.i18n.t("shell.ui.charging", {}, "Charging") : root.shell.i18n.t("shell.ui.in_use", {}, "In use")
       switches: false

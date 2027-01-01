@@ -1,5 +1,5 @@
 #!/bin/bash
-# S0 (settings engine) — registry, reading, writing, reset, conflicts, dotfiles.
+# S0 (settings engine) — registry, reading, writing, reset, conflicts, linked.
 # The parts use separate target roots, so they run at the same time.
 
 set -euo pipefail
@@ -66,38 +66,38 @@ part_defaults() {
     "$TOM_TARGET_ROOT/cfg/tom/shell.json default" "XDG_CONFIG_HOME is respected"
 }
 
-part_dotfiles() {
-  begin dotfiles
-  local dotfiles="$TOM_TARGET_ROOT/home/ada/dotfiles"
-  mkdir -p "$dotfiles" "$CONFIG"
-  printf '# mine\nlayout = us  # work\nfuture-key = 1\n\nlayout = fr\n' >"$dotfiles/keyboard.conf"
-  printf '{"mine": {"a": [1, 2]}, "dock": {"pinned": ["web"]}, "launcher": 3}\n' >"$dotfiles/shell.json"
-  chmod 0600 "$dotfiles/shell.json"
-  ln -s ../../dotfiles/keyboard.conf "$CONFIG/keyboard.conf"
-  ln -s /home/ada/dotfiles/shell.json "$CONFIG/shell.json"
+part_linked() {
+  begin linked
+  local linked="$TOM_TARGET_ROOT/home/ada/linked"
+  mkdir -p "$linked" "$CONFIG"
+  printf '# mine\nlayout = us  # work\nfuture-key = 1\n\nlayout = fr\n' >"$linked/keyboard.conf"
+  printf '{"mine": {"a": [1, 2]}, "dock": {"pinned": ["web"]}, "launcher": 3}\n' >"$linked/shell.json"
+  chmod 0600 "$linked/shell.json"
+  ln -s ../../linked/keyboard.conf "$CONFIG/keyboard.conf"
+  ln -s /home/ada/linked/shell.json "$CONFIG/shell.json"
 
   assert_eq "$(settings get keyboard.layout)" "fr" "the last line wins"
   settings set keyboard.layout us,vn >/dev/null
-  assert_eq "$(cat "$dotfiles/keyboard.conf")" $'# mine\nlayout = us,vn  # work\nfuture-key = 1' "comments and unknown keys stay"
+  assert_eq "$(cat "$linked/keyboard.conf")" $'# mine\nlayout = us,vn  # work\nfuture-key = 1' "comments and unknown keys stay"
   settings set dock.autohide false >/dev/null
   settings set launcher.hidden '["a b"]' >/dev/null
-  assert_eq "$(jq -c . "$dotfiles/shell.json")" \
+  assert_eq "$(jq -c . "$linked/shell.json")" \
     '{"mine":{"a":[1,2]},"dock":{"pinned":["web"],"autohide":false},"launcher":{"hidden":["a b"]}}' "unknown JSON keys and order stay"
   [[ -L $CONFIG/keyboard.conf && -L $CONFIG/shell.json ]] || fail "a symlink was replaced"
-  assert_eq "$(ls -l "$dotfiles/shell.json" | cut -c1-10)" "-rw-------" "file mode"
+  assert_eq "$(ls -l "$linked/shell.json" | cut -c1-10)" "-rw-------" "file mode"
   assert_contains "$(settings get --json dock.autohide)" "$CONFIG/shell.json" "the link, not its target, is shown"
 
   # Page reset: only this page's keys, a backup, and the link still a link.
   local before
-  before=$(cat "$dotfiles/shell.json")
+  before=$(cat "$linked/shell.json")
   assert_cmd_fails "a page reset needs confirmation" settings reset --page appearance
-  assert_eq "$(cat "$dotfiles/shell.json")" "$before" "shell.json without confirmation"
+  assert_eq "$(cat "$linked/shell.json")" "$before" "shell.json without confirmation"
   settings reset --yes --page appearance >/dev/null
-  assert_eq "$(jq -c . "$dotfiles/shell.json")" '{"mine":{"a":[1,2]},"launcher":{"hidden":["a b"]}}' "page reset"
+  assert_eq "$(jq -c . "$linked/shell.json")" '{"mine":{"a":[1,2]},"launcher":{"hidden":["a b"]}}' "page reset"
   assert_eq "$(cat "$CONFIG"/shell.json.bak.*)" "$before" "page reset backup"
   [[ -L $CONFIG/shell.json ]] || fail "reset replaced a symlink"
   settings reset keyboard.layout >/dev/null
-  assert_eq "$(cat "$dotfiles/keyboard.conf")" $'# mine\nfuture-key = 1' "single reset"
+  assert_eq "$(cat "$linked/keyboard.conf")" $'# mine\nfuture-key = 1' "single reset"
   assert_eq "$(settings reset --yes --page keyboard)" "no changes" "nothing left to reset"
 }
 
@@ -290,7 +290,7 @@ part_show() {
   assert_cmd_fails "show reports a missing shell" env TOM_NO_SHELL=1 "$PROJECT_ROOT/bin/tom" settings show
 }
 
-parts=(static defaults dotfiles validation hyprland appearance shape show)
+parts=(static defaults linked validation hyprland appearance shape show)
 pids=()
 for part in "${parts[@]}"; do
   ("part_$part") >"$TMP/$part.out" 2>&1 &

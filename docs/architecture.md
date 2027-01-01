@@ -43,7 +43,7 @@ core.os: Arch base, kernel, firmware, boot, filesystem, systemd, network, audio
 | `modules/`, `catalog/` | module manifests/catalog and optional app catalog |
 | `shell/` | Quickshell QML shell, services, models, settings/help/welcome/catalog windows |
 | `config/`, `default/`, `etc/` | shipped Hyprland/desktop defaults, seed files, system units and service configs |
-| `styles/`, `themes/`, `cursors/`, `branding/`, `i18n/` | style/theme data, cursor sources, brand assets, EN/VI catalogs |
+| `styles/`, `themes/`, `cursors/`, `branding/`, `i18n/` | style/theme data, cursor sources, brand assets, string catalogs |
 | `site/`, `preview/` | release website and early bootable preview |
 | `testbed/` | hermetic QEMU harness, scenarios, fixtures and cache |
 | `docs/` | architecture, user manual, development guide, status |
@@ -75,14 +75,14 @@ core.os: Arch base, kernel, firmware, boot, filesystem, systemd, network, audio
 
 ## Desktop, shell and settings
 
-- **Default interface** — one unnamed design with fixed skeleton: top bar, dock, app grid, search, panels, Action Center, notifications and standalone windows; Light/Dark and accent color change appearance live without replacing Hyprland.
-- **Themes/styles** — shared color tokens drive shell, GTK/Qt, terminal and Hyprland borders. `tom theme ...` manages themes; legacy style ids remain accepted values for compatibility, while the UI has no style picker.
-- **Settings** — plain files under `~/.config/tom`, `~/.config/hypr` and standard app paths; GUI and CLI share the same engine (`tom settings list|get|set|reset|path|edit|diff|refresh|apply`), follow symlinks for linked configuration files, watch external edits and never hide state in a database.
+- **Default interface** — one unnamed design with fixed skeleton: top bar with input-source and battery icons, a compact centered floating glass launcher, Spotlight-style search, auto-hiding dock, panels, Action Center, notifications and standalone windows; Light/Dark, accent color and a global glass-intensity slider change appearance live without replacing Hyprland.
+- **Themes/styles** — neutral gray color tokens drive shell, GTK/Qt, terminal and Hyprland; borders are avoided except hairline neutral separators and minimal keyboard focus, and accent is limited to selected/active states, enabled switches, focus, links and primary actions. `tom theme ...` manages themes; legacy style ids remain accepted values for compatibility, while the UI has no style picker. Transparency, blur, reduced-motion and software-rendering fallbacks stay readable.
+- **Settings** — a macOS-like grouped sidebar with search and inset cards controls plain files under `~/.config/tom`, `~/.config/hypr` and standard app paths; GUI and CLI share the same engine (`tom settings list|get|set|reset|path|edit|diff|refresh|apply`), follow symlinks for linked configuration files, watch external edits and never hide state in a database.
 - **User defaults** — `/etc/skel` seeds real Linux files: `~/.zshenv` and `~/.zshrc` (shared zsh defaults with zinit plugins and local environment loading), the LazyVim Neovim bootstrap, `~/.tmux.conf` without a plugin manager, `~/.config/mise/config.toml`, and starship/btop/superfile configs. No AI agent config, git identity or secrets are seeded.
-- **Keyboard** — Super acts as the primary modifier (Command position option `alt` or `win`), configurable presets (`modern`/`classic`), per-action bindings under `~/.config/tom/keybindings/`, conflict detection and cheatsheet.
+- **Keyboard and input sources** — Super acts as the primary modifier (Command position option `alt` or `win`), configurable presets (`modern`/`classic`), per-action bindings under `~/.config/tom/keybindings/`, conflict detection and cheatsheet. Input Sources manages the keyboard plus generic Fcitx5 engines (Mozc, Hangul, Pinyin, Chewing, Cangjie, Vietnamese Telex and m17n) with add/remove/reorder and a menu-bar source menu; Fcitx5 is in the default install, starts without blocking login, and Telex is selectable without installing a module.
 - **Lock and pickers** — ext-session-lock/PAM lock screen, Action Center, Wi-Fi/Bluetooth/sound/brightness pickers, keyboard/focus accessibility with named controls and predictable Escape/Tab behavior.
 - **Welcome and Help** — first-login Welcome flow (region, network, keyboard, updates, appearance, tour), offline Help topics, manual reader, diagnostics and support report.
-- **i18n** — English base and complete Vietnamese CLI/shell catalogs; 69 installer/Welcome language choices, region/timezone and keyboard layout data; live language switching; offline only.
+- **i18n** — English base catalog with per-key English fallback; available locale catalogs load generically, including 69 installer/Welcome language choices, region/timezone and keyboard layout data. Display language and region are independent (a region changes formats and time zone, not the interface language); live language switching; offline only.
 
 ## Boot, root, installer and ISO
 

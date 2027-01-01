@@ -8,7 +8,7 @@
 # --- revisions ---------------------------------------------------------------
 
 # Print one content hash per file, in order. A hash is used instead of a
-# modification time: it survives a dotfiles checkout and never misses two
+# modification time: it survives a configuration checkout and never misses two
 # changes within one tick of the clock.
 tom_hash_files() {
   if command -v sha256sum >/dev/null; then

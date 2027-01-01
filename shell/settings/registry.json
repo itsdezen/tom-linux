@@ -2716,9 +2716,9 @@
     {
       "key": "language.format",
       "page": "language",
-      "section": "Language",
+      "section": "Region",
       "title": "Region",
-      "summary": "Formats of dates, numbers, money and paper. Apps use them after the next login.",
+      "summary": "Regional formats for dates, numbers and money. Apps use them after the next login.",
       "keywords": [
         "locale",
         "regional",

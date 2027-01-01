@@ -97,7 +97,7 @@ Overlay {
                   Label {
                     shell: root.shell
                     text: group.modelData.title
-                    color: root.theme.colors.accent
+                    color: root.theme.colors.muted
                     font.weight: Font.DemiBold
                   }
 

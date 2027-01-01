@@ -92,6 +92,18 @@ if grep -rnE '["'"'"'](classic|sleek)["'"'"']|window\.rounding|geometry\.radius|
   fail "shared code asks which style is active, or for its old radii"
 fi
 pass "shape and speed come from the skin"
+# Borders stay minimal: never thicker than a 1 px keyboard focus indicator, and
+# the main surfaces, cards, menus and search fields are borderless by default.
+if grep -rnE 'border\.width: *([2-9]|[1-9][0-9])' shell --include='*.qml' --exclude-dir=tests; then
+  fail "a border thicker than 1 px"
+fi
+grep -q 'border.width: 0' shell/ui/Card.qml || fail "cards have no border"
+grep -q 'border.width: 0' shell/settings/Group.qml || fail "settings groups have no border"
+grep -q 'border.width: 0' shell/ui/Menu.qml || fail "menu rows have no active border"
+grep -q 'border.width: framed && input.activeFocus ? 1 : 0' shell/ui/SearchField.qml || fail "search fields only show a 1 px focus ring"
+grep -q 'color: root.shell.theme.colors.foreground' shell/ui/AppIcon.qml || fail "system app glyphs are neutral, not accent-tinted"
+pass "borders are minimal and accent stays focused"
+
 
 # The user-facing shell offers one default look, not a style picker.
 if grep -rnE 'appearance\.style|Choose a style|Classic and Sleek|shell\.styles\.description\.' \

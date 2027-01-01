@@ -1,7 +1,7 @@
-"""Config paths, dotfiles links and outside edits in Settings against stubs;
+"""Config paths, linked links and outside edits in Settings against stubs;
 see harness.py.
 
-The fixture starts with symlinked keyboard.conf and shell.json in a dotfiles
+The fixture starts with symlinked keyboard.conf and shell.json in a linked
 folder outside ~/.config. The run checks that the page shows the config path
 and the real path, copies either path and opens the real file through the
 stubbed xdg-open call (nothing is spawned), that an outside edit reloads with
@@ -23,7 +23,7 @@ TMP = Path(sys.argv[2]).resolve()
 # spelling so path strings match even when a temp directory has a symlink.
 HOME = Path(os.environ["HOME"]) if os.environ.get("HOME") else TMP / "home"
 CONFIG = HOME / ".config/tom"
-DOTFILES = HOME / "dotfiles"
+DOTFILES = HOME / "linked"
 
 
 def setup_fixture():
@@ -31,7 +31,7 @@ def setup_fixture():
     DOTFILES.mkdir(parents=True, exist_ok=True)
     (DOTFILES / "keyboard.conf").write_text("layout = us\n")
     (DOTFILES / "shell.json").write_text('{"mine": 1}\n')
-    for name, target in (("keyboard.conf", "../../dotfiles/keyboard.conf"),
+    for name, target in (("keyboard.conf", "../../linked/keyboard.conf"),
                          ("shell.json", str(DOTFILES / "shell.json"))):
         link = CONFIG / name
         if link.is_symlink() or link.exists():
@@ -102,9 +102,9 @@ check(keyboard is not None and keyboard["path"] == KEYBOARD_LINK and keyboard["e
       "the engine reports the config path and that it exists")
 check(bool(keyboard and keyboard.get("linked_to"))
       and os.path.normpath(keyboard["linked_to"]) == os.path.normpath(KEYBOARD_REAL),
-      "the engine resolves the dotfiles link target")
+      "the engine resolves the linked link target")
 check((CONFIG / "keyboard.conf").is_symlink(), "the config path is a symlink")
-check(shows("Real path: ~/dotfiles/keyboard.conf"), "the page shows the real path of a linked file")
+check(shows("Real path: ~/linked/keyboard.conf"), "the page shows the real path of a linked file")
 check(shows("Copy real path"), "and offers a Copy real path action")
 paths = {os.path.normpath(path) for path in watched()}
 check(os.path.normpath(KEYBOARD_LINK) in paths and os.path.normpath(KEYBOARD_REAL) in paths,
@@ -117,7 +117,7 @@ check(click("file-copy-keyboard.conf") and quickshell.clipboard == KEYBOARD_LINK
 check(click("file-open-keyboard.conf"), "the linked file has its Open config file button")
 check(quickshell.commands and quickshell.commands[-1] == ["xdg-open", KEYBOARD_REAL],
       "Open config file targets the real file through the stubbed xdg-open")
-check((CONFIG / "keyboard.conf").is_symlink() and os.readlink(CONFIG / "keyboard.conf") == "../../dotfiles/keyboard.conf",
+check((CONFIG / "keyboard.conf").is_symlink() and os.readlink(CONFIG / "keyboard.conf") == "../../linked/keyboard.conf",
       "copying and opening leave the symlink untouched")
 shoot("settings-config-ux-linked")
 
@@ -126,7 +126,7 @@ shoot("settings-config-ux-linked")
 check(wait(lambda: value("keyboard.layout") == "de"), "an outside edit of the link target appears")
 check("keyboard.conf changed on disk" in js("settings.notice"), "and the reload notice names the file")
 check(js("settings.canApply") is True, "Apply is offered for a hand-edited config")
-check(wait(lambda: shows("Real path: ~/dotfiles/keyboard.conf")), "the real path stays shown after reload")
+check(wait(lambda: shows("Real path: ~/linked/keyboard.conf")), "the real path stays shown after reload")
 shoot("settings-config-ux-reloaded")
 js("settings.apply()")
 check(idle() and js("settings.notice") == "" and js("settings.canApply") is False,
@@ -139,7 +139,7 @@ target_text = (DOTFILES / "keyboard.conf").read_text()
 check("layout = us,vn" in target_text and "# by hand" in target_text,
       "the link target receives the edit and keeps comments")
 check((CONFIG / "keyboard.conf").is_symlink(), "the config path is still a symlink")
-check(os.readlink(CONFIG / "keyboard.conf") == "../../dotfiles/keyboard.conf", "the link itself is untouched")
+check(os.readlink(CONFIG / "keyboard.conf") == "../../linked/keyboard.conf", "the link itself is untouched")
 check(js("settings.notice") == "", "an own change is not reported as foreign")
 
 # --- both sides change before the watcher fires: the file wins ------------------
@@ -151,7 +151,7 @@ check("not saved" in js("settings.notice"), "and the notice says the change was 
 check("layout = fr" in (DOTFILES / "keyboard.conf").read_text(), "the newer file stays")
 check((CONFIG / "keyboard.conf").is_symlink(), "the conflict leaves the symlink intact")
 
-# --- a first config file appearing as a new dotfiles link ------------------------
+# --- a first config file appearing as a new linked link ------------------------
 js("settings.open('mouse')")
 check(wait(lambda: js("settings.page") == "mouse") and idle(), "the mouse page opens")
 check(not (CONFIG / "input.conf").exists() and not (CONFIG / "input.conf").is_symlink(),
@@ -159,10 +159,10 @@ check(not (CONFIG / "input.conf").exists() and not (CONFIG / "input.conf").is_sy
 check(shows("~/.config/tom/input.conf") and shows("Created by the first change"),
       "the page names the file that does not exist yet")
 (DOTFILES / "input.conf").write_text("left-handed = true\n")
-(CONFIG / "input.conf").symlink_to("../../dotfiles/input.conf")
+(CONFIG / "input.conf").symlink_to("../../linked/input.conf")
 check(wait(lambda: value("mouse.left-handed") is True), "a symlink created outside appears without restarting")
 check("input.conf changed on disk" in js("settings.notice"), "and its change is announced")
-check(wait(lambda: shows("Real path: ~/dotfiles/input.conf")), "the newly linked file shows its real path")
+check(wait(lambda: shows("Real path: ~/linked/input.conf")), "the newly linked file shows its real path")
 paths = {os.path.normpath(path) for path in watched()}
 check(os.path.normpath(INPUT_LINK) in paths and os.path.normpath(INPUT_REAL) in paths,
       "the watcher follows both ends of the new link")
@@ -177,13 +177,13 @@ check(wait(lambda: js("settings.page") == "keyboard") and idle(), "back on the k
 tom("settings", "set", "language.locale", "vi")
 check(wait(lambda: js("i18n.locale") == "vi" and window() is not None and window().title() == "Cài đặt"),
       "the shell switches to Vietnamese live")
-check(wait(lambda: shows("Đường dẫn thật: ~/dotfiles/keyboard.conf")), "the real-path label is Vietnamese")
+check(wait(lambda: shows("Đường dẫn thật: ~/linked/keyboard.conf")), "the real-path label is Vietnamese")
 check(shows("Sao chép đường dẫn thật"), "the Copy real path button is Vietnamese")
 shoot("settings-config-ux-vi")
 tom("settings", "set", "language.locale", "en")
 check(wait(lambda: js("i18n.locale") == "en" and window() is not None and window().title() == "Settings"),
       "the shell switches back to English live")
-check(wait(lambda: shows("Real path: ~/dotfiles/keyboard.conf")), "the real-path label is English again")
+check(wait(lambda: shows("Real path: ~/linked/keyboard.conf")), "the real-path label is English again")
 
 window().close()
 QTest.qWait(80)

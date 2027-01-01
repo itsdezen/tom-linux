@@ -45,7 +45,7 @@ XDG_STATE_HOME="$TMP/state"
 export HOME XDG_CONFIG_HOME XDG_STATE_HOME
 unset TOM_TARGET_ROOT TOM_CONFIG_DEFAULTS_DIR TOM_CONFIG_OPENER TOM_SETTINGS_REGISTRY
 mkdir -p "$HOME" "$XDG_CONFIG_HOME/tom" "$XDG_CONFIG_HOME/hypr" "$XDG_STATE_HOME" \
-  "$TMP/bin" "$TMP/dotfiles" "$TMP/defaults/tom" "$TMP/defaults/hypr/user" "$TMP/logs"
+  "$TMP/bin" "$TMP/linked" "$TMP/defaults/tom" "$TMP/defaults/hypr/user" "$TMP/logs"
 
 repo_tom() {
   env -u TOM_CONFIG_OPENER TOM_CONFIG_DEFAULTS_DIR="$PROJECT_ROOT/config" "$PROJECT_ROOT/bin/tom" settings "$@"
@@ -104,17 +104,17 @@ assert_eq "$names" "$(printf '%s\n' "$names" | LC_ALL=C sort)" "path list is sor
 # User files: regular, relative symlink and absolute symlink.
 printf 'layout = de\n' >"$XDG_CONFIG_HOME/tom/keyboard.conf"
 printf -- '-- my hypr\n' >"$XDG_CONFIG_HOME/hypr/hyprland.lua"
-printf -- '-- my bindings\n' >"$TMP/dotfiles/bindings.lua"
-ln -s ../../dotfiles/bindings.lua "$XDG_CONFIG_HOME/hypr/bindings.lua"
-printf 'left-handed = true\n' >"$TMP/dotfiles/input.conf"
-ln -s "$TMP/dotfiles/input.conf" "$XDG_CONFIG_HOME/tom/input.conf"
+printf -- '-- my bindings\n' >"$TMP/linked/bindings.lua"
+ln -s ../../linked/bindings.lua "$XDG_CONFIG_HOME/hypr/bindings.lua"
+printf 'left-handed = true\n' >"$TMP/linked/input.conf"
+ln -s "$TMP/linked/input.conf" "$XDG_CONFIG_HOME/tom/input.conf"
 
 assert_eq "$(repo_tom path keyboard.conf)" "$XDG_CONFIG_HOME/tom/keyboard.conf" "path keeps a regular user path"
-assert_eq "$(repo_tom path bindings.lua)" "$TMP/dotfiles/bindings.lua" "path follows a relative symlink"
+assert_eq "$(repo_tom path bindings.lua)" "$TMP/linked/bindings.lua" "path follows a relative symlink"
 [[ $(repo_tom path bindings.lua) != *".."* ]] || fail "resolved path must not contain .."
-assert_eq "$(repo_tom path hypr/bindings)" "$TMP/dotfiles/bindings.lua" "qualified alias follows the link"
-assert_eq "$(repo_tom path input.conf)" "$TMP/dotfiles/input.conf" "path follows an absolute symlink"
-assert_eq "$(repo_tom path tom/input)" "$TMP/dotfiles/input.conf" "qualified tom/input resolves input.conf"
+assert_eq "$(repo_tom path hypr/bindings)" "$TMP/linked/bindings.lua" "qualified alias follows the link"
+assert_eq "$(repo_tom path input.conf)" "$TMP/linked/input.conf" "path follows an absolute symlink"
+assert_eq "$(repo_tom path tom/input)" "$TMP/linked/input.conf" "qualified tom/input resolves input.conf"
 assert_eq "$(repo_tom path monitors.lua)" "$PROJECT_ROOT/config/hypr/user/monitors.lua" "absent user file falls back to the repo default"
 
 # XDG_CONFIG_HOME is respected; without it HOME/.config/tom is used.
@@ -145,12 +145,12 @@ chmod +x "$TMP/bin/opener"
 : >"$TMP/logs/opener.log"
 
 fixture_edit bindings.lua || fail "edit a linked config"
-assert_eq "$(tail -n 1 "$TMP/logs/opener.log")" "$TMP/dotfiles/bindings.lua" "edit opens the real link target"
+assert_eq "$(tail -n 1 "$TMP/logs/opener.log")" "$TMP/linked/bindings.lua" "edit opens the real link target"
 [[ -L $XDG_CONFIG_HOME/hypr/bindings.lua ]] || fail "edit must not replace the symlink"
 fixture_edit keyboard.conf || fail "edit a regular config"
 assert_eq "$(tail -n 1 "$TMP/logs/opener.log")" "$XDG_CONFIG_HOME/tom/keyboard.conf" "edit opens a regular user file"
 fixture_edit tom/input.conf || fail "edit an absolute linked config"
-assert_eq "$(tail -n 1 "$TMP/logs/opener.log")" "$TMP/dotfiles/input.conf" "edit opens the absolute link target"
+assert_eq "$(tail -n 1 "$TMP/logs/opener.log")" "$TMP/linked/input.conf" "edit opens the absolute link target"
 lines_before=$(wc -l <"$TMP/logs/opener.log" | tr -d ' ')
 
 status=0
@@ -160,7 +160,7 @@ assert_contains "$(cat "$TMP/logs/err")" "no config file for monitors.lua" "miss
 [[ ! -e $XDG_CONFIG_HOME/hypr/monitors.lua ]] || fail "edit must not create a missing config"
 assert_eq "$(wc -l <"$TMP/logs/opener.log" | tr -d ' ')" "$lines_before" "missing file never invokes the opener"
 
-ln -s "$TMP/dotfiles/missing.conf" "$XDG_CONFIG_HOME/tom/language.conf"
+ln -s "$TMP/linked/missing.conf" "$XDG_CONFIG_HOME/tom/language.conf"
 status=0
 out=$(fixture_edit language.conf 2>"$TMP/logs/err") || status=$?
 assert_eq "$status" 1 "edit of a dangling link exits 1"
@@ -219,7 +219,7 @@ out2=$(fixture_tom diff keyboard.conf) || rc=$?
 assert_eq "$rc" 1 "diff still exits 1"
 assert_eq "$out2" "$out" "diff output is byte-identical on a second run"
 
-printf -- '-- my bindings\n' >"$TMP/dotfiles/bindings.lua"
+printf -- '-- my bindings\n' >"$TMP/linked/bindings.lua"
 rc=0
 out=$(fixture_tom diff bindings.lua 2>"$TMP/logs/err") || rc=$?
 assert_eq "$rc" 1 "diff of a symlinked config exits 1"
@@ -290,21 +290,21 @@ assert_contains "$out" $'+++ user/hyprland.lua' "real hypr user label"
 assert_contains "$out" $'+-- my look' "real hypr default content is the shipped file"
 pass "diff compares live configs and fixture defaults deterministically with standard exit codes"
 
-# --- refresh: confirmation, dry-run, backups and symlink/dotfiles safety -------
-printf '# mine\nlayout = de\n' >"$TMP/dotfiles/keyboard.conf"
+# --- refresh: confirmation, dry-run, backups and symlink/linked safety -------
+printf '# mine\nlayout = de\n' >"$TMP/linked/keyboard.conf"
 unlink "$XDG_CONFIG_HOME/tom/keyboard.conf"
-ln -s ../../dotfiles/keyboard.conf "$XDG_CONFIG_HOME/tom/keyboard.conf"
+ln -s ../../linked/keyboard.conf "$XDG_CONFIG_HOME/tom/keyboard.conf"
 
 status=0
 out=$(fixture_tom refresh keyboard.conf </dev/null 2>"$TMP/logs/err") || status=$?
 assert_eq "$status" 1 "refresh without --yes refuses non-interactively"
 assert_contains "$(cat "$TMP/logs/err")" "not refreshed; add --yes to confirm" "refresh explains confirmation"
-assert_eq "$(cat "$TMP/dotfiles/keyboard.conf")" $'# mine\nlayout = de' "refused refresh leaves the target alone"
+assert_eq "$(cat "$TMP/linked/keyboard.conf")" $'# mine\nlayout = de' "refused refresh leaves the target alone"
 [[ -z $(ls "$XDG_CONFIG_HOME/tom"/keyboard.conf.bak.* 2>/dev/null || true) ]] || fail "refused refresh must not create a backup"
 
 out=$(fixture_tom refresh --dry-run --yes keyboard.conf)
 assert_contains "$out" "would reset keyboard.conf from $TMP/defaults/tom/keyboard.conf" "refresh dry-run describes the reset"
-assert_eq "$(cat "$TMP/dotfiles/keyboard.conf")" $'# mine\nlayout = de' "dry-run leaves the target alone"
+assert_eq "$(cat "$TMP/linked/keyboard.conf")" $'# mine\nlayout = de' "dry-run leaves the target alone"
 [[ -z $(ls "$XDG_CONFIG_HOME/tom"/keyboard.conf.bak.* 2>/dev/null || true) ]] || fail "dry-run must not create a backup"
 
 out=$(fixture_tom refresh --dry-run --yes custom.conf)
@@ -313,15 +313,15 @@ assert_contains "$out" "would create $XDG_CONFIG_HOME/tom/custom.conf" "refresh 
 
 out=$(fixture_tom refresh --yes keyboard.conf)
 assert_contains "$out" "refreshed keyboard.conf (backup: $XDG_CONFIG_HOME/tom/keyboard.conf.bak." "refresh reports the backup"
-assert_eq "$(cat "$TMP/dotfiles/keyboard.conf")" "layout = us" "refresh writes the default through the link"
+assert_eq "$(cat "$TMP/linked/keyboard.conf")" "layout = us" "refresh writes the default through the link"
 [[ -L $XDG_CONFIG_HOME/tom/keyboard.conf ]] || fail "refresh replaced a symlink"
-assert_eq "$(readlink "$XDG_CONFIG_HOME/tom/keyboard.conf")" "../../dotfiles/keyboard.conf" "refresh keeps the link target"
+assert_eq "$(readlink "$XDG_CONFIG_HOME/tom/keyboard.conf")" "../../linked/keyboard.conf" "refresh keeps the link target"
 backup=$(ls "$XDG_CONFIG_HOME/tom"/keyboard.conf.bak.*)
 [[ -f $backup && ! -L $backup ]] || fail "the backup must be a regular file next to the config link"
 [[ ${backup##*/} =~ ^keyboard\.conf\.bak\.[0-9]{8}-[0-9]{6}(\.[0-9]+)?$ ]] ||
   fail "backup name is not a timestamped .bak: ${backup##*/}"
 assert_eq "$(cat "$backup")" $'# mine\nlayout = de' "backup holds the previous target content"
-[[ -z $(find "$TMP/dotfiles" -name '*.bak.*' -print -quit) ]] || fail "the backup belongs next to the link, not in dotfiles"
+[[ -z $(find "$TMP/linked" -name '*.bak.*' -print -quit) ]] || fail "the backup belongs next to the link, not in linked"
 
 out=$(fixture_tom refresh --yes keyboard.conf)
 assert_eq "$out" "no changes" "refreshing an identical config changes nothing"
@@ -333,12 +333,12 @@ assert_contains "$out" "refreshed custom.conf (created $XDG_CONFIG_HOME/tom/cust
 assert_eq "$(cat "$XDG_CONFIG_HOME/tom/custom.conf")" "custom = default" "created file holds the default"
 [[ -z $(ls "$XDG_CONFIG_HOME/tom"/custom.conf.bak.* 2>/dev/null || true) ]] || fail "creating a config must not create a backup"
 
-# A dangling dotfiles link gets its target created and stays a link.
-ln -s ../../dotfiles/monitors-new.lua "$XDG_CONFIG_HOME/hypr/monitors.lua"
+# A dangling linked link gets its target created and stays a link.
+ln -s ../../linked/monitors-new.lua "$XDG_CONFIG_HOME/hypr/monitors.lua"
 out=$(fixture_tom refresh --yes monitors.lua)
 assert_contains "$out" "refreshed monitors.lua (created " "refresh creates a dangling link's target"
 [[ -L $XDG_CONFIG_HOME/hypr/monitors.lua ]] || fail "refresh replaced a dangling symlink"
-assert_eq "$(cat "$TMP/dotfiles/monitors-new.lua")" "-- shipped monitors" "dangling link target gets the default"
+assert_eq "$(cat "$TMP/linked/monitors-new.lua")" "-- shipped monitors" "dangling link target gets the default"
 
 # A regular hypr file resets with a backup next to it.
 printf -- '-- my hyprland\n' >"$XDG_CONFIG_HOME/hypr/looknfeel.lua"

@@ -65,6 +65,15 @@ for path in sorted(glob.glob(sys.argv[1] + "/themes/*/theme.json")):
         ratio = contrast(c[front], c[back])
         if ratio < minimum:
             sys.exit(f"{path}: {front} on {back} is {ratio:.2f}, needs {minimum}")
+    # The neutral roles are truly neutral: no blue, green or warm cast.
+    for role in ("background", "foreground", "surface", "surface_raised", "border", "muted",
+                 "selection", "selection_foreground", "cursor", "black", "white",
+                 "bright_black", "bright_white"):
+        value = c[role]
+        if not (value[1:3] == value[3:5] == value[5:7]):
+            sys.exit(f"{path}: neutral color {role} {value} is not neutral")
+    if c["selection"] == c["accent"]:
+        sys.exit(f"{path}: selection must stay neutral, not the accent")
 if modes != {"light", "dark"}:
     sys.exit("expected at least one light and one dark theme")
 PY
@@ -162,15 +171,15 @@ assert_eq "$(snapshot)" "$before" "repeated set rewrites nothing, so all files"
 assert_eq "$(tom theme apply --dry-run)" "no changes" "apply after set"
 
 # --- user files: symlinks, comments, unknown keys, opt-out -------------------
-DOTS="$TOM_TARGET_ROOT/home/ada/dotfiles"
+DOTS="$TOM_TARGET_ROOT/home/ada/linked"
 mkdir -p "$DOTS"
 printf '# my theme\n\ntom-dark\n' >"$DOTS/theme"
 printf '# mine\n[Settings]\ngtk-enable-animations=0\ngtk-font-name = Old 9\n\n[Other]\nkeep=1\n' >"$DOTS/settings.ini"
 printf '[main]\npad = 20x20\n\n[scrollback]\nlines=5000\n' >"$DOTS/foot.ini"
 chmod 0600 "$DOTS/foot.ini"
-ln -sf ../../dotfiles/theme "$CONFIG/tom/theme"
+ln -sf ../../linked/theme "$CONFIG/tom/theme"
 # Absolute link as seen from inside the target system.
-ln -sf /home/ada/dotfiles/settings.ini "$CONFIG/gtk-3.0/settings.ini"
+ln -sf /home/ada/linked/settings.ini "$CONFIG/gtk-3.0/settings.ini"
 ln -sf "$DOTS/foot.ini" "$CONFIG/foot/foot.ini"
 
 tom theme set tom-light >/dev/null

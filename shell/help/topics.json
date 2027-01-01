@@ -343,7 +343,7 @@
         {
           "id": "files",
           "title": "Where your settings are",
-          "keywords": ["config", "dotfiles", "backup"],
+          "keywords": ["config", "linked", "backup"],
           "blocks": [
             "In plain files under ~/.config/tom and ~/.config/hypr. You can read, copy and version them. Settings edits the same files."
           ]

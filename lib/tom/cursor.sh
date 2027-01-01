@@ -60,7 +60,7 @@ tom_cursor_bundle_check() {
 }
 
 # Whether $1 may be replaced: it is absent, or Tom wrote it. A link is the
-# user's own arrangement, such as a dotfiles checkout.
+# user's own arrangement, such as a configuration checkout.
 tom_cursor_owned() {
   if [[ -L $1 ]]; then
     echo "tom: $1 is a link; remove it first" >&2

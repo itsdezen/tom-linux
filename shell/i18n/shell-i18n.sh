@@ -19,8 +19,9 @@ tom_shell_language_file() {
   printf '%s/language.conf\n' "$config_home"
 }
 
-# tom_shell_language_locale — effective shell locale ("en" or "vi"), reading
-# the last `language = ...` line; English when missing, malformed or unknown.
+# tom_shell_language_locale — effective shell locale, reading the last
+# `language = ...` line; English when missing or malformed, and any other valid
+# language tag resolves generically with English fallback.
 tom_shell_language_locale() {
   local file=${1:-$(tom_shell_language_file)}
   python3 - "$TOM_SHELL_I18N_LIB/shell-i18n.py" "$file" <<'PY'

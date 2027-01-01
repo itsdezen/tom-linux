@@ -207,7 +207,7 @@ function items(data, pending, lists, t) {
 }
 
 // The files behind a page that the user may edit, as the settings engine
-// reports them (including linked_to for a dotfiles link).
+// reports them (including linked_to for a linked link).
 function editableFiles(data, page) {
   var paths = data.settings.filter(function(setting) { return setting.page === page && setting.file })
     .map(function(setting) { return setting.file })
@@ -244,7 +244,7 @@ function tilde(path, home) {
   return home && path.indexOf(home + "/") === 0 ? "~" + path.slice(home.length) : path
 }
 
-// The real file behind a config path: a dotfiles symlink's target when linked,
+// The real file behind a config path: a linked symlink's target when linked,
 // else the path itself. Accepts an engine file entry or a fileRows row.
 function realPath(file) {
   if (!file) return ""

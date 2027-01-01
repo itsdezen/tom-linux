@@ -105,9 +105,9 @@ part_defaults() {
 
 part_presets() {
   begin presets
-  mkdir -p "$CONFIG" "$TOM_TARGET_ROOT/home/ada/dotfiles"
-  printf '# mine\nsuper-position = alt\n' >"$TOM_TARGET_ROOT/home/ada/dotfiles/keyboard.conf"
-  ln -s ../../dotfiles/keyboard.conf "$CONFIG/keyboard.conf"
+  mkdir -p "$CONFIG" "$TOM_TARGET_ROOT/home/ada/linked"
+  printf '# mine\nsuper-position = alt\n' >"$TOM_TARGET_ROOT/home/ada/linked/keyboard.conf"
+  ln -s ../../linked/keyboard.conf "$CONFIG/keyboard.conf"
   assert_contains "$(keyboard preset --dry-run classic)" "create $FRAGMENT" "dry-run plan"
   [[ ! -e $FRAGMENT ]] || fail "a dry run wrote the bindings"
   keyboard preset classic >/dev/null

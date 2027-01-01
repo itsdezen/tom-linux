@@ -6,9 +6,10 @@ The shell combines two catalogs per locale:
     i18n/<locale>.json           shared CLI strings (owned by the core i18n slice)
     shell/i18n/<locale>.json     shell-only keys, namespace shell.*
 
-English is the base of both. A locale may omit a key and the shell falls back
-to English at run time, but `validate` requires the shipped Vietnamese catalog
-to be complete. Placeholders use the same named braces as docs/architecture.md.
+English is the base of both. Any locale catalog present is loaded generically;
+a locale may omit keys or a whole catalog and the shell falls back to English
+per key at run time. `validate` checks schemas and placeholder parity for every
+shipped catalog. Placeholders use the same named braces as docs/architecture.md.
 """
 
 import json
@@ -175,9 +176,7 @@ def normalize_locale(value):
 
 
 def resolve_locale(requested, directories, strict=False):
-    locales = sorted(set(available_locales(directories["shell"])) & set(available_locales(directories["core"])))
-    if not locales:
-        locales = available_locales(directories["shell"])
+    locales = sorted(set(available_locales(directories["shell"])) | set(available_locales(directories["core"])))
     if requested is None:
         requested = ""
         for name in ("TOM_LANG", "LC_ALL", "LC_MESSAGES", "LANG"):

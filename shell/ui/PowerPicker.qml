@@ -17,7 +17,7 @@ Column {
     shell: root.shell
     width: parent.width
     activeFocusOnTab: false
-    glyph: "battery"
+    glyph: root.shell.battery.present ? Status.batteryGlyph(root.shell.battery.level, root.shell.battery.charging) : "battery"
     title: root.batteryText.title
     detail: root.shell.battery.present
       ? Status.batteryLabel(root.shell.battery.level, root.shell.battery.charging, root.shell.battery.secondsLeft, root.shell.i18n.t) : root.batteryText.detail

@@ -1,6 +1,6 @@
 #!/bin/bash
 # S0 (settings config UX) — plain-file config UX in Settings: config and real
-# paths for symlinked dotfiles files, copy/open actions through the settings
+# paths for symlinked linked files, copy/open actions through the settings
 # seam, link-safe writes, outside-change reload/conflict notices (model events
 # and fixtures, no restart), localized labels and, where
 # PySide6 is available, the Settings window against Quickshell stubs.
@@ -51,10 +51,10 @@ for key in shell.settings.real_path shell.settings.copy_real_path shell.settings
 done
 grep -qF '"shell.settings.real_path"' shell/models/SettingsModel.js || fail "SettingsModel does not use shell.settings.real_path"
 grep -qF '"shell.settings.changed_disk"' shell/models/SettingsModel.js || fail "SettingsModel does not use shell.settings.changed_disk"
-assert_eq "$(python3 shell/i18n/shell-i18n.py t shell.settings.real_path --locale vi 'path=~/dotfiles/keyboard.conf')" \
-  "Đường dẫn thật: ~/dotfiles/keyboard.conf" "Vietnamese real path label"
-assert_eq "$(python3 shell/i18n/shell-i18n.py t shell.settings.real_path --locale en 'path=~/dotfiles/keyboard.conf')" \
-  "Real path: ~/dotfiles/keyboard.conf" "English real path label"
+assert_eq "$(python3 shell/i18n/shell-i18n.py t shell.settings.real_path --locale vi 'path=~/linked/keyboard.conf')" \
+  "Đường dẫn thật: ~/linked/keyboard.conf" "Vietnamese real path label"
+assert_eq "$(python3 shell/i18n/shell-i18n.py t shell.settings.real_path --locale en 'path=~/linked/keyboard.conf')" \
+  "Real path: ~/linked/keyboard.conf" "English real path label"
 assert_eq "$(python3 shell/i18n/shell-i18n.py t shell.settings.copy_real_path --locale vi)" \
   "Sao chép đường dẫn thật" "Vietnamese copy real path"
 assert_eq "$(python3 shell/i18n/shell-i18n.py t shell.settings.copy_real_path --locale en)" \
@@ -63,13 +63,13 @@ assert_eq "$(python3 shell/i18n/shell-i18n.py t shell.settings.changed_disk --lo
   "keyboard.conf đã thay đổi trên đĩa — đã tải lại." "Vietnamese reload notice"
 pass "settings config UX keys validate and translate for English and Vietnamese"
 
-# --- the settings engine seam: symlinked dotfiles files and revisions ----------
+# --- the settings engine seam: symlinked linked files and revisions ----------
 ENGINE_HOME="$TMP/engine/home"
-mkdir -p "$ENGINE_HOME/dotfiles" "$ENGINE_HOME/.config/tom" "$ENGINE_HOME/.local/state"
-printf '# mine\nlayout = us\n' >"$ENGINE_HOME/dotfiles/keyboard.conf"
-printf '{"mine":{"a":1}}\n' >"$ENGINE_HOME/dotfiles/shell.json"
-ln -s ../../dotfiles/keyboard.conf "$ENGINE_HOME/.config/tom/keyboard.conf"
-ln -s "$ENGINE_HOME/dotfiles/shell.json" "$ENGINE_HOME/.config/tom/shell.json"
+mkdir -p "$ENGINE_HOME/linked" "$ENGINE_HOME/.config/tom" "$ENGINE_HOME/.local/state"
+printf '# mine\nlayout = us\n' >"$ENGINE_HOME/linked/keyboard.conf"
+printf '{"mine":{"a":1}}\n' >"$ENGINE_HOME/linked/shell.json"
+ln -s ../../linked/keyboard.conf "$ENGINE_HOME/.config/tom/keyboard.conf"
+ln -s "$ENGINE_HOME/linked/shell.json" "$ENGINE_HOME/.config/tom/shell.json"
 engine_tom() {
   env -u TOM_TARGET_ROOT -u TOM_CONFIG_DIR -u TOM_STATE_DIR -u TOM_THEMES_DIR -u TOM_STYLES_DIR \
     -u TOM_MODULES_DIR -u TOM_CATALOG_FILE -u TOM_PACKAGE_BACKEND -u TOM_PKG_BACKEND \
@@ -77,41 +77,41 @@ engine_tom() {
     HOME="$ENGINE_HOME" XDG_CONFIG_HOME="$ENGINE_HOME/.config" XDG_STATE_HOME="$ENGINE_HOME/.local/state" \
     "$PROJECT_ROOT/bin/tom" "$@"
 }
-engine_tom settings list --json >"$TMP/engine/list.json" || fail "tom settings list --json with dotfiles links"
+engine_tom settings list --json >"$TMP/engine/list.json" || fail "tom settings list --json with linked links"
 assert_eq "$(jq -r '.files[] | select(.name == "keyboard.conf") | .path' "$TMP/engine/list.json")" \
   "$ENGINE_HOME/.config/tom/keyboard.conf" "engine reports the config path"
 assert_eq "$(jq -r '.files[] | select(.name == "keyboard.conf") | .exists' "$TMP/engine/list.json")" \
   true "engine reports the linked file exists"
 linked=$(jq -r '.files[] | select(.name == "keyboard.conf") | .linked_to' "$TMP/engine/list.json")
 assert_eq "$(python3 -c 'import os,sys; print(os.path.normpath(sys.argv[1]))' "$linked")" \
-  "$ENGINE_HOME/dotfiles/keyboard.conf" "engine resolves the relative dotfiles link"
+  "$ENGINE_HOME/linked/keyboard.conf" "engine resolves the relative linked link"
 assert_eq "$(jq -r '.files[] | select(.name == "shell.json") | .linked_to' "$TMP/engine/list.json")" \
-  "$ENGINE_HOME/dotfiles/shell.json" "engine resolves an absolute dotfiles link"
+  "$ENGINE_HOME/linked/shell.json" "engine resolves an absolute linked link"
 assert_eq "$(jq -c '.files[] | select(.name == "input.conf") | [.exists, .linked_to]' "$TMP/engine/list.json")" \
   '[false,null]' "an absent config file is reported with a path and no link"
 
-engine_tom settings set keyboard.layout de >/dev/null || fail "set through a relative dotfiles link"
-assert_contains "$(cat "$ENGINE_HOME/dotfiles/keyboard.conf")" "layout = de" "relative link target update"
-assert_contains "$(cat "$ENGINE_HOME/dotfiles/keyboard.conf")" "# mine" "comments kept through the link"
+engine_tom settings set keyboard.layout de >/dev/null || fail "set through a relative linked link"
+assert_contains "$(cat "$ENGINE_HOME/linked/keyboard.conf")" "layout = de" "relative link target update"
+assert_contains "$(cat "$ENGINE_HOME/linked/keyboard.conf")" "# mine" "comments kept through the link"
 [[ -L $ENGINE_HOME/.config/tom/keyboard.conf ]] || fail "a relative symlink was replaced"
-assert_eq "$(readlink "$ENGINE_HOME/.config/tom/keyboard.conf")" "../../dotfiles/keyboard.conf" \
+assert_eq "$(readlink "$ENGINE_HOME/.config/tom/keyboard.conf")" "../../linked/keyboard.conf" \
   "the relative link itself is unchanged"
-engine_tom settings set dock.autohide true >/dev/null || fail "set through an absolute dotfiles link"
-assert_eq "$(jq -c . "$ENGINE_HOME/dotfiles/shell.json")" '{"mine":{"a":1},"dock":{"autohide":true}}' \
+engine_tom settings set dock.autohide true >/dev/null || fail "set through an absolute linked link"
+assert_eq "$(jq -c . "$ENGINE_HOME/linked/shell.json")" '{"mine":{"a":1},"dock":{"autohide":true}}' \
   "absolute link target update keeps unknown JSON keys"
 [[ -L $ENGINE_HOME/.config/tom/shell.json ]] || fail "an absolute symlink was replaced"
 
 rev=$(engine_tom settings get --json keyboard.layout | jq -r .revision)
-printf '# mine\nlayout = fr\n' >"$ENGINE_HOME/dotfiles/keyboard.conf"
+printf '# mine\nlayout = fr\n' >"$ENGINE_HOME/linked/keyboard.conf"
 status=0
 engine_tom settings set --if-revision "$rev" keyboard.layout us 2>"$TMP/engine/conflict.err" || status=$?
 assert_eq "$status" 3 "a stale revision exits 3"
 assert_contains "$(cat "$TMP/engine/conflict.err")" "changed on disk" "the conflict names the changed file"
-assert_contains "$(cat "$ENGINE_HOME/dotfiles/keyboard.conf")" "layout = fr" "the newer outside edit stays"
+assert_contains "$(cat "$ENGINE_HOME/linked/keyboard.conf")" "layout = fr" "the newer outside edit stays"
 [[ -L $ENGINE_HOME/.config/tom/keyboard.conf ]] || fail "the conflict replaced the symlink"
-engine_tom settings reset keyboard.layout >/dev/null || fail "reset through a dotfiles link"
-assert_not_contains "$(cat "$ENGINE_HOME/dotfiles/keyboard.conf")" "layout =" "reset edits the target"
-assert_contains "$(cat "$ENGINE_HOME/dotfiles/keyboard.conf")" "# mine" "reset keeps comments in the target"
+engine_tom settings reset keyboard.layout >/dev/null || fail "reset through a linked link"
+assert_not_contains "$(cat "$ENGINE_HOME/linked/keyboard.conf")" "layout =" "reset edits the target"
+assert_contains "$(cat "$ENGINE_HOME/linked/keyboard.conf")" "# mine" "reset keeps comments in the target"
 [[ -L $ENGINE_HOME/.config/tom/keyboard.conf ]] || fail "reset replaced the symlink"
 engine_tom settings set mouse.left-handed true >/dev/null || fail "create a new input.conf"
 engine_tom settings list --json >"$TMP/engine/list-after.json"
@@ -138,17 +138,17 @@ const tVi = (key, values, fallback) => I18n.translate(vi, key, values, fallback)
 const registry = Settings.parse(fs.readFileSync(`${root}/shell/settings/registry.json`, "utf8"))
 
 // --- path cleanup, real path and open target -----------------------------------
-assert.equal(Settings.cleanPath("/h/.config/tom/../../dotfiles/keyboard.conf"), "/h/dotfiles/keyboard.conf")
+assert.equal(Settings.cleanPath("/h/.config/tom/../../linked/keyboard.conf"), "/h/linked/keyboard.conf")
 assert.equal(Settings.cleanPath("/h/./a//b/../c/"), "/h/a/c")
 assert.equal(Settings.cleanPath("/../../h"), "/h")
 assert.equal(Settings.cleanPath("a/../b"), "b")
 assert.equal(Settings.cleanPath("").toString(), "")
 const rawLink = {
   name: "keyboard.conf", path: "/h/.config/tom/keyboard.conf", exists: true, revision: "r1",
-  linked_to: "/h/.config/tom/../../dotfiles/keyboard.conf"
+  linked_to: "/h/.config/tom/../../linked/keyboard.conf"
 }
 const rawRegular = { name: "language.conf", path: "/h/.config/tom/language.conf", exists: false, revision: "absent", linked_to: null }
-assert.equal(Settings.realPath(rawLink), "/h/dotfiles/keyboard.conf")
+assert.equal(Settings.realPath(rawLink), "/h/linked/keyboard.conf")
 assert.equal(Settings.realPath(rawRegular), "/h/.config/tom/language.conf")
 assert.equal(Settings.realPath(null), "")
 assert.equal(Settings.realPath({}), "")
@@ -176,15 +176,15 @@ assert.equal(row.name, "keyboard.conf")
 assert.equal(row.path, "/h/.config/tom/keyboard.conf")
 assert.equal(row.exists, true)
 assert.equal(row.linked, true)
-assert.equal(row.linkedTo, "/h/dotfiles/keyboard.conf")
-assert.equal(row.realPath, "/h/dotfiles/keyboard.conf")
+assert.equal(row.linkedTo, "/h/linked/keyboard.conf")
+assert.equal(row.realPath, "/h/linked/keyboard.conf")
 assert.equal(row.display, "~/.config/tom/keyboard.conf")
-assert.equal(row.realDisplay, "~/dotfiles/keyboard.conf")
+assert.equal(row.realDisplay, "~/linked/keyboard.conf")
 assert.equal(row.createdText, "")
-assert.equal(row.realText, "Real path: ~/dotfiles/keyboard.conf")
-assert.equal(Settings.realPath(row), "/h/dotfiles/keyboard.conf", "realPath accepts a fileRows row too")
+assert.equal(row.realText, "Real path: ~/linked/keyboard.conf")
+assert.equal(Settings.realPath(row), "/h/linked/keyboard.conf", "realPath accepts a fileRows row too")
 const viRows = Settings.fileRows(data, "keyboard", "/h", tVi)
-assert.equal(viRows[0].realText, "Đường dẫn thật: ~/dotfiles/keyboard.conf")
+assert.equal(viRows[0].realText, "Đường dẫn thật: ~/linked/keyboard.conf")
 const absentRows = Settings.fileRows(data, "language", "/h", tVi)
 assert.equal(absentRows.length, 1)
 assert.equal(absentRows[0].linked, false)
@@ -201,7 +201,7 @@ assert.equal(Settings.fileRows({ pages: registry.pages, settings: [], files: [ra
 
 // --- watch targets and absent files --------------------------------------------
 assert.deepEqual(Settings.watchTargets([rawLink, rawRegular]), [
-  "/h/.config/tom/keyboard.conf", "/h/.config/tom/../../dotfiles/keyboard.conf", "/h/.config/tom/language.conf"
+  "/h/.config/tom/keyboard.conf", "/h/.config/tom/../../linked/keyboard.conf", "/h/.config/tom/language.conf"
 ], "both ends of a link are watched, without duplicates")
 assert.deepEqual(Settings.watchTargets([rawRegular, rawRegular]), ["/h/.config/tom/language.conf"])
 assert.deepEqual(Settings.watchTargets(null), [])
@@ -242,17 +242,17 @@ const keyboard = Settings.fileRows(engineList, "keyboard", engineHome, tVi).find
 assert.ok(keyboard, "the engine listing has a keyboard.conf row")
 assert.equal(keyboard.exists, true)
 assert.equal(keyboard.linked, true)
-assert.equal(keyboard.realPath, `${engineHome}/dotfiles/keyboard.conf`)
+assert.equal(keyboard.realPath, `${engineHome}/linked/keyboard.conf`)
 assert.equal(keyboard.display, "~/.config/tom/keyboard.conf")
-assert.equal(keyboard.realDisplay, "~/dotfiles/keyboard.conf")
-assert.equal(keyboard.realText, "Đường dẫn thật: ~/dotfiles/keyboard.conf")
-assert.equal(Settings.realPath(keyboard), `${engineHome}/dotfiles/keyboard.conf`)
+assert.equal(keyboard.realDisplay, "~/linked/keyboard.conf")
+assert.equal(keyboard.realText, "Đường dẫn thật: ~/linked/keyboard.conf")
+assert.equal(Settings.realPath(keyboard), `${engineHome}/linked/keyboard.conf`)
 const shellRow = Settings.fileRows(engineList, "appearance", engineHome, tEn).find(file => file.name === "shell.json")
 assert.ok(shellRow, "the engine listing has a shell.json row")
 assert.equal(shellRow.linked, true)
-assert.equal(shellRow.realPath, `${engineHome}/dotfiles/shell.json`)
-assert.equal(shellRow.realText, "Real path: ~/dotfiles/shell.json")
-assert.equal(Settings.realPath(shellRow), `${engineHome}/dotfiles/shell.json`)
+assert.equal(shellRow.realPath, `${engineHome}/linked/shell.json`)
+assert.equal(shellRow.realText, "Real path: ~/linked/shell.json")
+assert.equal(Settings.realPath(shellRow), `${engineHome}/linked/shell.json`)
 EOL
 pass "settings models expose real paths, open targets, watchers and reload events"
 

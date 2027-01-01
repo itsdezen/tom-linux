@@ -29,13 +29,13 @@ Column {
         width: modelData === "" ? 200 : 64
         height: 40
         radius: root.shell.skin.radius.control
-        color: modelData === "Super" ? root.shell.theme.colors.accent : root.shell.theme.colors.surface_raised
+        color: modelData === "Super" ? root.shell.theme.colors.selection : root.shell.theme.colors.surface_raised
         border.width: 0
         Label {
           shell: root.shell
           anchors.centerIn: parent
           text: parent.modelData
-          color: parent.modelData === "Super" ? shell.theme.colors.accent_foreground : shell.theme.colors.muted
+          color: parent.modelData === "Super" ? shell.theme.colors.selection_foreground : shell.theme.colors.muted
         }
       }
     }
