@@ -1,0 +1,18 @@
+#!/bin/bash
+
+build() {
+  local module
+  for module in isofs squashfs overlay loop cdrom sr_mod uas usb-storage dm_mod; do
+    add_module "$module"
+  done
+  add_binary findfs
+  add_runscript
+}
+
+help() {
+  cat <<HELPEOF
+Boots the Tom live ISO: finds the medium by its volume label
+(tom_live=LABEL), mounts tom/live/root.sfs from it and puts a
+memory-backed overlay on top. Without tom_live it does nothing.
+HELPEOF
+}

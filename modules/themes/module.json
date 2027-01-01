@@ -1,0 +1,22 @@
+{
+  "id": "themes",
+  "name": "Extra themes and icons",
+  "description": "Kvantum, nwg-look and the Papirus icon theme beyond Tom core.",
+  "category": "desktop",
+  "provides": [
+    "desktop.themes"
+  ],
+  "packages": [
+    "kvantum",
+    "nwg-look",
+    "papirus-icon-theme"
+  ],
+  "services": {
+    "enable": [],
+    "disable": []
+  },
+  "hooks": [],
+  "offline": true,
+  "size": "~250 MB",
+  "recommended": false
+}

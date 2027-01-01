@@ -1,0 +1,26 @@
+{
+  "name": "tom-hw",
+  "pkgrel": 1,
+  "description": "Tom universal hardware detection layer, leaves, deferred provisioning and audio helpers",
+  "url": "https://github.com/itsdezen/tom-linux",
+  "arch": [
+    "any"
+  ],
+  "license": [
+    "MIT"
+  ],
+  "depends": [
+    "tom",
+    "tom-boot",
+    "bash",
+    "jq",
+    "systemd",
+    "util-linux"
+  ],
+  "provides": [
+    "tom-hw-layer"
+  ],
+  "conflicts": [
+    "tom-hw-git"
+  ]
+}

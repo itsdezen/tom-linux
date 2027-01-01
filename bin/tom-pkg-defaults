@@ -1,0 +1,37 @@
+#!/bin/bash
+
+# tom:summary=Print the default package set for this computer's platform, or for the named one: base plus architecture and platform additions.
+# tom:args=[x86|aarch64|aarch64-apple|aarch64-qualcomm|aarch64-n1x|aarch64-gb10]
+# tom:hidden=true
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+env_tom_root=${TOM_ROOT:-}
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/pkg.sh
+source "$ROOT/lib/tom/pkg.sh"
+export TOM_REPO_ROOT=$ROOT
+
+# Fixture roots may name the target root as TOM_ROOT or TOM_TARGET_ROOT;
+# expose it to the platform detector's image-manifest lookup.
+if (( EUID != 0 )) && [[ -z ${TOM_IMAGE_ROOT:-} ]]; then
+  if [[ -n $env_tom_root && $env_tom_root != "$ROOT" ]]; then
+    export TOM_IMAGE_ROOT=$env_tom_root
+  elif [[ -n ${TOM_TARGET_ROOT:-} ]]; then
+    export TOM_IMAGE_ROOT=$TOM_TARGET_ROOT
+  fi
+fi
+
+if (($# > 1)); then
+  echo "tom: usage: tom pkg defaults [platform]" >&2
+  exit 1
+fi
+
+platform=${1:-}
+if [[ -z $platform ]]; then
+  platform=$("$ROOT/bin/tom-hw-platform") || exit 1
+fi
+
+tom_pkg_defaults_names "$platform"

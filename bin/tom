@@ -1,0 +1,240 @@
+#!/bin/bash
+
+# tom:summary=Tom command center
+# tom:args=<command> [args...]
+# tom:examples=tom version | tom help | tom module list
+# tom:hidden=true
+
+# Metadata-driven command router. Every executable bin/tom-<group>-<verb>
+# (or bin/tom-<command>) carries tom: summary/args/examples metadata headers
+# and becomes a route: `tom <group> <verb> [args...]`.
+
+set -euo pipefail
+
+BIN_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+ROOT=$(cd -- "$BIN_DIR/.." && pwd)
+VERSION=$(cat "$ROOT/VERSION" 2>/dev/null || echo "unknown")
+
+die() {
+  echo "tom: $*" >&2
+  exit 1
+}
+
+meta_value() {
+  local file=$1 key=$2
+  sed -n '1,80p' "$file" | sed -n "s/^# tom:${key}=//p" | head -n 1
+}
+
+command_route() {
+  local file=$1 name rest group verb
+  name=${file##*/}
+  rest=${name#tom-}
+  # help-show/help-diagnostics are invoked as `tom <name>` (the `tom help`
+  # keyword takes precedence over a `help` group, so they are not `help show`).
+  case "$rest" in
+    help-show | help-diagnostics)
+      printf '%s' "$rest"
+      return 0
+      ;;
+  esac
+  if [[ $rest == *-* ]]; then
+    group=${rest%%-*}
+    verb=${rest#*-}
+    printf '%s %s' "$group" "$verb"
+  else
+    printf '%s' "$rest"
+  fi
+}
+
+command_files() {
+  local f
+  shopt -s nullglob
+  for f in "$BIN_DIR"/tom-*; do
+    [[ -f $f && -x $f ]] || continue
+    printf '%s\n' "$f"
+  done
+  shopt -u nullglob
+}
+
+group_files() {
+  local group=$1 f
+  shopt -s nullglob
+  for f in "$BIN_DIR"/tom-"$group"-*; do
+    [[ -f $f && -x $f ]] || continue
+    printf '%s\n' "$f"
+  done
+  shopt -u nullglob
+}
+
+group_exists() {
+  [[ -n $(group_files "$1") ]]
+}
+
+print_command_help() {
+  local file=$1 route summary args examples
+  route=$(command_route "$file")
+  summary=$(meta_value "$file" summary)
+  args=$(meta_value "$file" args)
+  examples=$(meta_value "$file" examples)
+  printf '%s\n\n' "${summary:-No summary.}"
+  printf 'Usage:\n  tom %s' "$route"
+  [[ -n $args ]] && printf ' %s' "$args"
+  printf '\n'
+  if [[ -n $examples ]]; then
+    printf '\nExamples:\n'
+    local IFS='|'
+    local example
+    for example in $examples; do
+      example=${example#"${example%%[![:space:]]*}"}
+      example=${example%"${example##*[![:space:]]}"}
+      [[ -n $example ]] && printf '  %s\n' "$example"
+    done
+  fi
+}
+
+print_root_help() {
+  cat <<EOF
+Tom $VERSION — a Linux-based OS
+
+Usage:
+  tom <command> [args...]
+  tom help [command]
+  tom version
+
+Commands:
+EOF
+  local file summary route hidden
+  while IFS= read -r file; do
+    hidden=$(meta_value "$file" hidden)
+    [[ $hidden == true ]] && continue
+    route=$(command_route "$file")
+    summary=$(meta_value "$file" summary)
+    printf '  %-18s %s\n' "$route" "$summary"
+  done < <(command_files)
+  cat <<'EOF'
+
+Run 'tom help <command>' for usage and examples.
+EOF
+}
+
+print_command_lines() {
+  local mode=$1 group=$2 file hidden route summary
+  while IFS= read -r file; do
+    hidden=$(meta_value "$file" hidden)
+    if [[ $mode == visible && $hidden == true ]]; then
+      continue
+    elif [[ $mode == hidden && $hidden != true ]]; then
+      continue
+    fi
+    route=$(command_route "$file")
+    summary=$(meta_value "$file" summary)
+    printf '  %-18s %s\n' "$route" "$summary"
+  done < <(group_files "$group")
+}
+
+print_group_help() {
+  local group=$1 visible
+  printf '%s commands\n\n' "$group"
+  printf 'Usage:\n  tom %s <command> [args...]\n\nCommands:\n' "$group"
+  visible=$(group_files "$group" | while IFS= read -r file; do
+    if [[ $(meta_value "$file" hidden) != true ]]; then
+      printf 'x'
+    fi
+  done)
+  if [[ -n $visible ]]; then
+    print_command_lines visible "$group"
+  else
+    # Hidden-only families stay out of the root help but are listed when the
+    # family itself is asked about, so `tom help pkg|repo|boot|...` is useful.
+    print_command_lines hidden "$group"
+  fi
+}
+
+print_route_help() {
+  local file=$1 name
+  print_command_help "$file"
+  name=${file##*/tom-}
+  if [[ $name != *-* ]] && group_exists "$name"; then
+    printf '\n'
+    print_group_help "$name"
+  fi
+}
+
+show_target_help() {
+  local first=${1:-} second=${2:-} third=${3:-}
+  if [[ -z $first || $first == --help || $first == -h ]]; then
+    print_root_help
+    return 0
+  fi
+  if [[ -n $third ]]; then
+    die "help accepts at most a group and a verb: tom help $first $second..."
+  fi
+  if [[ -n $second && $second != --help && $second != -h ]]; then
+    if [[ -f "$BIN_DIR/tom-$first-$second" && -x "$BIN_DIR/tom-$first-$second" ]]; then
+      print_command_help "$BIN_DIR/tom-$first-$second"
+    elif [[ -f "$BIN_DIR/tom-$first" && -x "$BIN_DIR/tom-$first" ]]; then
+      print_route_help "$BIN_DIR/tom-$first"
+    else
+      die "unknown command: tom $first $second (run: tom help)"
+    fi
+  elif [[ -f "$BIN_DIR/tom-$first" && -x "$BIN_DIR/tom-$first" ]]; then
+    print_route_help "$BIN_DIR/tom-$first"
+  elif group_exists "$first"; then
+    print_group_help "$first"
+  else
+    die "unknown command: tom $first (run: tom help)"
+  fi
+}
+
+if (($# == 0)); then
+  print_root_help
+  exit 0
+fi
+
+case "$1" in
+  help | --help | -h)
+    shift
+    if (($# == 0)); then
+      print_root_help
+    elif (($# == 1)); then
+      show_target_help "$1"
+    else
+      show_target_help "$@"
+    fi
+    exit 0
+    ;;
+  --version | -V)
+    exec "$BIN_DIR/tom-version"
+    ;;
+esac
+
+first=$1
+second=""
+if (($# >= 2)) && [[ $2 != -* ]]; then
+  second=$2
+fi
+
+if [[ -n $second && -f "$BIN_DIR/tom-$first-$second" && -x "$BIN_DIR/tom-$first-$second" ]]; then
+  cmd="$BIN_DIR/tom-$first-$second"
+  shift 2
+elif [[ -f "$BIN_DIR/tom-$first" && -x "$BIN_DIR/tom-$first" ]]; then
+  cmd="$BIN_DIR/tom-$first"
+  shift
+elif group_exists "$first"; then
+  if (($# == 1)) || [[ ${2:-} == --help || ${2:-} == -h ]]; then
+    print_group_help "$first"
+    exit 0
+  fi
+  die "unknown command: tom $first $second (run: tom help $first)"
+else
+  die "unknown command: tom $* (run: tom help)"
+fi
+
+for arg in "$@"; do
+  if [[ $arg == --help || $arg == -h ]]; then
+    print_route_help "$cmd"
+    exit 0
+  fi
+done
+
+exec "$cmd" "$@"

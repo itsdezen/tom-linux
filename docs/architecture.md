@@ -1,0 +1,117 @@
+# Tom architecture and design
+
+Tom is an opinionated layer on Arch Linux: a complete minimal desktop, a universal hardware layer, declarative modules and an offline-capable installer, update and release pipeline. It does not fork pacman or replace the Arch packaging model.
+
+macOS is the reference standard for user-facing behavior and UX where familiarity helps; every implementation, asset, name and interface in Tom is original.
+
+## Design principles
+
+1. **Nothing you did not choose** — no ghost apps, no placeholder launchers, no unrequested software. Optional apps live in the catalog until installed.
+2. **Minimal by default, complete on request** — core is one terminal, one file manager, one browser, settings and the shell; everything else is a module or catalog app.
+3. **Universal carrier, minimal target** — install media and offline mirrors carry all drivers, firmware, kernels and quirks; the installed system gets only detected hardware packages.
+4. **Predictable and reversible** — everything is a package; updates snapshot first; settings are plain files; module and app removal leaves no leftovers.
+5. **One refined desktop** — Hyprland + Quickshell with one unnamed default interface, fixed skeleton, Light/Dark and accent color; style never replaces the window manager.
+6. **Offline-first** — install, update, help and diagnostics work without a network where possible; no telemetry or required account.
+7. **Respect the user's machine** — lean background processes, quiet startup, plain-text state, explicit confirmation for destructive actions.
+
+## Layers
+
+```
+branding / identity: Tom, tom-* identifiers, original cat mark
+interface: one unnamed default desktop, Hyprland + Quickshell, Light/Dark + accent
+catalog: optional apps, installed on demand, no ghost icons
+modules: declarative capabilities (development, containers, gaming, office, media, …)
+core.desktop: Hyprland + Quickshell + one terminal/file manager/browser/settings
+              + lock/notify/screenshot/capture tools
+core.hw: detect hardware → install only matching drivers (all candidates offline)
+core.os: Arch base, kernel, firmware, boot, filesystem, systemd, network, audio
+```
+
+- **core.os** — Arch base packages every machine needs: kernel variants/microcode, initramfs/UKI tooling, `linux-firmware`, Btrfs/Snapper, bootloader tooling, NetworkManager, PipeWire/WirePlumber and display stack dependencies.
+- **core.hw** — ordered idempotent hardware leaves under `install/hardware/**`, platform detection (`bin/tom-hw-platform`), predicates, rollcall, deferred provisioning and boot rebuild. Core/platform package lists never contain hardware packages; all candidates live in `install/tom-hardware-candidates*.packages`. Only leaf-selected packages install. Unknown hardware is reported by `tom rollcall [--json]`.
+- **Platforms** — `x86`, `aarch64`, `aarch64-apple`, `aarch64-qualcomm`, `aarch64-n1x`, `aarch64-gb10`. Image targets record platform/identity in `/var/lib/tom/image/target`; deferred leaves are consumed offline on first boot by `tom provision hardware`; `tom-boot-rebuild` regenerates initramfs/UKI when inputs change.
+- **core.desktop** — Hyprland compositor, Quickshell shell, greetd login flow, theme engine with shared color tokens, generated state under `~/.local/state/tom/current/`, and exactly one default terminal, file manager, browser, editor, settings/installer UI, lock/notification/screenshot tool.
+
+## Repository map
+
+| Path | Contents |
+|---|---|
+| `bin/` | `tom` router and `tom-*` commands |
+| `lib/` | shell/Python runtime helpers |
+| `install/` | hardware leaves and package lists, installer, root/boot/ISO/Apple flows |
+| `packages/` | metadata-driven package recipes, install mapping, repo/mirror/release tools |
+| `modules/`, `catalog/` | module manifests/catalog and optional app catalog |
+| `shell/` | Quickshell QML shell, services, models, settings/help/welcome/catalog windows |
+| `config/`, `default/`, `etc/` | shipped Hyprland/desktop defaults, seed files, system units and service configs |
+| `styles/`, `themes/`, `cursors/`, `branding/`, `i18n/` | style/theme data, cursor sources, brand assets, EN/VI catalogs |
+| `site/`, `preview/` | release website and early bootable preview |
+| `testbed/` | hermetic QEMU harness, scenarios, fixtures and cache |
+| `docs/` | architecture, user manual, development guide, status |
+
+## Hardware layer
+
+- Predicate commands detect CPU/platform, PCI/USB devices, DMI strings, ACPI and device-tree identity; fixture roots (`TOM_PROC_ROOT`, `TOM_SYS_ROOT`, `TOM_TARGET_ROOT`) keep tests hermetic, while production detection ignores fixture env vars as root.
+- `install/hardware/leaves.list` orders idempotent leaves; each leaf selects packages from the candidate carrier and writes runtime config/services under the target root.
+- Rollcall reports platform, graphics, network, audio, camera, fingerprint, TPM, power, storage and hints without leaking serials/MACs/SSIDs.
+- `tom hw refresh` re-detects hardware; `tom hw preflight [--json]` reports host readiness without mutations.
+- Laptop power defaults cover lid, sleep, backlight, power profiles, speaker tuning and webcam relay; per-device audio tunings live under `default/audio/tunings/`.
+- Apple Silicon support is carried by the `aarch64-apple` platform lists, leaves and `bin/tom-macos-installer` (plan or explicit `--execute --disk` write); real hardware validation remains hardware-gated.
+
+## Packaging and offline repository
+
+- Package recipes are metadata-driven (`packages/<name>/recipe.json` + generated/checked `PKGBUILD`); `bin/tom-package-render --check` validates them.
+- Core/platform lists (`install/tom-base.packages`, `install/tom-<platform>.packages`) and hardware candidates are disjoint from modules and each other where required.
+- `tom-package-build` plans or builds with `makepkg`; `tom-repo-build` builds a signed pacman repository; `tom-mirror-build` assembles per-architecture offline mirrors (core/extra/multilib + Tom packages); `tom-repo-catalog-index` generates catalog metadata.
+- The offline mirror carries the full hardware candidate universe; only matched packages are installed by leaves/defaults.
+- Release keyring and signing live in `packages/tom-keyring/`; private keys stay outside the repository.
+
+## Modules and catalog
+
+- A module is `modules/<id>/module.json` (validated against `modules/schema/module.schema.json`) plus packages and config fragments; installed equals present.
+- `tom module list|show|plan|add|remove|apply` is the engine; `tom modules ...` adds polkit-backed user-facing flows. Removing a module leaves no packages, fragments, services, launchers or hotkeys, while user data stays.
+- The app catalog (`catalog/index.json`, `catalog/modules.json`) stores optional apps; `tom app search|install|remove` and `tom catalog ...` manage them. Launchers only show real installed `.desktop` entries (no ghost apps). Destructive changes confirm and report plan/status.
+- Platform-aware modules mark unsupported architectures as unavailable.
+
+## Desktop, shell and settings
+
+- **Default interface** — one unnamed design with fixed skeleton: top bar, dock, app grid, search, panels, Action Center, notifications and standalone windows; Light/Dark and accent color change appearance live without replacing Hyprland.
+- **Themes/styles** — shared color tokens drive shell, GTK/Qt, terminal and Hyprland borders. `tom theme ...` manages themes; legacy style ids remain accepted values for compatibility, while the UI has no style picker.
+- **Settings** — plain files under `~/.config/tom`, `~/.config/hypr` and standard app paths; GUI and CLI share the same engine (`tom settings list|get|set|reset|path|edit|diff|refresh|apply`), follow symlinks for dotfiles, watch external edits and never hide state in a database.
+- **Keyboard** — Super acts as the primary modifier (Command position option `alt` or `win`), configurable presets (`modern`/`classic`), per-action bindings under `~/.config/tom/keybindings/`, conflict detection and cheatsheet.
+- **Lock and pickers** — ext-session-lock/PAM lock screen, Action Center, Wi-Fi/Bluetooth/sound/brightness pickers, keyboard/focus accessibility with named controls and predictable Escape/Tab behavior.
+- **Welcome and Help** — first-login Welcome flow (region, network, keyboard, updates, appearance, tour), offline Help topics, manual reader, diagnostics and support report.
+- **i18n** — English base and complete Vietnamese CLI/shell catalogs; 69 installer/Welcome language choices, region/timezone and keyboard layout data; live language switching; offline only.
+
+## Boot, root, installer and ISO
+
+- **Root image** — `tom root build` assembles an Arch root staging tree from base + platform packages, hardware candidates, package repository/mirror, keyring, user seed and config; `tom root-build` supports fixture and real paths.
+- **Boot chain** — `tom boot chain` generates fstab/crypttab and supports systemd-boot/UKI or Limine; LUKS2 encryption, Btrfs subvolumes (`@`, `@home`, `@snapshots`, `@log`), auth/TPM2 PIN options, rollback/finalize/refresh operations.
+- **Installer** — terminal installer (`bin/tom-installer`, `lib/tom/installer_tui.py`) supports interactive TUI and `--config FILE` non-interactive plan/execute; profiles Recommended/Custom/Full; language, keyboard, timezone, disk, account, encryption/TPM2, browser/terminal choices; preflight and progress feedback; confirmation defaults are safe.
+- **ISO** — `tom live build`, `tom iso build`, `tom iso verify` assemble and verify the live installer and install media; offline install works from Ventoy/ISO with full detected drivers and core desktop.
+- **Preview** — `preview/` builds the early bootable Alpine-based preview image used by `tom-testbed play`/`run preview`; it is a preview only, not the final Arch desktop.
+
+## Updates, snapshots and recovery
+
+- `tom update check|status|channel|apply|rollback` is the single update path; direct `pacman -Syu` is intercepted with guidance.
+- Apply snapshots with Snapper first, updates Arch and `[tom]` packages, runs per-user migrations/hooks and restart checks; rollback restores a snapshot.
+- Channels `stable`, `edge`, `dev` rewrite `/etc/pacman.d/tom.conf`; `channel_used` reports whether the shipped channel config is in use.
+- State lives in `/etc/tom.conf`, `~/.config/tom`, `~/.local/state/tom` and `/var/lib/tom`; migrations upgrade existing users; resync/refresh restores defaults.
+
+## Branding, licensing and assets
+
+- Brand name Tom, technical id `tom`, original cat mark (selected concept `concept-paw-beans`) and original light/dark wallpapers, icons, cursors and splash.
+- `tom brand export` deterministically exports logo concepts/wordmarks/previews (`branding/exports/`).
+- No Apple assets, fonts, icons, wallpapers, sounds, logos or trademarked product names are bundled; user-facing names are Tom's own.
+- Core code and original assets are MIT. Keep required third-party license notices in [`../THIRD-PARTY-NOTICES.md`](../THIRD-PARTY-NOTICES.md); never mix GPL assets into MIT-only core packages.
+
+## Development and testing
+
+- `testbed/bin/tom-testbed` is the hermetic QEMU harness: `run fast` covers static/unit/fixture suites, `run preview` checks the bootable preview, `play` opens the interactive VM, `smoke`/`smoke-x86` boot cached Alpine images offline.
+- Fixtures and stubs keep tests offline and read-only for the host; hardware, installer, boot, update and UI behaviors each have scenario coverage under `testbed/scenarios/`.
+- Build and release tooling: `tom-package-build`, `tom-repo-build`, `tom-mirror-build`, `tom-root-build`, `tom-boot-*`, `tom-iso-build`, `tom-installer`, `tom-release` and related commands; see [`manual.md`](manual.md) for the public CLI.
+
+## Naming and identifiers
+
+- Product: **Tom**; technical id `tom`; repo `tom-linux`; commands `tom`, `tom-*`; packages `tom-*`; paths `/usr/share/tom`, `/etc/tom.conf`, `~/.config/tom`, `~/.local/state/tom`.
+- Environment: `TOM_PATH`, `TOM_TARGET_ROOT` and explicit test fixture roots.
+- Public descriptor: "Tom — a Linux-based OS".

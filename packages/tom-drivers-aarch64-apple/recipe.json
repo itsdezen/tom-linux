@@ -1,0 +1,26 @@
+{
+  "name": "tom-drivers-aarch64-apple",
+  "pkgrel": 1,
+  "description": "Tom Apple Silicon driver meta package: Mesa/Vulkan, Asahi GPU, AVD decoder and daemons",
+  "url": "https://github.com/itsdezen/tom-linux",
+  "arch": [
+    "aarch64"
+  ],
+  "license": [
+    "MIT"
+  ],
+  "depends": [
+    "asahi-audio",
+    "asahi-btsync",
+    "libva-v4l2_request-avd",
+    "mesa",
+    "vulkan-asahi",
+    "vulkan-icd-loader"
+  ],
+  "provides": [
+    "tom-drivers-aarch64-apple-profile"
+  ],
+  "conflicts": [
+    "tom-drivers-aarch64-apple-git"
+  ]
+}

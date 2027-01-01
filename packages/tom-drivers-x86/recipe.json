@@ -1,0 +1,30 @@
+{
+  "name": "tom-drivers-x86",
+  "pkgrel": 1,
+  "description": "Tom x86_64 driver meta package: Mesa/Vulkan, Intel/AMD GPU and NVIDIA userspace",
+  "url": "https://github.com/itsdezen/tom-linux",
+  "arch": [
+    "x86_64"
+  ],
+  "license": [
+    "MIT"
+  ],
+  "depends": [
+    "intel-media-driver",
+    "libva-intel-driver",
+    "libva-nvidia-driver",
+    "libvpl",
+    "mesa",
+    "nvidia-utils",
+    "vpl-gpu-rt",
+    "vulkan-icd-loader",
+    "vulkan-intel",
+    "vulkan-radeon"
+  ],
+  "provides": [
+    "tom-drivers-x86-profile"
+  ],
+  "conflicts": [
+    "tom-drivers-x86-git"
+  ]
+}

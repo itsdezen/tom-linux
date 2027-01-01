@@ -1,0 +1,21 @@
+{
+  "name": "tom-cursors",
+  "pkgrel": 1,
+  "description": "Tom cursor theme sources and packaging metadata (original MIT geometry)",
+  "url": "https://github.com/itsdezen/tom-linux",
+  "arch": [
+    "any"
+  ],
+  "license": [
+    "MIT"
+  ],
+  "depends": [
+    "tom"
+  ],
+  "provides": [
+    "tom-cursor-theme"
+  ],
+  "conflicts": [
+    "tom-cursors-git"
+  ]
+}

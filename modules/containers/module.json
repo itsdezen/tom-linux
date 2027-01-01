@@ -1,0 +1,30 @@
+{
+  "id": "containers",
+  "name": "Containers (Docker)",
+  "description": "Docker Engine, Compose and BuildKit for running and building containers.",
+  "category": "system",
+  "provides": [
+    "containers.engine"
+  ],
+  "conflicts": [
+    "containers-podman"
+  ],
+  "packages": [
+    "docker",
+    "docker-compose",
+    "docker-buildx"
+  ],
+  "fragments": [
+    "fragments/docker/daemon.json"
+  ],
+  "services": {
+    "enable": [
+      "docker.service"
+    ],
+    "disable": []
+  },
+  "hooks": [],
+  "offline": true,
+  "size": "~450 MB",
+  "recommended": true
+}

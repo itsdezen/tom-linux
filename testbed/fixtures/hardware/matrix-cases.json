@@ -1,0 +1,658 @@
+{
+  "format": 1,
+  "platform_rows": [
+    {
+      "id": "x86",
+      "platform": "x86",
+      "arch": "x86_64",
+      "title": "x86 Intel/AMD desktops and laptops, NVIDIA/Intel/AMD GPUs, T2 Macs",
+      "platform_cases": [
+        "x86-generic"
+      ],
+      "default_lists": [
+        "tom-base.packages"
+      ],
+      "skip_lists": [],
+      "skip_packages": [],
+      "candidate_lists": [
+        "tom-hardware-candidates.packages",
+        "tom-hardware-candidates-x86_64.packages"
+      ],
+      "meta_recipe": "tom-platform-x86",
+      "leaf_cases": [
+        "intel cpu installs microcode",
+        "amd cpu installs microcode",
+        "cpu microcode skipped in a virtual machine",
+        "vulkan intel ivy bridge",
+        "vulkan amd gpu",
+        "vulkan no gpu",
+        "nvidia gsp turing packages and config",
+        "nvidia gsp on the arch kernel uses its module package",
+        "nvidia non-gsp falls back to dkms",
+        "nvidia unsupported kepler bails without config",
+        "intel vaapi broadwell",
+        "intel vaapi haswell",
+        "intel vaapi hybrid haswell and arc",
+        "amd rocm installs userspace monitoring packages",
+        "intel sof firmware package",
+        "intel thermald enabled on battery laptop",
+        "intel lpmd writes meteor lake dropin",
+        "intel ipu7 camera installs drivers and video group",
+        "intel fred sets panther lake cmdline",
+        "intel wifi7 eht disabled for be200",
+        "elgato camlink installs relay and udev rule",
+        "dell xps haptic touchpad package",
+        "asus rog installs asusctl",
+        "framework 16 installs qmk hid",
+        "razer laptop installs openrazer and queues group",
+        "surface x86 installs marvell firmware",
+        "apple t2 packages configs and services",
+        "apple broadcom wl driver package",
+        "bcm4352 wifi queues wl driver and headers",
+        "bcm4331 wifi queues wl driver and headers",
+        "marvell pci network installs firmware",
+        "marvell usb network installs firmware",
+        "marvell non-network pci ignored",
+        "marvell surface fallback installs firmware",
+        "apple brcmfmac supplicant quirk on t2 mac",
+        "apple mbp12 brcmfmac hibernate dropins",
+        "apple facetimehd installs dkms and fetcher",
+        "apple mbp16 gpu order pins cmdline and modules",
+        "apple spi keyboard module config",
+        "apple suspend nvme service",
+        "ath12k fallback board data package",
+        "mt7925 bluetooth shutdown service",
+        "lenovo yoga pro7 bass speaker quirk",
+        "platform setup dispatch no-op on generic platform"
+      ]
+    },
+    {
+      "id": "aarch64",
+      "platform": "aarch64",
+      "arch": "aarch64",
+      "title": "Generic ARM (QEMU virt, Raspberry Pi 4/5, other ARM boards)",
+      "platform_cases": [
+        "aarch64-acpi-no-tree",
+        "aarch64-qemu-virt",
+        "aarch64-raspberry-pi-5",
+        "aarch64-unknown-vendor",
+        "qualcomm-handheld-no-uefi",
+        "qualcomm-phone-no-uefi"
+      ],
+      "default_lists": [
+        "tom-base.packages",
+        "tom-aarch64.packages"
+      ],
+      "skip_lists": [
+        "tom-x86_64-only.packages"
+      ],
+      "skip_packages": [],
+      "candidate_lists": [
+        "tom-hardware-candidates.packages",
+        "tom-hardware-candidates-aarch64.packages"
+      ],
+      "meta_recipe": "tom-platform-aarch64",
+      "leaf_cases": [
+        "vulkan mali panthor",
+        "raspberry pi 4 cmdline firmware and ddc rule",
+        "radxa orion sets initramfs and cmdline",
+        "low memory 8 gib boundary",
+        "low memory 16 gib uses zram swappiness",
+        "speaker tuning match installs lv2 plugins"
+      ]
+    },
+    {
+      "id": "aarch64-apple",
+      "platform": "aarch64-apple",
+      "arch": "aarch64",
+      "title": "Apple Silicon Macs (M1\u2013M4; m1n1/Asahi boot)",
+      "platform_cases": [
+        "apple-m1-pro",
+        "apple-m2-max",
+        "apple-m1-mini",
+        "apple-sysfs-only",
+        "apple-proc-and-sysfs-agree",
+        "apple-proc-only-fixture"
+      ],
+      "default_lists": [
+        "tom-base.packages",
+        "tom-aarch64.packages",
+        "tom-aarch64-apple.packages"
+      ],
+      "skip_lists": [
+        "tom-x86_64-only.packages"
+      ],
+      "skip_packages": [
+        "tom-boot-secure"
+      ],
+      "candidate_lists": [
+        "tom-hardware-candidates.packages",
+        "tom-hardware-candidates-aarch64.packages"
+      ],
+      "meta_recipe": "tom-platform-aarch64-apple",
+      "leaf_cases": [
+        "vulkan apple gpu",
+        "apple silicon installs Asahi hardware packages",
+        "apple silicon leaf skipped on generic aarch64",
+        "apple silicon leaf skipped on Intel mac",
+        "speaker tuning no match",
+        "platform setup dispatch no-op on generic platform"
+      ]
+    },
+    {
+      "id": "aarch64-qualcomm",
+      "platform": "aarch64-qualcomm",
+      "arch": "aarch64",
+      "title": "Qualcomm Snapdragon X laptops (Qualcomm device tree + UEFI)",
+      "platform_cases": [
+        "qualcomm-yoga-slim7x",
+        "qualcomm-xps13-9345",
+        "qualcomm-thinkpad-t14s",
+        "qualcomm-sysfs-only",
+        "qualcomm-proc-only-no-sysfs"
+      ],
+      "default_lists": [
+        "tom-base.packages",
+        "tom-aarch64.packages",
+        "tom-aarch64-qualcomm.packages"
+      ],
+      "skip_lists": [
+        "tom-x86_64-only.packages"
+      ],
+      "skip_packages": [],
+      "candidate_lists": [
+        "tom-hardware-candidates.packages",
+        "tom-hardware-candidates-aarch64.packages"
+      ],
+      "meta_recipe": null,
+      "leaf_cases": [
+        "vulkan qualcomm adreno",
+        "qualcomm camera installs libcamera backend",
+        "qualcomm kernel params written",
+        "qualcomm initramfs hooks and modules",
+        "qualcomm reboot watchdog off",
+        "qualcomm sleep wakeups udev rules",
+        "qualcomm hibernation service and sleep hook",
+        "qualcomm firmware extraction and adsp guard",
+        "qualcomm dtb uki lists device trees",
+        "qualcomm powerprofiles floor service",
+        "qualcomm npu udev rule",
+        "qualcomm glymur display initramfs",
+        "qualcomm hamoa display initramfs",
+        "hp omnibook 3 speakers package",
+        "lenovo yoga slim7x board setup",
+        "lenovo thinkpad t14s camera libcamera and rule"
+      ]
+    },
+    {
+      "id": "aarch64-n1x",
+      "platform": "aarch64-n1x",
+      "arch": "aarch64",
+      "title": "NVIDIA N1x laptops (ACPI NVDA0200 / PCI 10de:2e03, 2e06)",
+      "platform_cases": [
+        "n1x-acpi",
+        "n1x-gpu-2e06",
+        "n1x-gpu-2e03",
+        "n1x-both-signatures"
+      ],
+      "default_lists": [
+        "tom-base.packages",
+        "tom-aarch64.packages",
+        "tom-aarch64-n1x.packages"
+      ],
+      "skip_lists": [
+        "tom-x86_64-only.packages"
+      ],
+      "skip_packages": [],
+      "candidate_lists": [
+        "tom-hardware-candidates.packages",
+        "tom-hardware-candidates-aarch64.packages"
+      ],
+      "meta_recipe": null,
+      "leaf_cases": [
+        "nvidia n1x leaves driver to platform policy",
+        "n1x gpu firmware path enables nvidia stack",
+        "n1x prerelease bios keeps nvidia unloaded",
+        "asus proart p14 audio package",
+        "asus proart p16 audio package on n1x"
+      ]
+    },
+    {
+      "id": "aarch64-gb10",
+      "platform": "aarch64-gb10",
+      "arch": "aarch64",
+      "title": "NVIDIA GB10 desktops (DGX Spark / Ascent GX10, PCI 10de:2e12)",
+      "platform_cases": [
+        "gb10-gpu-2e12",
+        "gb10-with-other-nvidia-device"
+      ],
+      "default_lists": [
+        "tom-base.packages",
+        "tom-aarch64.packages",
+        "tom-aarch64-gb10.packages"
+      ],
+      "skip_lists": [
+        "tom-x86_64-only.packages"
+      ],
+      "skip_packages": [],
+      "candidate_lists": [
+        "tom-hardware-candidates.packages",
+        "tom-hardware-candidates-aarch64.packages"
+      ],
+      "meta_recipe": null,
+      "leaf_cases": [
+        "nvidia gsp on gb10 installs open driver",
+        "gb10 sleep disabled",
+        "gb10 cpuidle keeps shallow state",
+        "gb10 nvidia memory pools off",
+        "gb10 dgx spark boot disables uki",
+        "low memory 32 gib uses watermark 50"
+      ]
+    }
+  ],
+  "package_selection_rows": [
+    {
+      "id": "platform-defaults",
+      "title": "Platform default package sets",
+      "platforms": [
+        "x86",
+        "aarch64",
+        "aarch64-apple",
+        "aarch64-qualcomm",
+        "aarch64-n1x",
+        "aarch64-gb10"
+      ],
+      "platform_defaults": true
+    },
+    {
+      "id": "hardware-candidate-carrier",
+      "title": "Hardware candidate carrier lists",
+      "platforms": [
+        "x86",
+        "aarch64",
+        "aarch64-apple",
+        "aarch64-qualcomm",
+        "aarch64-n1x",
+        "aarch64-gb10"
+      ],
+      "candidate_carrier": true,
+      "expected_packages": [
+        "vulkan-intel",
+        "vulkan-asahi",
+        "vulkan-freedreno",
+        "vulkan-panfrost",
+        "linux-tom-nvidia-open",
+        "nvidia-580xx-dkms",
+        "ath12k-board-fallback",
+        "linux-asahi",
+        "uboot-asahi",
+        "microsoft-surface-pro-11-support",
+        "asus-proart-p16-audio",
+        "qualcomm-glymur-power",
+        "firmware-raspberrypi",
+        "broadcom-wl-dkms",
+        "linux-headers"
+      ]
+    },
+    {
+      "id": "kernel-driver-firmware-meta",
+      "title": "Kernel/driver/firmware meta package recipes",
+      "platforms": [
+        "x86",
+        "aarch64",
+        "aarch64-apple"
+      ],
+      "kdf_meta_profiles": true,
+      "recipes": [
+        "tom-kernel-x86",
+        "tom-kernel-aarch64",
+        "tom-kernel-aarch64-apple",
+        "tom-drivers-x86",
+        "tom-drivers-aarch64",
+        "tom-drivers-aarch64-apple",
+        "tom-firmware-x86",
+        "tom-firmware-aarch64",
+        "tom-firmware-aarch64-apple"
+      ]
+    },
+    {
+      "id": "meta-profiles",
+      "title": "Core/hardware meta package profiles",
+      "platforms": [
+        "x86",
+        "aarch64",
+        "aarch64-apple"
+      ],
+      "meta_profiles": true,
+      "recipes": [
+        "tom-platform-x86",
+        "tom-platform-aarch64",
+        "tom-platform-aarch64-apple"
+      ]
+    },
+    {
+      "id": "x86-gpus",
+      "title": "x86 NVIDIA GSP/non-GSP, Intel VAAPI, AMD ROCm",
+      "platforms": [
+        "x86"
+      ],
+      "leaf_cases": [
+        "vulkan intel ivy bridge",
+        "vulkan amd gpu",
+        "vulkan hybrid intel and amd",
+        "nvidia gsp turing packages and config",
+        "nvidia gsp powerd with battery and acpi nvcf",
+        "nvidia gsp battery without acpi nvcf has no powerd",
+        "nvidia non-gsp falls back to dkms",
+        "nvidia non-gsp keeps installed 580xx kernel package",
+        "nvidia non-gsp on tom kernel",
+        "nvidia unsupported kepler bails without config",
+        "intel vaapi broadwell",
+        "intel vaapi haswell",
+        "intel vaapi hybrid haswell and arc",
+        "amd rocm installs userspace monitoring packages"
+      ],
+      "expected_packages": [
+        "vulkan-intel",
+        "vulkan-radeon",
+        "linux-tom-nvidia-open",
+        "nvidia-utils",
+        "libva-nvidia-driver",
+        "nvidia-container-toolkit",
+        "nvidia-580xx-dkms",
+        "nvidia-580xx-utils",
+        "linux-tom-nvidia-580xx",
+        "intel-media-driver",
+        "libvpl",
+        "vpl-gpu-rt",
+        "libva-intel-driver",
+        "rocminfo",
+        "amdsmi",
+        "rocm-smi-lib"
+      ]
+    },
+    {
+      "id": "intel-platform",
+      "title": "Intel platform, power, audio DSP and camera",
+      "platforms": [
+        "x86"
+      ],
+      "leaf_cases": [
+        "intel sof firmware package",
+        "intel thermald enabled on battery laptop",
+        "intel lpmd writes meteor lake dropin",
+        "intel ipu7 camera installs drivers and video group",
+        "intel fred sets panther lake cmdline",
+        "intel wifi7 eht disabled for be200",
+        "asus ptl backlight and b9406 touchpad quirks"
+      ],
+      "expected_packages": [
+        "sof-firmware",
+        "thermald",
+        "intel-lpmd",
+        "intel-ipu7-drivers-dkms",
+        "v4l2loopback-dkms",
+        "intel-ipu7-camera"
+      ]
+    },
+    {
+      "id": "apple-intel",
+      "title": "Intel Macs (T2, FaceTime HD, brcmfmac, NVIDIA order)",
+      "platforms": [
+        "x86"
+      ],
+      "leaf_cases": [
+        "apple t2 packages configs and services",
+        "apple broadcom wl driver package",
+        "bcm4352 wifi queues wl driver and headers",
+        "bcm4331 wifi queues wl driver and headers",
+        "apple brcmfmac supplicant quirk on t2 mac",
+        "apple brcmfmac supplicant skipped on apple silicon",
+        "apple mbp12 brcmfmac hibernate dropins",
+        "apple facetimehd installs dkms and fetcher",
+        "apple mbp16 gpu order pins cmdline and modules",
+        "apple spi keyboard module config",
+        "apple suspend nvme service"
+      ],
+      "expected_packages": [
+        "linux-t2",
+        "linux-t2-headers",
+        "apple-t2-audio-config",
+        "apple-bcm-firmware-fetcher",
+        "t2fanrd",
+        "broadcom-wl-dkms",
+        "linux-headers",
+        "facetimehd-dkms",
+        "facetimehd-firmware-fetcher",
+        "macbook12-spi-driver-dkms"
+      ]
+    },
+    {
+      "id": "generic-aarch64",
+      "title": "Generic ARM boards (Raspberry Pi, Radxa, Mali)",
+      "platforms": [
+        "aarch64"
+      ],
+      "leaf_cases": [
+        "vulkan mali panthor",
+        "raspberry pi 4 cmdline firmware and ddc rule",
+        "radxa orion sets initramfs and cmdline",
+        "bcm4352 wifi on aarch64 reports x86 only",
+        "low memory 32 gib uses watermark 50"
+      ],
+      "expected_packages": [
+        "vulkan-panfrost",
+        "firmware-raspberrypi"
+      ]
+    },
+    {
+      "id": "apple-silicon",
+      "title": "Apple Silicon Asahi/m1n1 package selection",
+      "platforms": [
+        "aarch64-apple"
+      ],
+      "leaf_cases": [
+        "vulkan apple gpu",
+        "apple silicon installs Asahi hardware packages",
+        "apple silicon leaf skipped on generic aarch64",
+        "apple silicon leaf skipped on Intel mac"
+      ],
+      "expected_packages": [
+        "vulkan-asahi",
+        "linux-asahi",
+        "linux-asahi-headers",
+        "mkinitcpio-asahi",
+        "uboot-asahi",
+        "asahi-fwextract",
+        "asahi-scripts",
+        "asahi-audio",
+        "asahi-btsync",
+        "asahi-nvram"
+      ]
+    },
+    {
+      "id": "qualcomm-core",
+      "title": "Qualcomm Snapdragon core leaves",
+      "platforms": [
+        "aarch64-qualcomm"
+      ],
+      "leaf_cases": [
+        "vulkan qualcomm adreno",
+        "qualcomm camera installs libcamera backend",
+        "qualcomm kernel params written",
+        "qualcomm initramfs hooks and modules",
+        "qualcomm reboot watchdog off",
+        "qualcomm sleep wakeups udev rules",
+        "qualcomm hibernation service and sleep hook",
+        "qualcomm firmware extraction and adsp guard",
+        "qualcomm dtb uki lists device trees",
+        "qualcomm powerprofiles floor service",
+        "qualcomm npu udev rule",
+        "qualcomm glymur display initramfs",
+        "qualcomm hamoa display initramfs"
+      ],
+      "expected_packages": [
+        "vulkan-freedreno",
+        "pipewire-libcamera",
+        "linux-firmware-qcom",
+        "qcom-firmware-extract",
+        "systemd-ukify"
+      ]
+    },
+    {
+      "id": "qualcomm-family-packages",
+      "title": "Snapdragon board families",
+      "platforms": [
+        "aarch64-qualcomm"
+      ],
+      "leaf_cases": [
+        "asus zenbook a16 audio package",
+        "asus zenbook 14 ux3480qa audio package",
+        "asus proart pz13 audio package",
+        "asus zenbook a16 firmware package",
+        "asus zenbook a16 camera support package",
+        "asus zenbook a14 ux3407na camera support",
+        "acer aspire 16 ai audio package",
+        "hp omnibook 3 16 ct0 audio package",
+        "hp omnibook ultra 14 audio package",
+        "hp omnibook ultra 14 sleep support",
+        "lenovo yoga slim 7 14q8y11 sleep package",
+        "lenovo yoga slim 7 14q8y11 camera support",
+        "microsoft surface pro 11 support package",
+        "microsoft surface pro 12th edition support packages",
+        "microsoft surface laptop 7 15 support packages",
+        "microsoft surface laptop 7 13p8 support packages",
+        "microsoft surface laptop 8 support package",
+        "samsung galaxy book4 edge 14 support package",
+        "samsung galaxy book4 edge 16 support package",
+        "anduril bluechip camera support package"
+      ],
+      "expected_packages": [
+        "asus-zenbook-a16-audio",
+        "asus-zenbook-14-ux3480qa-audio",
+        "asus-proart-pz13-audio",
+        "asus-zenbook-a16-firmware",
+        "asus-zenbook-a16-support",
+        "asus-zenbook-a14-ux3407na-support",
+        "acer-aspire-16-ai-audio",
+        "hp-omnibook-3-16-ct0-audio",
+        "hp-omnibook-ultra-14-audio",
+        "hp-omnibook-ultra-14-support",
+        "qualcomm-glymur-power",
+        "lenovo-yoga-slim-7-14q8y11-support",
+        "microsoft-surface-pro-11-support",
+        "iptsd",
+        "microsoft-surface-pro-11-sensors",
+        "microsoft-surface-pro-12th-edition-support",
+        "microsoft-surface-snapdragon-addresses",
+        "microsoft-surface-laptop-7-support",
+        "microsoft-surface-laptop-8-support",
+        "samsung-galaxy-book4-edge-14-support",
+        "samsung-galaxy-book4-edge-16-support",
+        "anduril-bluechip-support"
+      ]
+    },
+    {
+      "id": "n1x-platform",
+      "title": "NVIDIA N1x laptop platform and GPU policy",
+      "platforms": [
+        "aarch64-n1x"
+      ],
+      "leaf_cases": [
+        "nvidia n1x leaves driver to platform policy",
+        "n1x gpu firmware path enables nvidia stack",
+        "n1x prerelease bios keeps nvidia unloaded",
+        "asus proart p14 audio package",
+        "asus proart p16 audio package on n1x"
+      ],
+      "expected_packages": [
+        "linux-tom-nvidia-open",
+        "nvidia-utils",
+        "libva-nvidia-driver",
+        "nvidia-container-toolkit",
+        "pciutils",
+        "asus-proart-p14-audio",
+        "asus-proart-p16-audio"
+      ]
+    },
+    {
+      "id": "gb10-platform",
+      "title": "NVIDIA GB10 desktop platform and sleep/memory policy",
+      "platforms": [
+        "aarch64-gb10"
+      ],
+      "leaf_cases": [
+        "nvidia gsp on gb10 installs open driver",
+        "gb10 sleep disabled",
+        "gb10 cpuidle keeps shallow state",
+        "gb10 nvidia memory pools off",
+        "gb10 dgx spark boot disables uki"
+      ],
+      "expected_packages": [
+        "linux-tom-nvidia-open",
+        "nvidia-utils",
+        "libva-nvidia-driver",
+        "nvidia-container-toolkit"
+      ]
+    },
+    {
+      "id": "x86-vendor-quirks",
+      "title": "x86 vendor, peripheral and network quirks",
+      "platforms": [
+        "x86"
+      ],
+      "leaf_cases": [
+        "asus rog installs asusctl",
+        "framework 16 installs qmk hid",
+        "framework 16 udev rule installed",
+        "razer laptop installs openrazer and queues group",
+        "surface x86 installs marvell firmware",
+        "marvell pci network installs firmware",
+        "marvell usb network installs firmware",
+        "marvell non-network pci ignored",
+        "marvell surface fallback installs firmware",
+        "dell xps haptic touchpad package",
+        "elgato camlink installs relay and udev rule",
+        "ath12k fallback board data package",
+        "mt7925 bluetooth shutdown service",
+        "lenovo yoga pro7 bass speaker quirk"
+      ],
+      "expected_packages": [
+        "asusctl",
+        "qmk-hid",
+        "linux-tom-openrazer",
+        "openrazer-driver",
+        "linux-firmware-marvell",
+        "dell-xps-touchpad-haptics",
+        "v4l2loopback-dkms",
+        "v4l2loopback-utils",
+        "v4l2-relayd",
+        "ath12k-board-fallback"
+      ]
+    },
+    {
+      "id": "policy-memory-audio",
+      "title": "Low-memory tiers and speaker tuning",
+      "platforms": [
+        "x86",
+        "aarch64",
+        "aarch64-apple",
+        "aarch64-qualcomm",
+        "aarch64-n1x",
+        "aarch64-gb10"
+      ],
+      "leaf_cases": [
+        "low memory 4 gib",
+        "low memory 8 gib boundary",
+        "low memory 16 gib uses zram swappiness",
+        "low memory 32 gib uses watermark 50",
+        "low memory 128 gib uses watermark 10",
+        "speaker tuning match installs lv2 plugins",
+        "speaker tuning no match"
+      ],
+      "expected_packages": [
+        "lsp-plugins-lv2"
+      ]
+    }
+  ]
+}

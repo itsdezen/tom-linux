@@ -1,0 +1,24 @@
+{
+  "name": "tom-kernel-aarch64-apple",
+  "pkgrel": 1,
+  "description": "Tom Apple Silicon kernel meta package: Asahi kernel, initramfs and U-Boot",
+  "url": "https://github.com/itsdezen/tom-linux",
+  "arch": [
+    "aarch64"
+  ],
+  "license": [
+    "MIT"
+  ],
+  "depends": [
+    "linux-asahi",
+    "linux-asahi-headers",
+    "mkinitcpio-asahi",
+    "uboot-asahi"
+  ],
+  "provides": [
+    "tom-kernel-aarch64-apple-profile"
+  ],
+  "conflicts": [
+    "tom-kernel-aarch64-apple-git"
+  ]
+}

@@ -1,0 +1,22 @@
+#!/bin/bash
+
+# tom:summary=Unload MediaTek MT7925 Bluetooth at shutdown when its controllers are initialized.
+# tom:args=
+# tom:hidden=true
+
+dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=../lib/tom/hw.sh
+source "$dir/../lib/tom/hw.sh"
+
+tom_hw_live || exit 0
+usb_drivers=$(tom_hw_sys_path bus/usb/drivers/btusb)
+shopt -s nullglob
+controllers=("$usb_drivers"/*/bluetooth/hci[0-9]*)
+(( ${#controllers[@]} )) || exit 0
+command -v btmgmt >/dev/null 2>&1 || exit 0
+controller_info=$(timeout 2 btmgmt info 2>/dev/null) || exit 0
+for controller in "${controllers[@]}"; do
+  grep -qxE "${controller##*/}:[[:blank:]]+Primary controller" <<<"$controller_info" || exit 0
+done
+command -v modprobe >/dev/null 2>&1 || exit 0
+exec modprobe -r btusb btmtk

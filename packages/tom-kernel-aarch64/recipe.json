@@ -1,0 +1,22 @@
+{
+  "name": "tom-kernel-aarch64",
+  "pkgrel": 1,
+  "description": "Tom generic aarch64 kernel meta package: running kernel and initramfs",
+  "url": "https://github.com/itsdezen/tom-linux",
+  "arch": [
+    "aarch64"
+  ],
+  "license": [
+    "MIT"
+  ],
+  "depends": [
+    "linux-tom",
+    "mkinitcpio"
+  ],
+  "provides": [
+    "tom-kernel-aarch64-profile"
+  ],
+  "conflicts": [
+    "tom-kernel-aarch64-git"
+  ]
+}

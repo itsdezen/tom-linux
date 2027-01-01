@@ -1,0 +1,22 @@
+{
+  "name": "tom-firmware-aarch64",
+  "pkgrel": 1,
+  "description": "Tom generic aarch64 firmware meta package: generic and Raspberry Pi Bluetooth firmware",
+  "url": "https://github.com/itsdezen/tom-linux",
+  "arch": [
+    "aarch64"
+  ],
+  "license": [
+    "MIT"
+  ],
+  "depends": [
+    "firmware-raspberrypi",
+    "linux-firmware"
+  ],
+  "provides": [
+    "tom-firmware-aarch64-profile"
+  ],
+  "conflicts": [
+    "tom-firmware-aarch64-git"
+  ]
+}

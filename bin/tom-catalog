@@ -1,0 +1,25 @@
+#!/bin/bash
+
+# tom:summary=Open the Install Software window, optionally at an app
+# tom:args=[<id>]
+# tom:examples=tom catalog | tom catalog inkscape
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/catalog.sh
+source "$ROOT/lib/tom/catalog.sh"
+
+(($# <= 1)) || tom_die "usage: tom catalog [<id>]"
+id=${1:-}
+if [[ -n $id ]]; then
+  tom_app_catalog_load
+  tom_app_exists "$id" || tom_die "there is no app '$id' in the catalog (run: tom catalog list)"
+fi
+command -v quickshell >/dev/null || tom_die "the desktop shell is not installed (quickshell)"
+if ! place=$(quickshell ipc -p "$ROOT/shell" call shell catalog "$id" 2>/dev/null) || [[ -z $place ]]; then
+  tom_die "the desktop shell is not running"
+fi
+echo "catalog: $place"

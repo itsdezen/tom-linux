@@ -1,0 +1,49 @@
+#!/bin/bash
+
+# tom:summary=List available themes
+# tom:args=[--json]
+# tom:examples=tom theme list | tom theme list --json
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/theme-files.sh
+source "$ROOT/lib/tom/theme-files.sh"
+# shellcheck source=../lib/tom/theme.sh
+source "$ROOT/lib/tom/theme.sh"
+# shellcheck source=../lib/tom/style.sh
+source "$ROOT/lib/tom/style.sh"
+
+json=0
+for arg in "$@"; do
+  case "$arg" in
+    --json) json=1 ;;
+    *)
+      echo "tom: theme list: unknown argument: $arg" >&2
+      exit 1
+      ;;
+  esac
+done
+
+tom_user_paths_init
+style_file=$(tom_style_effective) || exit 1
+active=$(tom_manifest_id "$(tom_theme_effective "$style_file")")
+
+# A broken theme is reported on stderr and left out of the list.
+rows=$(while IFS= read -r id; do
+  [[ -n $id ]] || continue
+  file=$(tom_theme_load "$id") || continue
+  jq -c --arg id "$id" --arg active "$active" --arg source "$(tom_theme_source "$file")" \
+    '{id, name, mode, source: $source, active: ($id == $active)}' "$file"
+done <<<"$(tom_theme_ids)")
+
+if ((json)); then
+  jq -s . <<<"$rows"
+  exit 0
+fi
+while IFS=$'\t' read -r id status label; do
+  [[ -n $id ]] || continue
+  printf '%-16s %-10s %s\n' "$id" "$status" "$label"
+done < <(jq -r '"\(.id)\t\(if .active then "active" else "available" end)\t\(.name) (\(.mode), \(.source))"' <<<"$rows")

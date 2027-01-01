@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# tom:summary=Assemble or verify a Tom Arch install ISO staging tree/image from a root image, offline mirror, profiles and boot payload.
+# tom:args=--root DIR --mirror DIR --output DIR [--live DIR|--fixture] [--iso FILE] [--dry-run] | --preflight [--json] [--min-free-gb N] | --verify DIR | --verify-iso FILE
+# tom:hidden=true
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+exec python3 "$ROOT/lib/tom/iso_build.py" "$@"

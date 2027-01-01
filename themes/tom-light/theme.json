@@ -1,0 +1,71 @@
+{
+  "id": "tom-light",
+  "name": "Tom Light",
+  "description": "Tom default light surfaces with a functional blue accent.",
+  "mode": "light",
+  "colors": {
+    "background": "#eceef1",
+    "foreground": "#34383e",
+    "surface": "#f1f3f6",
+    "surface_raised": "#f8f9fb",
+    "border": "#dfe3e8",
+    "muted": "#626871",
+    "accent": "#3478f6",
+    "accent_foreground": "#ffffff",
+    "selection": "#d2dff6",
+    "selection_foreground": "#34383e",
+    "cursor": "#34383e",
+    "black": "#e3e7ec",
+    "red": "#a9342d",
+    "green": "#2f6b4d",
+    "yellow": "#7d5a05",
+    "blue": "#2f66a8",
+    "magenta": "#8a479c",
+    "cyan": "#1a6b6a",
+    "white": "#3b414a",
+    "bright_black": "#6f757d",
+    "bright_red": "#8c2620",
+    "bright_green": "#24563d",
+    "bright_yellow": "#674a02",
+    "bright_blue": "#245590",
+    "bright_magenta": "#763787",
+    "bright_cyan": "#115a59",
+    "bright_white": "#1b1e22"
+  },
+  "typography": {
+    "ui_family": "Inter",
+    "ui_size": 11,
+    "mono_family": "FantasqueSansM Nerd Font Mono",
+    "mono_size": 11
+  },
+  "geometry": {
+    "radius_small": 10,
+    "radius": 20,
+    "radius_large": 24,
+    "border_width": 0,
+    "spacing": 8
+  },
+  "effects": {
+    "shadow": {
+      "color": "#2a323c",
+      "opacity": 0.12,
+      "range": 28,
+      "offset_y": 8
+    },
+    "blur": {
+      "size": 8,
+      "passes": 2
+    }
+  },
+  "icons": {
+    "theme": "Tom"
+  },
+  "cursor": {
+    "theme": "tom-cursors",
+    "size": 24
+  },
+  "toolkit": {
+    "gtk3_theme": "adw-gtk3",
+    "qt_style": "Fusion"
+  }
+}

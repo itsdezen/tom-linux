@@ -1,0 +1,47 @@
+#!/bin/bash
+
+# tom:summary=Detect whether the system has an active hybrid GPU configuration.
+# tom:args=
+# tom:examples=tom hw hybrid-gpu
+
+dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=../lib/tom/hw.sh
+source "$dir/../lib/tom/hw.sh"
+
+# Count display controllers (PCI class 0x03) from the cached sysfs IDs rather
+# than lspci, which reads PCI config space and resumes a runtime-suspended
+# dGPU -- on every menu open, since the menu's Hybrid GPU row asks this.
+pci_devices_path=$(tom_hw_env_path TOM_PCI_DEVICES_PATH "$(tom_hw_sys_path bus/pci/devices)")
+
+multiple_gpus() {
+  local device class count=0
+
+  for device in "$pci_devices_path"/*; do
+    [[ -r $device/class ]] || continue
+    IFS= read -r class <"$device/class" || continue
+    [[ $class == 0x03* ]] && (( count += 1 ))
+  done
+
+  (( count >= 2 ))
+}
+
+if command -v supergfxctl >/dev/null 2>&1; then
+  # A wedged supergfxd blocks its clients forever, and this gate runs while
+  # the menu renders. Bound the query, and treat a daemon that cannot answer
+  # like a machine without supergfxctl: count GPUs instead of hiding hardware
+  # that is really there.
+  status=0
+  if command -v timeout >/dev/null 2>&1; then
+    modes=$(timeout --kill-after=1s 1s supergfxctl -s 2>/dev/null) || status=$?
+  else
+    modes=$(supergfxctl -s 2>/dev/null) || status=$?
+  fi
+
+  if (( status == 124 || status == 137 )); then
+    multiple_gpus
+  else
+    grep -qw Hybrid <<<"$modes"
+  fi
+else
+  multiple_gpus
+fi

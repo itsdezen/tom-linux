@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# tom:summary=Assemble an Arch Linux ARM root staging tree with Tom packages, provisioning, users, services and boot chain.
+# tom:args=--root DIR --platform PLATFORM (--fixture|--base-tar FILE) (--mirror DIR|--repo DIR) --user NAME [--profile recommended|custom|full] [--keyring-dir DIR] [--require-release-keyring] [--allow-scriptlet-errors] [--dry-run]
+# tom:hidden=true
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+exec python3 "$ROOT/lib/tom/root_build.py" "$@"

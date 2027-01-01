@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# tom:summary=Render or check Tom's generated Arch PKGBUILDs from recipe metadata.
+# tom:args=[--check|--stdout] [package...]
+# tom:hidden=true
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+exec python3 "$ROOT/lib/tom/package_recipe.py" "$ROOT" "$@"

@@ -1,0 +1,16 @@
+#!/bin/bash
+# shellcheck source=../lib.sh
+source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/../lib.sh"
+
+set -eo pipefail
+
+# Display power management on the Anduril BlueChip (NY4P9, Snapdragon X2 Elite / Glymur).
+
+limine_config_dir=${TOM_BLUECHIP_LIMINE_CONFIG_DIR:-$(tom_target_path /etc/limine-entry-tool.d)}
+
+if tom-hw-aarch64-qualcomm && tom-hw-match-device-tree anduril,bluechip; then
+  # Enable Panel Self Refresh (msm.psr_enabled=1) on the Samsung ATNA40HQ08-0
+  # 120 Hz OLED panel (DPCD 0x70 = 0x04, PSR2+ET) so the display controller
+  # suspends on static screens (~1.5-1.7 W saved at idle).
+  TOM_BOOT_LIMINE_DROPINS=$limine_config_dir tom_hw_boot_cmdline set bluechip msm.psr_enabled=1
+fi

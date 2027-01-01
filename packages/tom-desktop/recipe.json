@@ -1,0 +1,25 @@
+{
+  "name": "tom-desktop",
+  "pkgrel": 1,
+  "description": "Tom Hyprland and Quickshell desktop configuration, styles, themes and user defaults",
+  "url": "https://github.com/itsdezen/tom-linux",
+  "arch": [
+    "any"
+  ],
+  "license": [
+    "MIT"
+  ],
+  "depends": [
+    "tom",
+    "tom-settings",
+    "tom-cursors",
+    "hyprland",
+    "quickshell"
+  ],
+  "provides": [
+    "tom-desktop-config"
+  ],
+  "conflicts": [
+    "tom-desktop-git"
+  ]
+}

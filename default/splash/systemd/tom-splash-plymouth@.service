@@ -1,0 +1,13 @@
+[Unit]
+Description=Answer a systemd ask-password request through the Tom splash
+Documentation=file:///usr/share/tom/docs/architecture.md
+DefaultDependencies=no
+After=tom-splash.service
+ConditionPathExists=/etc/initrd-release
+
+[Service]
+Type=oneshot
+StandardInput=socket
+StandardOutput=socket
+ExecStart=/usr/lib/tom-splash/ask-password
+TimeoutStartSec=0

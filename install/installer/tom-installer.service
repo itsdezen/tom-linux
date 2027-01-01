@@ -1,0 +1,20 @@
+[Unit]
+Description=Tom terminal installer (kmscon on tty1, plain console without graphics)
+Documentation=file:///tom/installer/install/installer/README.md
+ConditionPathExists=/tom/installer/bin/tom-installer
+After=local-fs.target systemd-udevd.service plymouth-quit-wait.service
+Conflicts=getty@tty1.service
+
+[Service]
+Type=simple
+Environment=TERM=linux
+StandardInput=tty
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+ExecStart=/usr/lib/tom-live/tom-installer-console
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

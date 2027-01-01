@@ -1,0 +1,6 @@
+# Core packages listed in tom-base.packages that have no aarch64 build and are
+# therefore left out of every aarch64 platform's default set by
+# bin/tom-pkg-defaults. Add a package name here when it is in tom-base.packages
+# and must only be installed on x86_64 machines.
+#
+# Currently empty: every default package builds for both architectures.

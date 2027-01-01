@@ -1,0 +1,16 @@
+#!/bin/bash
+
+# tom:summary=Detect whether Vulkan is available.
+# tom:args=
+# tom:hidden=true
+
+dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=../lib/tom/hw.sh
+source "$dir/../lib/tom/hw.sh"
+
+icd_dir=$(tom_hw_env_path TOM_VULKAN_ICD_DIR /usr/share/vulkan/icd.d)
+[[ -d $icd_dir ]] || exit 1
+shopt -s nullglob
+icds=("$icd_dir"/*.json)
+shopt -u nullglob
+(( ${#icds[@]} > 0 ))

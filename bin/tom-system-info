@@ -1,0 +1,131 @@
+#!/bin/bash
+
+# tom:summary=Describe this system: versions, desktop and hardware
+# tom:args=[--json]
+# tom:examples=tom system info | tom system info --json
+
+# Read-only. What cannot be found out is null in the JSON and left out of the
+# text; nothing is guessed. Serial numbers, addresses, and the names of the
+# computer and its user are left out, so the text can be shared. Fixture roots
+# work as in tom rollcall.
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/hw.sh
+source "$ROOT/lib/tom/hw.sh"
+
+json=0
+for arg in "$@"; do
+  case "$arg" in
+    --json) json=1 ;;
+    *) tom_die "system info: unknown argument: $arg" ;;
+  esac
+done
+
+has() { command -v "$1" >/dev/null 2>&1; }
+first_line() { head -n 1 "$1" 2>/dev/null | tr -d '\0' || true; }
+
+version=$(first_line "$ROOT/VERSION")
+os_release=$(tom_hw_env_path TOM_OS_RELEASE /etc/os-release)
+base=""
+if [[ -r $os_release ]]; then
+  # Read, not sourced: the file is data.
+  base=$(sed -n 's/^PRETTY_NAME=//p' "$os_release" | head -n 1 | sed 's/^"\(.*\)"$/\1/')
+fi
+kernel=$(first_line "$(tom_hw_proc_path sys/kernel/osrelease)")
+uptime=$(first_line "$(tom_hw_proc_path uptime)")
+uptime=${uptime%%.*}
+
+compositor=""
+if has hyprctl; then
+  compositor=$(hyprctl version -j 2>/dev/null | jq -r '.version // .tag // empty | tostring' 2>/dev/null) || compositor=""
+fi
+shell=""
+if has quickshell; then
+  shell=$(quickshell --version 2>/dev/null | sed -n 's/^[Qq]uickshell \([0-9][^ ,]*\).*/\1/p' | head -n 1) || shell=""
+fi
+
+# Makers leave placeholders in these fields.
+dmi=$(tom_hw_sys_path class/dmi/id)
+named() {
+  local value
+  value=$(first_line "$1")
+  case "$value" in
+    "" | "To Be Filled"* | "System manufacturer" | "System Product Name" | "Default string" | "Not Specified" | None | Unknown) ;;
+    *) printf '%s' "$value" ;;
+  esac
+}
+vendor=$(named "$dmi/sys_vendor")
+model=$(named "$dmi/product_name")
+[[ -n $model ]] || model=$(named "$(tom_hw_proc_path device-tree/model)")
+[[ -z $vendor || $model == "$vendor"* ]] || model="$vendor${model:+ $model}"
+
+cpuinfo=$(tom_hw_proc_path cpuinfo)
+cpu="" threads=0
+if [[ -r $cpuinfo ]]; then
+  cpu=$(sed -n 's/^model name[[:space:]]*: *//p' "$cpuinfo" | head -n 1)
+  threads=$(grep -c '^processor[[:space:]]*:' "$cpuinfo") || threads=0
+fi
+# ARM processors have no name there, but lscpu knows the common ones.
+if [[ -z $cpu ]] && has lscpu && tom_hw_live; then
+  cpu=$(LC_ALL=C lscpu 2>/dev/null | sed -n 's/^Model name:[[:space:]]*//p' | sort -u | paste -sd, - | sed 's/,/, /g') || cpu=""
+  [[ $cpu != - ]] || cpu=""
+fi
+memory=$(awk '$1 == "MemTotal:" { printf "%.0f", $2 * 1024; exit }' "$(tom_hw_proc_path meminfo)" 2>/dev/null) || memory=""
+
+disk_size="" disk_free=""
+if tom_hw_live; then
+  read -r disk_size disk_free < <(LC_ALL=C df -Pk / 2>/dev/null | awk 'NR == 2 { printf "%.0f %.0f\n", $2 * 1024, $4 * 1024 }') || true
+fi
+
+report=$("$ROOT/bin/tom-rollcall" --json 2>/dev/null) && jq -e 'type == "object"' >/dev/null 2>&1 <<<"$report" || report=null
+
+# Names for the graphics cards, from the list that pciutils ships.
+names='{}'
+if has lspci; then
+  names=$(jq -r '.graphics.gpus // [] | map("\(.vendor[2:]):\(.device[2:])") | unique[]' <<<"$report" 2>/dev/null | while IFS= read -r id; do
+    [[ $id =~ ^[0-9a-f]{4}:[0-9a-f]{4}$ ]] || continue
+    LC_ALL=C lspci -mm -d "$id" 2>/dev/null | head -n 1 | jq -R --arg id "$id" 'split("\"") | select(length > 5) | {($id): "\(.[3]) \(.[5])"}'
+  done | jq -sc 'add // {}') || names='{}'
+fi
+
+info=$(jq -n --arg version "$version" --arg base "$base" --arg kernel "$kernel" --arg machine "$(uname -m)" --arg uptime "$uptime" \
+  --arg compositor "$compositor" --arg shell "$shell" --arg model "$model" --arg cpu "$cpu" --argjson threads "$threads" \
+  --arg memory "$memory" --arg size "$disk_size" --arg free "$disk_free" --argjson report "$report" --argjson names "$names" '
+  def known: if . == "" then null else . end;
+  def number: if test("^[0-9]+$") then tonumber else null end;
+  {
+    tom: ($version | known), base: ($base | known), kernel: ($kernel | known), architecture: $machine,
+    uptime_seconds: ($uptime | number),
+    desktop: {hyprland: ($compositor | known), quickshell: ($shell | known)},
+    hardware: {
+      model: ($model | known), virtual_machine: ($report.virtual_machine? // null), platform: ($report.platform? // null | if . == "unknown" then null else . end),
+      processor: ($cpu | known), threads: (if $threads > 0 then $threads else null end),
+      memory_bytes: ($memory | number),
+      graphics: [$report.graphics?.gpus? // [] | .[] | {
+        name: ($names["\(.vendor[2:]):\(.device[2:])"] // {"0x10de": "NVIDIA", "0x8086": "Intel", "0x1002": "AMD", "0x106b": "Apple"}[.vendor]
+          // "Unknown (\(.vendor[2:]):\(.device[2:]))"),
+        driver: (if .driver == "none" then null else .driver end)}],
+      disk: (if ($size | number) then {size_bytes: ($size | number), free_bytes: ($free | number), filesystem: ($report.storage?.root_fstype? // null | if . == "unknown" then null else . end)} else null end)
+    },
+    hints: ($report.hints? // [])
+  }')
+if ((json)); then
+  printf '%s\n' "$info"
+  exit 0
+fi
+jq -r '
+  def gib: . / 1073741824 * 10 | round / 10 | "\(.) GiB";
+  def row($name): if . == null or . == "" then empty else "\($name): \(.)" end;
+  (.tom | row("Tom")), (.base | row("Based on")), (.kernel | row("Kernel")), (.architecture | row("Architecture")),
+  (.desktop.hyprland | row("Hyprland")), (.desktop.quickshell | row("Quickshell")),
+  (.hardware.model | row("Computer")), (if .hardware.virtual_machine then "Virtual machine: yes" else empty end),
+  (.hardware.processor | row("Processor")), (.hardware.threads | row("Threads")),
+  (if .hardware.memory_bytes then .hardware.memory_bytes | gib | row("Memory") else empty end),
+  (.hardware.graphics[] | .name + (if .driver then " (\(.driver))" else " (no driver)" end) | row("Graphics")),
+  (if .hardware.disk then .hardware.disk | "\(.free_bytes | gib) free of \(.size_bytes | gib)\(if .filesystem then ", \(.filesystem)" else "" end)" | row("Disk") else empty end),
+  (.hints[] | row("Note"))
+' <<<"$info"

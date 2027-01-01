@@ -1,0 +1,13 @@
+#!/bin/bash
+
+# tom:summary=Apply running-kernel-gated sleep settings for HP OmniBook X 14-kr1xxx.
+# tom:args=
+# tom:hidden=true
+
+set -euo pipefail
+dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$dir/../lib/tom/common.sh"
+# shellcheck source=../lib/tom/hw.sh
+source "$dir/../lib/tom/hw.sh"
+tom_hw_apply_hp_omnibook_x14_kr1_sleep "$@"

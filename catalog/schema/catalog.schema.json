@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tom.example/schemas/catalog.schema.json",
+  "title": "Tom app catalog index",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "apps"],
+  "properties": {
+    "version": {
+      "type": "integer",
+      "enum": [1]
+    },
+    "apps": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "description", "package", "desktop"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]*$",
+            "maxLength": 64,
+            "description": "Stable catalog identifier used by tom app commands."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "package": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Package that owns the application and its real .desktop entry."
+          },
+          "desktop": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_][A-Za-z0-9._-]*\\.desktop$",
+            "description": "Basename of the real desktop entry provided by the package."
+          },
+          "category": {
+            "type": "string",
+            "enum": ["network", "graphics", "office", "development", "multimedia", "gaming", "utilities", "system", "accessibility", "other"]
+          },
+          "size": {
+            "type": "string",
+            "pattern": "^~?[0-9]+(\\.[0-9]+)? ?(KB|MB|GB)$"
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Repository of the package. With \"aur\" it is built from the Arch User Repository unless the package lists have it."
+          },
+          "offline": {
+            "type": "boolean",
+            "default": false
+          },
+          "recommended": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      }
+    }
+  }
+}

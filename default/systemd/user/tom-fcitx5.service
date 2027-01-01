@@ -1,0 +1,27 @@
+[Unit]
+Description=Fcitx5 input methods and XCompose sequences
+# Not enabled: config/hypr/input-method.sh starts it with the session, once the
+# user manager knows WAYLAND_DISPLAY and DISPLAY. `tom restart xcompose` and
+# D-Bus activation (default/input-methods/org.fcitx.Fcitx5.service) use it too.
+After=graphical-session.target
+# The wayland connection dies with the compositor, so follow the session rather
+# than linger against a socket that is gone.
+PartOf=graphical-session.target
+# An update over SSH has a live user manager and no graphical session. An
+# fcitx5 started there would reach no client and stay active, so that the next
+# login could not start a working one.
+ConditionEnvironment=WAYLAND_DISPLAY
+# fcitx5 comes with an optional module. Without it Restart= below would try
+# again forever.
+ConditionPathExists=/usr/bin/fcitx5
+
+[Service]
+Type=dbus
+BusName=org.fcitx.Fcitx5
+# Adds the defaults of the modules, then runs `fcitx5 --replace`, which takes
+# the bus name from an fcitx5 started outside the unit.
+ExecStart=/bin/bash /usr/share/tom/config/hypr/input-method.sh run
+# always, not on-failure: fcitx5 exits 0 when it detects another instance owning
+# its bus name, and a clean exit still leaves the user with no input method.
+Restart=always
+RestartSec=2

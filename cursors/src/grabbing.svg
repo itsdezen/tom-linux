@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" data-hotspot="12 12" role="img" aria-label="Closed hand">
+  <path d="M7.2 10.2 C7.2 8.3 9.8 8.3 9.8 9.6 C9.8 7.6 12.5 7.6 12.5 9.2 C12.5 7.8 15.2 7.8 15.2 9.6 C15.2 8.4 17.8 8.5 17.8 10.4 L17.8 15 C17.8 19 15.8 21.4 12.4 21.4 C9.6 21.4 8.2 20.3 7 18.4 L5.4 15.9 C4.6 14.4 5.4 13 7.2 13.2 Z" fill="#000000" stroke="#ffffff" stroke-width="1.4" stroke-linejoin="round"/>
+  <path d="M9.8 9.8 L9.8 12.2 M12.5 9.4 L12.5 12 M15.2 9.8 L15.2 12.2" fill="none" stroke="#ffffff" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

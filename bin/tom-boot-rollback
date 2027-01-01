@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# tom:summary=Replace the root subvolume by a snapshot, with the kernel that belongs to it
+# tom:args=[--config NAME] [--dry-run] <snapshot> | --finish
+# tom:hidden=true
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+exec python3 "$ROOT/lib/tom/boot_rollback.py" "$@"

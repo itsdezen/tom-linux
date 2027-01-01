@@ -1,0 +1,26 @@
+#!/bin/bash
+# What the live ISO shows on the first console: the installer, again after a
+# failure, and a restart when it is done.
+
+set -uo pipefail
+
+# kmscon starts its session with TERM=kmscon (and otherwise an empty
+# environment); the installed root has no kmscon terminfo. Give the installer
+# and its target chroot commands a terminal type it can resolve.
+TERM=linux
+export PATH=/usr/local/bin:/usr/bin HOME=/root LANG=C.UTF-8 TERM
+
+INSTALLER=/tom/installer/bin/tom-installer
+
+while true; do
+  clear
+  if "$INSTALLER" --execute; then
+    echo
+    echo "Tom is installed. Remove the install medium."
+    read -r -p "Press Enter to restart: "
+    exec systemctl reboot
+  fi
+  echo
+  echo "Tom was not installed. A root shell is on the second console (Ctrl+Alt+F2)."
+  read -r -p "Press Enter to start again: "
+done

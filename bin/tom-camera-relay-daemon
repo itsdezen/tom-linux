@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# tom:summary=Run the live-tunable userland webcam relay daemon
+# tom:args=
+# tom:hidden=true
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+exec python3 -B "$ROOT/lib/tom/camera_relay_daemon.py" "$@"

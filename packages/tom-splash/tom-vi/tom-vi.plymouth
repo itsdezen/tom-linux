@@ -1,0 +1,17 @@
+[Plymouth Theme]
+Name=Tom (Tiếng Việt)
+Description=The Tom boot splash in Vietnamese.
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/tom
+ScriptFile=/usr/share/plymouth/themes/tom/tom.script
+Font=Adwaita Sans 12
+MonospaceFont=Adwaita Mono 11
+ConsoleLogBackgroundColor=0x191b1f
+
+[script-env-vars]
+TextPassphrase=Nhập cụm mật khẩu để mở khóa ổ đĩa
+TextPin=Nhập mã PIN để mở khóa ổ đĩa
+TextAgain=Chưa đúng. Hãy thử lại.
+TextCapsLock=Caps Lock đang bật

@@ -1,0 +1,114 @@
+#!/usr/bin/ash
+# Prepares the real root handoff after the splash has started: leaves the
+# splash up across switch_root, writes tom-splash-stop.service into
+# /run/systemd/system for the real root to run before the login screen, a
+# console login or an emergency shell, masks Plymouth's boot splash for this
+# boot, and arranges tom-splash-hold.service for the display handoff. Also
+# called as the busybox run_latehook by packages/tom-splash/tom-splash.hook.
+run=/run/tom-splash
+
+mapper=/dev/mapper
+
+# Whether crypttab $1 names a volume the real root unlocks at boot with a
+# passphrase typed on the console: one without a key file ("-", "none" or no
+# third field), without noauto, and not already open. The boot model keeps
+# the encrypted root in etc/crypttab.initramfs, so /etc/crypttab normally has
+# no cryptroot entry; the /dev/mapper check is Tom's compatibility guard for
+# not-yet-migrated installs until the crypttab-initramfs migration has run.
+asks_passphrase() {
+  local name key options
+  [ -r "$1" ] || return 1
+  while read -r name _ key options _; do
+    case $name in
+      '' | '#'*) continue ;;
+    esac
+    case $key in
+      '' | '-' | none) ;;
+      *) continue ;;
+    esac
+    case ",$options," in
+      *,noauto,*) continue ;;
+    esac
+    [ -e "$mapper/$name" ] && continue
+    return 0
+  done <"$1"
+  return 1
+}
+
+run_late() {
+  session=$(cat "$run/session.pid" 2>/dev/null)
+  if [ -z "$session" ] || ! kill -0 "$session" 2>/dev/null; then
+    /usr/lib/tom-splash/stop
+    return 0
+  fi
+  # A volume asks_passphrase finds asks on the console while the real root
+  # boots, which the splash would cover. Mask Plymouth for this boot first so
+  # it cannot cover that console prompt either.
+  if asks_passphrase /sysroot/etc/crypttab; then
+    mkdir -p /run/systemd/system
+    ln -sf /dev/null /run/systemd/system/plymouth-start.service
+    /usr/lib/tom-splash/stop
+    return 0
+  fi
+
+  # switch_root deletes the initramfs and moves /dev and /sys away, so a splash
+  # that has not finished starting cannot finish afterwards. Wait for one that
+  # has already picked a display; stop one still waiting for a GPU or already
+  # dead instead of stalling the boot.
+  if [ ! -e "$run/ready" ] && [ -e "$run/starting" ]; then
+    i=0
+    while [ ! -e "$run/ready" ] && kill -0 "$session" 2>/dev/null && [ "$i" -lt 50 ]; do
+      sleep 0.1
+      i=$((i + 1))
+    done
+  fi
+  if [ ! -e "$run/ready" ] || ! kill -0 "$session" 2>/dev/null; then
+    /usr/lib/tom-splash/stop
+    return 0
+  fi
+
+  # The real root keeps the /dev/shm the session mounted as its own.
+  rm -f "$run/shm"
+
+  # Plymouth's boot splash stays installed for shutdown, but must not start
+  # again in the real root.
+  mkdir -p /run/systemd/system
+  ln -sf /dev/null /run/systemd/system/plymouth-start.service
+
+  cat >/run/systemd/system/tom-splash-stop.service <<'UNIT'
+[Unit]
+Description=Take down the Tom boot splash
+# sysinit.target conflicts with emergency mode; do not pull it in here.
+DefaultDependencies=no
+After=systemd-user-sessions.service
+Before=display-manager.service getty@tty1.service emergency.service rescue.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=-/bin/sh /usr/lib/tom-splash/stop
+UNIT
+
+  # After switch_root, seatd may not be able to reopen the VT to restore it.
+  # Reset the emergency console through systemd before it asks for input.
+  mkdir -p /run/systemd/system/emergency.service.d
+  cat >/run/systemd/system/emergency.service.d/tom-splash.conf <<'UNIT'
+[Service]
+TTYReset=yes
+UNIT
+
+  for target in graphical multi-user emergency rescue; do
+    mkdir -p "/run/systemd/system/$target.target.wants"
+    ln -sf ../tom-splash-stop.service "/run/systemd/system/$target.target.wants/"
+  done
+
+  # The splash's displays stay open over the stop for the login screen or the
+  # desktop to take (default/splash/hold); only a graphical boot has one.
+  ln -sf /usr/lib/systemd/system/tom-splash-hold.service \
+    /run/systemd/system/graphical.target.wants/tom-splash-hold.service
+  return 0
+}
+
+case ${0##*/} in
+  late) run_late ;;
+esac

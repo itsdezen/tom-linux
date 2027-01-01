@@ -1,0 +1,22 @@
+{
+  "name": "linux-tom",
+  "pkgrel": 1,
+  "description": "Tom default kernel contract package (platform Linux kernel provider)",
+  "url": "https://github.com/itsdezen/tom-linux",
+  "arch": [
+    "x86_64",
+    "aarch64"
+  ],
+  "license": [
+    "MIT"
+  ],
+  "depends": [
+    "linux"
+  ],
+  "provides": [
+    "linux-tom-kernel"
+  ],
+  "conflicts": [
+    "linux-tom-git"
+  ]
+}

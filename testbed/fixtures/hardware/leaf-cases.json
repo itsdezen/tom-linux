@@ -1,0 +1,2253 @@
+{
+  "cases": [
+    {
+      "name": "intel cpu installs microcode",
+      "leaf": "cpu-microcode.sh",
+      "arch": "x86_64",
+      "files": {
+        "proc/cpuinfo": "vendor_id\t: GenuineIntel\n"
+      },
+      "expected_pkg_calls": [
+        "intel-ucode"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "amd cpu installs microcode",
+      "leaf": "cpu-microcode.sh",
+      "arch": "x86_64",
+      "files": {
+        "proc/cpuinfo": "vendor_id\t: AuthenticAMD\n"
+      },
+      "expected_pkg_calls": [
+        "amd-ucode"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "cpu microcode skipped in a virtual machine",
+      "leaf": "cpu-microcode.sh",
+      "arch": "x86_64",
+      "files": {
+        "proc/cpuinfo": "vendor_id\t: GenuineIntel\n"
+      },
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "stub_outputs": {
+        "systemd-detect-virt": {
+          "stdout": "kvm\n",
+          "status": 0
+        }
+      }
+    },
+    {
+      "name": "vulkan intel ivy bridge",
+      "leaf": "vulkan.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x0166",
+          "class": "0x030000",
+          "driver": "i915"
+        }
+      ],
+      "expected_pkg_calls": [
+        "vulkan-intel"
+      ]
+    },
+    {
+      "name": "vulkan amd gpu",
+      "leaf": "vulkan.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:03:00.0",
+          "vendor": "0x1002",
+          "device": "0x744c",
+          "class": "0x030000",
+          "driver": "amdgpu"
+        }
+      ],
+      "expected_pkg_calls": [
+        "vulkan-radeon"
+      ]
+    },
+    {
+      "name": "vulkan apple gpu",
+      "leaf": "vulkan.sh",
+      "arch": "aarch64",
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x106b",
+          "device": "0x003f",
+          "class": "0x030000"
+        }
+      ],
+      "expected_pkg_calls": [
+        "vulkan-asahi"
+      ]
+    },
+    {
+      "name": "vulkan qualcomm adreno",
+      "leaf": "vulkan.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "lenovo,yoga-slim7x",
+        "qcom,x1e80100"
+      ],
+      "uefi": true,
+      "expected_pkg_calls": [
+        "vulkan-freedreno"
+      ]
+    },
+    {
+      "name": "vulkan mali panthor",
+      "leaf": "vulkan.sh",
+      "arch": "aarch64",
+      "symlinks": {
+        "sys/class/drm/card0/device/driver": "../../../../bus/platform/drivers/panthor"
+      },
+      "expected_pkg_calls": [
+        "vulkan-panfrost"
+      ]
+    },
+    {
+      "name": "vulkan no gpu",
+      "leaf": "vulkan.sh",
+      "arch": "x86_64",
+      "expected_pkg_calls": []
+    },
+    {
+      "name": "vulkan pre-gen7 intel skipped",
+      "leaf": "vulkan.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x2a12",
+          "class": "0x030000",
+          "driver": "i915"
+        }
+      ],
+      "expected_pkg_calls": []
+    },
+    {
+      "name": "vulkan gma500 shared id skipped",
+      "leaf": "vulkan.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x0be1",
+          "class": "0x030000",
+          "driver": "gma500"
+        }
+      ],
+      "expected_pkg_calls": []
+    },
+    {
+      "name": "vulkan hybrid intel and amd",
+      "leaf": "vulkan.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x0166",
+          "class": "0x030000",
+          "driver": "i915"
+        },
+        {
+          "bdf": "0000:03:00.0",
+          "vendor": "0x1002",
+          "device": "0x744c",
+          "class": "0x030000",
+          "driver": "amdgpu"
+        }
+      ],
+      "expected_pkg_calls": [
+        "vulkan-intel vulkan-radeon"
+      ]
+    },
+    {
+      "name": "nvidia n1x leaves driver to platform policy",
+      "leaf": "nvidia.sh",
+      "arch": "aarch64",
+      "acpi": [
+        "NVDA0200:00"
+      ],
+      "expected_pkg_calls": [],
+      "expected_stdout_contains": "NVIDIA N1x platform detected"
+    },
+    {
+      "name": "nvidia gsp turing packages and config",
+      "leaf": "nvidia.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x10de",
+          "device": "0x2684",
+          "class": "0x030000"
+        }
+      ],
+      "expected_pkg_calls": [
+        "linux-tom-nvidia-open nvidia-utils libva-nvidia-driver nvidia-container-toolkit"
+      ],
+      "expected_file_contents": {
+        "target/etc/modprobe.d/nvidia-tom.conf": "options nvidia_drm modeset=1\n",
+        "target/etc/mkinitcpio.conf.d/nvidia-tom.conf": "MODULES+=(nvidia nvidia_modeset nvidia_uvm nvidia_drm)\n"
+      },
+      "expected_services": []
+    },
+    {
+      "name": "nvidia gsp on the arch kernel uses its module package",
+      "leaf": "nvidia.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x10de",
+          "device": "0x2684",
+          "class": "0x030000"
+        }
+      ],
+      "pkg_present": [
+        "linux"
+      ],
+      "expected_pkg_calls": [
+        "nvidia-open nvidia-utils libva-nvidia-driver nvidia-container-toolkit"
+      ]
+    },
+    {
+      "name": "nvidia gsp powerd with battery and acpi nvcf",
+      "leaf": "nvidia.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x10de",
+          "device": "0x2684",
+          "class": "0x030000"
+        }
+      ],
+      "acpi": [
+        "NVDA0820:00"
+      ],
+      "files": {
+        "sys/class/power_supply/BAT0/present": "1\n",
+        "sys/class/power_supply/BAT0/type": "Battery\n"
+      },
+      "expected_pkg_calls": [
+        "linux-tom-nvidia-open nvidia-utils libva-nvidia-driver nvidia-container-toolkit"
+      ],
+      "expected_services": [
+        "nvidia-powerd.service"
+      ]
+    },
+    {
+      "name": "nvidia gsp battery without acpi nvcf has no powerd",
+      "leaf": "nvidia.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x10de",
+          "device": "0x2684",
+          "class": "0x030000"
+        }
+      ],
+      "files": {
+        "sys/class/power_supply/BAT0/present": "1\n",
+        "sys/class/power_supply/BAT0/type": "Battery\n"
+      },
+      "expected_pkg_calls": [
+        "linux-tom-nvidia-open nvidia-utils libva-nvidia-driver nvidia-container-toolkit"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "nvidia non-gsp falls back to dkms",
+      "leaf": "nvidia.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x10de",
+          "device": "0x1b80",
+          "class": "0x030000"
+        }
+      ],
+      "expected_pkg_calls": [
+        "nvidia-580xx-dkms nvidia-580xx-utils nvidia-container-toolkit"
+      ]
+    },
+    {
+      "name": "nvidia non-gsp keeps installed 580xx kernel package",
+      "leaf": "nvidia.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x10de",
+          "device": "0x1b80",
+          "class": "0x030000"
+        }
+      ],
+      "pkg_present": [
+        "linux-tom-nvidia-580xx"
+      ],
+      "expected_pkg_calls": [
+        "linux-tom-nvidia-580xx nvidia-580xx-utils nvidia-container-toolkit"
+      ]
+    },
+    {
+      "name": "nvidia non-gsp on tom kernel",
+      "leaf": "nvidia.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x10de",
+          "device": "0x1b80",
+          "class": "0x030000"
+        }
+      ],
+      "pkg_present": [
+        "linux-tom"
+      ],
+      "files": {
+        "target/usr/lib/modules/6.12.0/pkgbase": "linux-tom\n"
+      },
+      "expected_pkg_calls": [
+        "linux-tom-nvidia-580xx nvidia-580xx-utils nvidia-container-toolkit"
+      ]
+    },
+    {
+      "name": "nvidia unsupported kepler bails without config",
+      "leaf": "nvidia.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x10de",
+          "device": "0x1004",
+          "class": "0x030000"
+        }
+      ],
+      "expected_pkg_calls": [],
+      "expected_stdout_contains": "No compatible driver",
+      "expected_absent": [
+        "target/etc/modprobe.d/nvidia-tom.conf",
+        "target/etc/mkinitcpio.conf.d/nvidia-tom.conf"
+      ]
+    },
+    {
+      "name": "nvidia absent is a no-op",
+      "leaf": "nvidia.sh",
+      "arch": "x86_64",
+      "expected_pkg_calls": []
+    },
+    {
+      "name": "intel vaapi broadwell",
+      "leaf": "intel/video-acceleration.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x1606",
+          "class": "0x030000"
+        }
+      ],
+      "expected_pkg_calls": [
+        "intel-media-driver libvpl vpl-gpu-rt"
+      ]
+    },
+    {
+      "name": "intel vaapi haswell",
+      "leaf": "intel/video-acceleration.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x0416",
+          "class": "0x030000"
+        }
+      ],
+      "expected_pkg_calls": [
+        "libva-intel-driver"
+      ]
+    },
+    {
+      "name": "intel vaapi hybrid haswell and arc",
+      "leaf": "intel/video-acceleration.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x0416",
+          "class": "0x030000"
+        },
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x8086",
+          "device": "0x56a6",
+          "class": "0x030000"
+        }
+      ],
+      "expected_pkg_calls": [
+        "intel-media-driver libvpl vpl-gpu-rt",
+        "libva-intel-driver"
+      ]
+    },
+    {
+      "name": "intel vaapi pre-gm45 no package",
+      "leaf": "intel/video-acceleration.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x2a02",
+          "class": "0x030000"
+        }
+      ],
+      "expected_pkg_calls": []
+    },
+    {
+      "name": "low memory 4 gib",
+      "leaf": "low-memory.sh",
+      "files": {
+        "proc/meminfo": "MemTotal:        4000000 kB\nMemFree: 1000 kB\n"
+      },
+      "expected_pkg_calls": [],
+      "expected_file_contents": {
+        "target/etc/systemd/system/user.slice.d/zz-tom-low-memory.conf": "# <=8 GiB machines: see install/hardware/low-memory.sh.\n[Slice]\nMemoryMin=12.5%\n",
+        "target/etc/systemd/system/user-.slice.d/zz-tom-low-memory.conf": "# <=8 GiB machines: see install/hardware/low-memory.sh.\n[Slice]\nMemoryMin=12.5%\n",
+        "target/etc/systemd/system/user@.service.d/zz-tom-low-memory.conf": "# <=8 GiB machines: see install/hardware/low-memory.sh.\n[Service]\nMemoryMin=12.5%\n",
+        "target/etc/systemd/user/session.slice.d/zz-tom-low-memory.conf": "# <=8 GiB machines: see install/hardware/low-memory.sh.\n[Slice]\nMemoryMin=12.5%\n",
+        "target/etc/systemd/zram-generator.conf.d/95-tom-low-memory.conf": "# <=16 GiB machines: full-RAM zstd zram; see install/hardware/low-memory.sh.\n[zram0]\nzram-size = ram\ncompression-algorithm = zstd\n",
+        "target/etc/sysctl.d/zz-tom-low-memory.conf": "# <=16 GiB machines: compress cold app.slice pages to RAM-backed zram instead of\n# evicting executable page cache to disk (session.slice has MemorySwapMax=0);\n# see install/hardware/low-memory.sh.\nvm.swappiness=100\n"
+      },
+      "expected_absent": [
+        "target/etc/sysctl.d/99-tom-watermark.conf"
+      ]
+    },
+    {
+      "name": "low memory 8 gib boundary",
+      "leaf": "low-memory.sh",
+      "files": {
+        "proc/meminfo": "MemTotal:        9437184 kB\n"
+      },
+      "expected_file_contains": {
+        "target/etc/systemd/system/user.slice.d/zz-tom-low-memory.conf": "MemoryMin=12.5%",
+        "target/etc/systemd/zram-generator.conf.d/95-tom-low-memory.conf": "compression-algorithm = zstd"
+      }
+    },
+    {
+      "name": "low memory 16 gib uses zram swappiness",
+      "leaf": "low-memory.sh",
+      "files": {
+        "proc/meminfo": "MemTotal:        16000000 kB\n"
+      },
+      "expected_file_contents": {
+        "target/etc/systemd/zram-generator.conf.d/95-tom-low-memory.conf": "# <=16 GiB machines: full-RAM zstd zram; see install/hardware/low-memory.sh.\n[zram0]\nzram-size = ram\ncompression-algorithm = zstd\n",
+        "target/etc/sysctl.d/zz-tom-low-memory.conf": "# <=16 GiB machines: compress cold app.slice pages to RAM-backed zram instead of\n# evicting executable page cache to disk (session.slice has MemorySwapMax=0);\n# see install/hardware/low-memory.sh.\nvm.swappiness=100\n"
+      },
+      "expected_absent": [
+        "target/etc/systemd/system/user.slice.d/zz-tom-low-memory.conf",
+        "target/etc/sysctl.d/99-tom-watermark.conf"
+      ]
+    },
+    {
+      "name": "low memory 32 gib uses watermark 50",
+      "leaf": "low-memory.sh",
+      "files": {
+        "proc/meminfo": "MemTotal:        32000000 kB\n"
+      },
+      "expected_file_contains": {
+        "target/etc/sysctl.d/99-tom-watermark.conf": "vm.watermark_scale_factor=50\n"
+      },
+      "expected_absent": [
+        "target/etc/systemd/zram-generator.conf.d/95-tom-low-memory.conf",
+        "target/etc/sysctl.d/zz-tom-low-memory.conf"
+      ]
+    },
+    {
+      "name": "low memory 128 gib uses watermark 10",
+      "leaf": "low-memory.sh",
+      "files": {
+        "proc/meminfo": "MemTotal:        128000000 kB\n"
+      },
+      "expected_file_contains": {
+        "target/etc/sysctl.d/99-tom-watermark.conf": "vm.watermark_scale_factor=10\n"
+      }
+    },
+    {
+      "name": "low memory empty meminfo no-op",
+      "leaf": "low-memory.sh",
+      "files": {
+        "proc/meminfo": "MemFree: 1000 kB\n"
+      },
+      "expected_pkg_calls": [],
+      "expected_absent": [
+        "target/etc/sysctl.d/zz-tom-low-memory.conf",
+        "target/etc/sysctl.d/99-tom-watermark.conf"
+      ]
+    },
+    {
+      "name": "speaker tuning match installs lv2 plugins",
+      "leaf": "speaker-tuning.sh",
+      "stub_outputs": {
+        "tom-audio-tuning": {
+          "status": 0,
+          "stdout": ""
+        }
+      },
+      "expected_pkg_calls": [
+        "lsp-plugins-lv2"
+      ]
+    },
+    {
+      "name": "speaker tuning no match",
+      "leaf": "speaker-tuning.sh",
+      "stub_outputs": {
+        "tom-audio-tuning": {
+          "status": 1,
+          "stdout": ""
+        }
+      },
+      "expected_pkg_calls": []
+    },
+    {
+      "name": "speaker tuning helper missing",
+      "leaf": "speaker-tuning.sh",
+      "expected_pkg_calls": []
+    },
+    {
+      "name": "all leaves with no hardware",
+      "leaf": "all.sh",
+      "arch": "x86_64",
+      "stub_outputs": {
+        "tom-audio-tuning": {
+          "status": 1,
+          "stdout": ""
+        }
+      },
+      "expected_pkg_calls": [],
+      "expected_absent": [
+        "target/etc/sysctl.d/zz-tom-low-memory.conf",
+        "target/etc/modprobe.d/nvidia-tom.conf"
+      ],
+      "expected_services": [
+        "bluetooth.service"
+      ]
+    },
+    {
+      "name": "network runs with empty target",
+      "leaf": "network.sh",
+      "expected_pkg_calls": [],
+      "expected_services": []
+    },
+    {
+      "name": "bluetooth enables service",
+      "leaf": "bluetooth.sh",
+      "expected_pkg_calls": [],
+      "expected_services": [
+        "bluetooth.service"
+      ]
+    },
+    {
+      "name": "bluetooth privacy writes device privacy",
+      "leaf": "bluetooth-privacy.sh",
+      "env": {
+        "TOM_FIRST_INSTALL": "1"
+      },
+      "files": {
+        "target/etc/bluetooth/main.conf": "[General]\nName = tom\n[Policy]\nReconnectAttempts=1\n"
+      },
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/bluetooth/main.conf": "[General]\nPrivacy = device\nName = tom\n"
+      }
+    },
+    {
+      "name": "wireless regdom derives country from timezone",
+      "leaf": "set-wireless-regdom.sh",
+      "files": {
+        "zone.tab": "FR\tEurope/Paris\tEurope/Paris\n",
+        "target/etc/conf.d/wireless-regdom": "# local\nWIRELESS_REGDOM=\"00\"\n"
+      },
+      "symlinks": {
+        "target/etc/localtime": "/usr/share/zoneinfo/Europe/Paris"
+      },
+      "env": {
+        "TOM_ZONE_TAB": "{root}/zone.tab"
+      },
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contents": {
+        "target/etc/conf.d/wireless-regdom": "# Tom time zone\nWIRELESS_REGDOM=\"FR\"\n# local\nWIRELESS_REGDOM=\"00\"\n"
+      }
+    },
+    {
+      "name": "fix fkeys writes toprow modprobe config",
+      "leaf": "fix-fkeys.sh",
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/modprobe.d/tom-toprow.conf": "options hid_apple fnmode=1\noptions hid_asus fnlock_default=0"
+      }
+    },
+    {
+      "name": "fix synaptic touchpad no-op without live psmouse",
+      "leaf": "fix-synaptic-touchpad.sh",
+      "expected_pkg_calls": [],
+      "expected_services": []
+    },
+    {
+      "name": "xbox controllers skips dkms when xpadneo present",
+      "leaf": "xbox-controllers.sh",
+      "pkg_present": [
+        "xpadneo-dkms"
+      ],
+      "expected_pkg_calls": [],
+      "expected_services": []
+    },
+    {
+      "name": "gpu memory raises integrated AMD APU limit",
+      "leaf": "gpu-memory.sh",
+      "pci": [
+        {
+          "bdf": "0000:05:00.0",
+          "vendor": "0x1002",
+          "device": "0x1586",
+          "class": "0x030000"
+        }
+      ],
+      "files": {
+        "proc/meminfo": "MemTotal:       67108864 kB\n",
+        "sys/bus/pci/devices/0000:05:00.0/hwmon/hwmon0/in1_label": "vddnb\n"
+      },
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contents": {
+        "target/etc/limine-entry-tool.d/amd-gpu-memory.conf": "KERNEL_CMDLINE[default]+=\" ttm.pages_limit=14680064\"\n"
+      },
+      "env": {
+        "TOM_PAGE_SIZE": "4096"
+      }
+    },
+    {
+      "name": "amd rocm installs userspace monitoring packages",
+      "leaf": "amd/rocm.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:03:00.0",
+          "vendor": "0x1002",
+          "device": "0x744c",
+          "class": "0x030000"
+        }
+      ],
+      "expected_pkg_calls": [
+        "rocminfo amdsmi rocm-smi-lib"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "intel sof firmware package",
+      "leaf": "intel/sof-firmware.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:00:1f.3",
+          "vendor": "0x8086",
+          "device": "0x7a50",
+          "class": "0x040380"
+        }
+      ],
+      "expected_pkg_calls": [
+        "sof-firmware"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "intel thermald enabled on battery laptop",
+      "leaf": "intel/thermald.sh",
+      "arch": "x86_64",
+      "files": {
+        "proc/cpuinfo": "vendor_id\t: GenuineIntel\nmodel\t\t: 142\n",
+        "sys/class/power_supply/BAT0/present": "1\n",
+        "sys/class/power_supply/BAT0/type": "Battery\n"
+      },
+      "expected_pkg_calls": [
+        "thermald"
+      ],
+      "expected_services": [
+        "thermald.service"
+      ]
+    },
+    {
+      "name": "intel lpmd writes meteor lake dropin",
+      "leaf": "intel/lpmd.sh",
+      "arch": "x86_64",
+      "files": {
+        "proc/cpuinfo": "vendor_id\t: GenuineIntel\nmodel\t\t: 170\n",
+        "sys/class/power_supply/BAT0/present": "1\n",
+        "sys/class/power_supply/BAT0/type": "Battery\n"
+      },
+      "expected_pkg_calls": [
+        "intel-lpmd"
+      ],
+      "expected_services": [
+        "intel_lpmd.service"
+      ],
+      "expected_file_contents": {
+        "target/etc/systemd/system/intel_lpmd.service.d/10-tom-mtl.conf": "[Service]\nExecStart=\nExecStart=/usr/bin/intel_lpmd --systemd --dbus-enable -c /etc/intel_lpmd/tom-mtl.xml\n"
+      }
+    },
+    {
+      "name": "intel wifi7 eht disabled for be200",
+      "leaf": "intel/fix-wifi7-eht.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:00:14.3",
+          "vendor": "0x8086",
+          "device": "0xe440",
+          "class": "0x028000"
+        }
+      ],
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/modprobe.d/iwlwifi-disable-eht.conf": "options iwlwifi disable_11be=Y"
+      }
+    },
+    {
+      "name": "intel fred sets panther lake cmdline",
+      "leaf": "intel/fred.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x7d40",
+          "class": "0x030000"
+        }
+      ],
+      "stub_outputs": {
+        "lspci": {
+          "status": 0,
+          "stdout": "00:02.0 VGA compatible controller: Intel Panther Lake\n"
+        }
+      },
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contents": {
+        "target/etc/limine-entry-tool.d/intel-panther-lake-fred.conf": "KERNEL_CMDLINE[default]+=\" fred=on\"\n"
+      }
+    },
+    {
+      "name": "intel ipu7 camera installs drivers and video group",
+      "leaf": "intel/ipu7-camera.sh",
+      "arch": "x86_64",
+      "files": {
+        "sys/bus/acpi/devices/OVTI08F4:00/hid": "OVTI08F4\n"
+      },
+      "expected_pkg_calls": [
+        "intel-ipu7-drivers-dkms v4l2loopback-dkms intel-ipu7-camera"
+      ],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/var/lib/tom/provisioning/groups": "video\n"
+      }
+    },
+    {
+      "name": "elgato camlink installs relay and udev rule",
+      "leaf": "fix-elgato-camlink-4k.sh",
+      "arch": "x86_64",
+      "files": {
+        "sys/bus/usb/devices/1-1/product": "Cam Link 4K\n"
+      },
+      "expected_pkg_calls": [
+        "v4l2loopback-dkms v4l2loopback-utils v4l2-relayd"
+      ],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/udev/rules.d/71-elgato-camlink-4k.rules": "SUBSYSTEM==\"video4linux\""
+      }
+    },
+    {
+      "name": "dell xps haptic touchpad package",
+      "leaf": "dell-xps-touchpad-haptics.sh",
+      "arch": "x86_64",
+      "files": {
+        "sys/class/dmi/id/product_name": "XPS 13 9350\n"
+      },
+      "dirs": [
+        "sys/bus/i2c/devices/i2c-VEN_06CB:00"
+      ],
+      "expected_pkg_calls": [
+        "dell-xps-touchpad-haptics"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "asus rog installs asusctl",
+      "leaf": "asus-rog.sh",
+      "files": {
+        "sys/class/dmi/id/sys_vendor": "ASUSTeK COMPUTER INC.\n",
+        "sys/class/dmi/id/product_family": "ROG Zephyrus\n"
+      },
+      "expected_pkg_calls": [
+        "asusctl"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "framework 16 installs qmk hid",
+      "leaf": "framework16.sh",
+      "files": {
+        "sys/class/dmi/id/sys_vendor": "Framework\n",
+        "sys/class/dmi/id/product_name": "Framework Laptop 16\n"
+      },
+      "expected_pkg_calls": [
+        "qmk-hid"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "framework 16 udev rule installed",
+      "leaf": "framework/qmk-hid.sh",
+      "files": {
+        "sys/class/dmi/id/sys_vendor": "Framework\n",
+        "sys/class/dmi/id/product_name": "Framework Laptop 16\n"
+      },
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/udev/rules.d/50-framework16-qmk-hid.rules": "ATTRS{idVendor}==\"32ac\""
+      }
+    },
+    {
+      "name": "razer laptop installs openrazer and queues group",
+      "leaf": "razer.sh",
+      "files": {
+        "sys/class/dmi/id/sys_vendor": "Razer\n"
+      },
+      "expected_pkg_calls": [
+        "linux-tom-openrazer openrazer-driver"
+      ],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/var/lib/tom/provisioning/groups": "openrazer\n"
+      }
+    },
+    {
+      "name": "surface x86 installs marvell firmware",
+      "leaf": "surface.sh",
+      "arch": "x86_64",
+      "files": {
+        "sys/class/dmi/id/sys_vendor": "Microsoft Corporation\n",
+        "sys/class/dmi/id/product_name": "Surface Laptop 3\n"
+      },
+      "expected_pkg_calls": [
+        "linux-firmware-marvell"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "apple t2 packages configs and services",
+      "leaf": "apple/fix-t2.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:00:1c.0",
+          "vendor": "0x106b",
+          "device": "0x1801",
+          "class": "0x060400"
+        }
+      ],
+      "expected_pkg_calls": [
+        "linux-t2 linux-t2-headers apple-t2-audio-config apple-bcm-firmware-fetcher t2fanrd"
+      ],
+      "expected_services": [
+        "t2fanrd.service"
+      ],
+      "expected_file_contains": {
+        "target/etc/modules-load.d/t2.conf": "t2bce_vhci\nhci_bcm4377\n",
+        "target/etc/mkinitcpio.conf.d/apple-t2.conf": "MODULES+=(t2bce_vhci? usbhid hid_apple hid_generic xhci_pci xhci_hcd)",
+        "target/etc/t2fand.conf": "low_temp=55",
+        "target/etc/limine-entry-tool.d/t2-mac.conf": "intel_iommu=on iommu=pt pm_async=off mem_sleep_default=deep"
+      }
+    },
+    {
+      "name": "apple broadcom wl driver package",
+      "leaf": "fix-bcm43xx.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:02:00.0",
+          "vendor": "0x14e4",
+          "device": "0x43a0",
+          "class": "0x028000"
+        }
+      ],
+      "expected_pkg_calls": [
+        "broadcom-wl-dkms linux-headers"
+      ],
+      "expected_services": [],
+      "expected_file_contents": {
+        "target/etc/modules-load.d/tom-bcm43xx.conf": "wl\n"
+      }
+    },
+    {
+      "name": "bcm4352 wifi queues wl driver and headers",
+      "leaf": "fix-bcm43xx.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:02:00.0",
+          "vendor": "0x14e4",
+          "device": "0x43b1",
+          "class": "0x028000"
+        }
+      ],
+      "expected_pkg_calls": [
+        "broadcom-wl-dkms linux-headers"
+      ],
+      "expected_services": [],
+      "expected_file_contents": {
+        "target/etc/modules-load.d/tom-bcm43xx.conf": "wl\n"
+      }
+    },
+    {
+      "name": "bcm4331 wifi queues wl driver and headers",
+      "leaf": "fix-bcm43xx.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:02:00.0",
+          "vendor": "0x14e4",
+          "device": "0x4331",
+          "class": "0x028000"
+        }
+      ],
+      "expected_pkg_calls": [
+        "broadcom-wl-dkms linux-headers"
+      ],
+      "expected_services": [],
+      "expected_file_contents": {
+        "target/etc/modules-load.d/tom-bcm43xx.conf": "wl\n"
+      }
+    },
+    {
+      "name": "bcm4352 wifi on aarch64 reports x86 only",
+      "leaf": "fix-bcm43xx.sh",
+      "arch": "aarch64",
+      "pci": [
+        {
+          "bdf": "0000:02:00.0",
+          "vendor": "0x14e4",
+          "device": "0x43b1",
+          "class": "0x028000"
+        }
+      ],
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_stdout_contains": "x86_64-only",
+      "expected_absent": [
+        "target/etc/modules-load.d/tom-bcm43xx.conf"
+      ]
+    },
+    {
+      "name": "marvell pci network installs firmware",
+      "leaf": "marvell-network.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:03:00.0",
+          "vendor": "0x11ab",
+          "device": "0x2b38",
+          "class": "0x028000"
+        }
+      ],
+      "expected_pkg_calls": [
+        "linux-firmware-marvell"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "marvell usb network installs firmware",
+      "leaf": "marvell-network.sh",
+      "arch": "x86_64",
+      "files": {
+        "sys/bus/usb/devices/1-1/idVendor": "11ab\n",
+        "sys/bus/usb/devices/1-1/idProduct": "2b38\n",
+        "sys/bus/usb/devices/1-1/1-1:1.0/bInterfaceClass": "02\n"
+      },
+      "expected_pkg_calls": [
+        "linux-firmware-marvell"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "marvell non-network pci ignored",
+      "leaf": "marvell-network.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:04:00.0",
+          "vendor": "0x11ab",
+          "device": "0x1234",
+          "class": "0x010601"
+        }
+      ],
+      "expected_pkg_calls": [],
+      "expected_services": []
+    },
+    {
+      "name": "marvell surface fallback installs firmware",
+      "leaf": "marvell-network.sh",
+      "arch": "x86_64",
+      "files": {
+        "sys/class/dmi/id/sys_vendor": "Microsoft Corporation\n",
+        "sys/class/dmi/id/product_name": "Surface Laptop 3\n"
+      },
+      "expected_pkg_calls": [
+        "linux-firmware-marvell"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "apple brcmfmac supplicant quirk on t2 mac",
+      "leaf": "apple/fix-brcmfmac-supplicant.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:00:1c.0",
+          "vendor": "0x106b",
+          "device": "0x1801",
+          "class": "0x060400"
+        }
+      ],
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contents": {
+        "target/etc/modprobe.d/brcmfmac.conf": "# Broadcom's firmware supplicant and authenticator fail the WPA four-way\n# handshake on Apple hardware, which surfaces as a rejected password. Disable\n# both so wpa_supplicant performs the handshake instead.\noptions brcmfmac feature_disable=0x82000\n"
+      }
+    },
+    {
+      "name": "apple brcmfmac supplicant skipped on apple silicon",
+      "leaf": "apple/fix-brcmfmac-supplicant.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "apple,j314s"
+      ],
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_absent": [
+        "target/etc/modprobe.d/brcmfmac.conf"
+      ]
+    },
+    {
+      "name": "apple mbp12 brcmfmac hibernate dropins",
+      "leaf": "apple/fix-brcmfmac-hibernate.sh",
+      "arch": "x86_64",
+      "files": {
+        "sys/class/dmi/id/product_name": "MacBookPro12,1\n"
+      },
+      "pci": [
+        {
+          "bdf": "0000:02:00.0",
+          "vendor": "0x14e4",
+          "device": "0x43ba",
+          "class": "0x028000"
+        }
+      ],
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/systemd/system/systemd-hibernate.service.d/tom-brcmfmac.conf": "ExecStartPre=/usr/bin/tom-hw-system-sleep-brcmfmac pre"
+      }
+    },
+    {
+      "name": "apple facetimehd installs dkms and fetcher",
+      "leaf": "apple/fix-facetimehd.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x14e4",
+          "device": "0x1570",
+          "class": "0x048000"
+        }
+      ],
+      "expected_pkg_calls": [
+        "facetimehd-dkms",
+        "facetimehd-firmware-fetcher"
+      ],
+      "expected_services": [
+        "facetimehd-firmware-fetcher.service"
+      ],
+      "expected_file_contains": {
+        "target/etc/systemd/system/systemd-hibernate.service.d/tom-facetimehd.conf": "ExecStartPre=/usr/bin/tom-hw-system-sleep-facetimehd pre"
+      }
+    },
+    {
+      "name": "apple mbp16 gpu order pins cmdline and modules",
+      "leaf": "apple/fix-mbp16-1-gpu-order.sh",
+      "arch": "x86_64",
+      "files": {
+        "sys/class/dmi/id/product_name": "MacBookPro16,1\n"
+      },
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/limine-entry-tool.d/mbp16-1-gpu-order.conf": "apple_gmux.force_igd=1",
+        "target/etc/mkinitcpio.conf.d/mbp16-1-gpu-order.conf": "MODULES+=(apple_gmux i915)",
+        "target/etc/modprobe.d/mbp16-1-gpu-order.conf": "softdep i915 pre: apple_gmux"
+      }
+    },
+    {
+      "name": "apple silicon installs Asahi hardware packages",
+      "leaf": "apple/aarch64-apple.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "apple,j416c",
+        "apple,t6021",
+        "apple,arm-platform"
+      ],
+      "expected_pkg_calls": [
+        "linux-asahi linux-asahi-headers mkinitcpio-asahi uboot-asahi asahi-fwextract asahi-scripts asahi-audio asahi-btsync asahi-nvram"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "apple silicon leaf skipped on generic aarch64",
+      "leaf": "apple/aarch64-apple.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "linux,dummy-virt"
+      ],
+      "expected_pkg_calls": [],
+      "expected_services": []
+    },
+    {
+      "name": "apple silicon leaf skipped on Intel mac",
+      "leaf": "apple/aarch64-apple.sh",
+      "arch": "x86_64",
+      "files": {
+        "sys/class/dmi/id/product_name": "MacBookPro16,1\\n"
+      },
+      "expected_pkg_calls": [],
+      "expected_services": []
+    },
+    {
+      "name": "apple spi keyboard module config",
+      "leaf": "apple/fix-spi-keyboard.sh",
+      "arch": "x86_64",
+      "files": {
+        "sys/class/dmi/id/product_name": "MacBookPro13,1\n"
+      },
+      "expected_pkg_calls": [
+        "macbook12-spi-driver-dkms"
+      ],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/mkinitcpio.conf.d/macbook_spi_modules.conf": "MODULES+=(applespi intel_lpss_pci spi_pxa2xx_platform)"
+      }
+    },
+    {
+      "name": "apple suspend nvme service",
+      "leaf": "apple/fix-suspend-nvme.sh",
+      "arch": "x86_64",
+      "files": {
+        "sys/class/dmi/id/product_name": "MacBookPro13,1\n",
+        "sys/bus/pci/devices/0000:01:00.0/d3cold_allowed": "1\n"
+      },
+      "expected_pkg_calls": [],
+      "expected_services": [
+        "tom-nvme-suspend-fix.service"
+      ],
+      "expected_file_contains": {
+        "target/etc/systemd/system/tom-nvme-suspend-fix.service": "Description=Tom NVMe Suspend Fix for MacBook"
+      }
+    },
+    {
+      "name": "gb10 sleep disabled",
+      "leaf": "gb10/sleep.sh",
+      "arch": "aarch64",
+      "pci": [
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x10de",
+          "device": "0x2e12",
+          "class": "0x030000"
+        }
+      ],
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/systemd/sleep.conf.d/tom-sleep-disabled.conf": "AllowSuspend=no"
+      }
+    },
+    {
+      "name": "gb10 cpuidle keeps shallow state",
+      "leaf": "gb10/cpuidle.sh",
+      "arch": "aarch64",
+      "pci": [
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x10de",
+          "device": "0x2e12",
+          "class": "0x030000"
+        }
+      ],
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/udev/rules.d/71-tom-gb10-cpuidle.rules": "cpuidle/state[1-9]*/disable"
+      }
+    },
+    {
+      "name": "gb10 nvidia memory pools off",
+      "leaf": "gb10/nvidia-memory-pools.sh",
+      "arch": "aarch64",
+      "pci": [
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x10de",
+          "device": "0x2e12",
+          "class": "0x030000"
+        }
+      ],
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/modprobe.d/tom-gb10-nvidia-memory-pools.conf": "options nvidia NVreg_EnableSystemMemoryPools=0"
+      }
+    },
+    {
+      "name": "gb10 dgx spark boot disables uki",
+      "leaf": "nvidia/dgx-spark-boot.sh",
+      "arch": "aarch64",
+      "pci": [
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x10de",
+          "device": "0x2e12",
+          "class": "0x030000"
+        }
+      ],
+      "files": {
+        "sys/class/dmi/id/product_name": "NVIDIA_DGX_Spark\n"
+      },
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/limine-entry-tool.d/zz-tom-dgx-spark.conf": "ENABLE_UKI=no"
+      }
+    },
+    {
+      "name": "qualcomm camera installs libcamera backend",
+      "leaf": "qualcomm/camera.sh",
+      "expected_pkg_calls": [
+        "pipewire-libcamera"
+      ],
+      "expected_services": [],
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,x1e80100"
+      ],
+      "uefi": true
+    },
+    {
+      "name": "qualcomm kernel params written",
+      "leaf": "qualcomm/kernel-params.sh",
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/limine-entry-tool.d/qualcomm-snapdragon.conf": "clk_ignore_unused pd_ignore_unused arm64.nopauth systemd.tpm2_wait=0 iommu.passthrough=0"
+      },
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,x1e80100"
+      ],
+      "uefi": true
+    },
+    {
+      "name": "qualcomm initramfs hooks and modules",
+      "leaf": "qualcomm/initramfs.sh",
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/initcpio/install/tom-quiet-efivars": "build()",
+        "target/etc/mkinitcpio.conf.d/qualcomm-platform.conf": "HOOKS+=(tom-quiet-efivars)"
+      },
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,x1e80100"
+      ],
+      "uefi": true
+    },
+    {
+      "name": "qualcomm reboot watchdog off",
+      "leaf": "qualcomm/reboot-watchdog.sh",
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/systemd/system.conf.d/60-tom-qualcomm-reboot-watchdog.conf": "RebootWatchdogSec=off"
+      },
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,x1e80100"
+      ],
+      "uefi": true
+    },
+    {
+      "name": "qualcomm sleep wakeups udev rules",
+      "leaf": "qualcomm/sleep-wakeups.sh",
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/udev/rules.d/90-tom-qualcomm-sleep-wakeups.rules": "ATTR{class}==\"0x028000\""
+      },
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,x1e80100"
+      ],
+      "uefi": true
+    },
+    {
+      "name": "qualcomm hibernation service and sleep hook",
+      "leaf": "qualcomm/hibernation.sh",
+      "expected_pkg_calls": [],
+      "expected_services": [
+        "tom-qualcomm-hibernate.service"
+      ],
+      "expected_file_contains": {
+        "target/etc/systemd/system/tom-qualcomm-hibernate.service": "ExecStart=/bin/bash /usr/share/tom/install/hardware/qualcomm/hibernation-drivers.sh pre",
+        "target/usr/lib/systemd/system-sleep/tom-qualcomm-hibernate-recover": "tom-qualcomm-hibernate.service"
+      },
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,x1e80100"
+      ],
+      "uefi": true
+    },
+    {
+      "name": "qualcomm firmware extraction and adsp guard",
+      "leaf": "qualcomm/firmware.sh",
+      "expected_pkg_calls": [
+        "linux-firmware-qcom qcom-firmware-extract"
+      ],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/modprobe.d/qualcomm-adsp-nofw.conf": "blacklist qcom_q6v5_pas"
+      },
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,x1e80100"
+      ],
+      "uefi": true
+    },
+    {
+      "name": "qualcomm dtb uki lists device trees",
+      "leaf": "qualcomm/dtb-uki.sh",
+      "files": {
+        "target/boot/dtbs/linux-tom/qcom/x1e80100-lenovo-yoga-slim7x.dtb": "DTB"
+      },
+      "expected_pkg_calls": [
+        "systemd-ukify"
+      ],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/kernel/uki.conf": "x1e80100-lenovo-yoga-slim7x.dtb"
+      },
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,x1e80100"
+      ],
+      "uefi": true
+    },
+    {
+      "name": "qualcomm powerprofiles floor service",
+      "leaf": "qualcomm/powerprofiles-floor.sh",
+      "expected_pkg_calls": [],
+      "expected_services": [
+        "tom-powerprofiles-floor.service"
+      ],
+      "expected_file_contains": {
+        "target/etc/systemd/system/tom-powerprofiles-floor.service": "ExecStart=/usr/bin/tom-hw-powerprofiles-floor monitor"
+      },
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,x1e80100"
+      ],
+      "uefi": true
+    },
+    {
+      "name": "qualcomm npu udev rule",
+      "leaf": "qualcomm/npu.sh",
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/udev/rules.d/70-qualcomm-hexagon-npu.rules": "KERNEL==\"fastrpc-cdsp\""
+      },
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,x1e80100"
+      ],
+      "uefi": true
+    },
+    {
+      "name": "platform setup dispatch no-op on generic platform",
+      "leaf": "platform-setup.sh",
+      "arch": "x86_64",
+      "expected_pkg_calls": [],
+      "expected_services": []
+    },
+    {
+      "name": "radxa orion sets initramfs and cmdline",
+      "leaf": "radxa/orion.sh",
+      "arch": "aarch64",
+      "files": {
+        "sys/class/dmi/id/product_name": "Radxa Orion O6\n"
+      },
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/mkinitcpio.conf.d/radxa-orion.conf": "MODULES+=(pwm_bl? linlon_dp? trilin_dpsub?)",
+        "target/etc/limine-entry-tool.d/radxa-orion.conf": "clk_ignore_unused cma=512M"
+      }
+    },
+    {
+      "name": "raspberry pi 4 cmdline firmware and ddc rule",
+      "leaf": "raspberrypi/raspberry-pi-4.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "raspberrypi,4-model-b"
+      ],
+      "expected_pkg_calls": [
+        "firmware-raspberrypi"
+      ],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/limine-entry-tool.d/raspberry-pi-4.conf": "cma=256M",
+        "target/etc/udev/rules.d/70-raspberry-pi-4-ddc.rules": "fef04500.i2c"
+      }
+    },
+    {
+      "name": "n1x gpu firmware path enables nvidia stack",
+      "leaf": "n1x.sh",
+      "files": {
+        "sys/class/dmi/id/bios_version": "1.0.4\n"
+      },
+      "expected_pkg_calls": [
+        "linux-tom-nvidia-open nvidia-utils libva-nvidia-driver nvidia-container-toolkit",
+        "pciutils"
+      ],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/mkinitcpio.conf.d/tom-n1x-input.conf": "MODULES+=(i2c_mt65xx i2c_hid_acpi)",
+        "target/etc/udev/rules.d/71-tom-n1x-cppc.rules": "cppc_cpufreq",
+        "target/etc/modprobe.d/nvidia.conf": "options nvidia_drm modeset=1 fbdev=1",
+        "target/etc/limine-entry-tool.d/00-tom-n1x-usb4.conf": "pci=hpbussize=0x20",
+        "target/etc/limine-entry-tool.d/00-tom-n1x-gpu.conf": "initcall_blacklist=simpledrm_platform_driver_init"
+      },
+      "arch": "aarch64",
+      "acpi": [
+        "NVDA0200:00"
+      ]
+    },
+    {
+      "name": "n1x prerelease bios keeps nvidia unloaded",
+      "leaf": "n1x.sh",
+      "files": {
+        "sys/class/dmi/id/bios_version": "0.60.1\n"
+      },
+      "expected_pkg_calls": [
+        "pciutils"
+      ],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/modprobe.d/tom-n1x-nvidia-disable.conf": "blacklist nvidia\n"
+      },
+      "arch": "aarch64",
+      "acpi": [
+        "NVDA0200:00"
+      ]
+    },
+    {
+      "name": "asus proart p14 audio package",
+      "leaf": "asus/fix-asus-proart-p14-speakers.sh",
+      "files": {
+        "sys/class/dmi/id/product_name": "ProArt P14 H7407BA\n"
+      },
+      "expected_pkg_calls": [
+        "asus-proart-p14-audio"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "asus ptl backlight and b9406 touchpad quirks",
+      "leaf": "asus/fix-asus-ptl-b9406-touchpad.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x7d40",
+          "class": "0x030000"
+        }
+      ],
+      "files": {
+        "sys/class/dmi/id/product_name": "ASUS ExpertBook B9406\n"
+      },
+      "stub_outputs": {
+        "lspci": {
+          "status": 0,
+          "stdout": "00:02.0 VGA compatible controller: Intel Panther Lake\n"
+        }
+      },
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/libinput/asus-expertbook-b9406.quirks": "MatchProduct=0x4F05"
+      }
+    },
+    {
+      "name": "asus z13 touchpad rule",
+      "leaf": "asus/fix-z13-touchpad.sh",
+      "files": {
+        "sys/class/dmi/id/sys_vendor": "ASUSTeK COMPUTER INC.\n",
+        "sys/class/dmi/id/product_family": "ROG Flow\n",
+        "sys/class/dmi/id/product_name": "ROG Flow Z13 GZ302\n"
+      },
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/udev/rules.d/99-tom-asus-z13-touchpad.rules": "ENV{ID_INPUT_TOUCHPAD_INTEGRATION}=\"internal\""
+      }
+    },
+    {
+      "name": "hp omnibook 3 speakers package",
+      "leaf": "hp/fix-hp-omnibook-3-speakers.sh",
+      "files": {
+        "sys/class/dmi/id/product_name": "HP OmniBook 3 Laptop 14\n"
+      },
+      "expected_pkg_calls": [
+        "hp-omnibook-3-audio"
+      ],
+      "expected_services": [],
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,x1e80100"
+      ],
+      "uefi": true
+    },
+    {
+      "name": "hp omnibook 5 sleep power rules",
+      "leaf": "hp/fix-hp-omnibook-5-sleep.sh",
+      "files": {
+        "sys/class/dmi/id/product_name": "HP OmniBook 5 Laptop 14-he0xxx\n",
+        "sys/class/dmi/id/sys_vendor": "HP\n",
+        "sys/class/dmi/id/board_name": "8E33\n"
+      },
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/udev/rules.d/90-hp-omnibook-5-power.rules": "KERNEL==\"a200000.usb\""
+      },
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,x1e80100"
+      ],
+      "uefi": true
+    },
+    {
+      "name": "hp zbook ultra display quirk",
+      "leaf": "hp/fix-hp-zbook-ultra-g3a-display.sh",
+      "arch": "x86_64",
+      "files": {
+        "sys/class/dmi/id/product_name": "HP ZBook Ultra G3a 16\n"
+      },
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/limine-entry-tool.d/hp-zbook-ultra-g3a-display.conf": "amdgpu.dcdebugmask=0x2"
+      }
+    },
+    {
+      "name": "lenovo yoga slim7x board setup",
+      "leaf": "lenovo/yoga-slim7x.sh",
+      "files": {
+        "sys/class/dmi/id/product_name": "83ED\n"
+      },
+      "expected_pkg_calls": [],
+      "expected_services": [
+        "yoga-slim7x-remoteprocs.service"
+      ],
+      "expected_file_contains": {
+        "target/etc/modules-load.d/yoga-slim7x.conf": "scmi-cpufreq\n",
+        "target/etc/mkinitcpio.conf.d/yoga-slim7x-initramfs.conf": "MODULES+=(i2c-hid-of qrtr ps883x pmic_glink_altmode)",
+        "target/etc/limine-entry-tool.d/yoga-slim7x.conf": "initcall_blacklist=simpledrm_platform_driver_init console=tty0",
+        "target/etc/systemd/system/yoga-slim7x-remoteprocs.service": "start-yoga-slim7x-remoteprocs.sh",
+        "target/usr/lib/systemd/system-sleep/yoga-slim7x-lid-wake": "Yoga Slim 7x"
+      },
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,x1e80100"
+      ],
+      "uefi": true
+    },
+    {
+      "name": "lenovo yoga slim7 14q8y11 speakers package",
+      "leaf": "lenovo/fix-lenovo-yoga-slim-7-14q8y11-speakers.sh",
+      "proc_compatible": [
+        "lenovo,yoga-slim7x-gen11-kalambo",
+        "qcom,x1e80100"
+      ],
+      "uefi": true,
+      "arch": "aarch64",
+      "expected_pkg_calls": [
+        "lenovo-yoga-slim-7-14q8y11-audio"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "lenovo thinkpad t14s camera libcamera and rule",
+      "leaf": "lenovo/thinkpad-t14s-camera.sh",
+      "files": {
+        "sys/class/dmi/id/product_name": "21N1S00000\n"
+      },
+      "expected_pkg_calls": [
+        "pipewire-libcamera"
+      ],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/udev/rules.d/70-thinkpad-t14s-camera.rules": "SUBSYSTEM==\"dma_heap\""
+      },
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,x1e80100"
+      ],
+      "uefi": true
+    },
+    {
+      "name": "microsoft surface pro 12 initramfs modules",
+      "leaf": "microsoft/surface-pro-12.sh",
+      "proc_compatible": [
+        "microsoft,surface-pro-12in",
+        "qcom,x1e80100"
+      ],
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/mkinitcpio.conf.d/surface-pro-12-initramfs.conf": "surface_aggregator?"
+      },
+      "arch": "aarch64",
+      "uefi": true
+    },
+    {
+      "name": "samsung galaxy book4 edge 16 rules and package",
+      "leaf": "samsung/galaxy-book4-edge-16.sh",
+      "proc_compatible": [
+        "samsung,galaxy-book4-edge-16",
+        "qcom,x1e80100"
+      ],
+      "expected_pkg_calls": [
+        "samsung-galaxy-book4-edge-16-support"
+      ],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/udev/rules.d/61-samsung-galaxy-book4-edge-16-keyboard.rules": "hid-over-i2c 0CF2:9050 Keyboard",
+        "target/etc/mkinitcpio.conf.d/samsung-galaxy-book4-edge-16.conf": "MODULES+=(samsung_emuec? aux_hpd_bridge?)"
+      },
+      "arch": "aarch64",
+      "uefi": true
+    },
+    {
+      "name": "acer aspire 16 ai initramfs display chain",
+      "leaf": "acer/fix-acer-aspire-16-ai-boot.sh",
+      "proc_compatible": [
+        "qcom,x1p42100"
+      ],
+      "uefi": true,
+      "arch": "aarch64",
+      "files": {
+        "sys/class/dmi/id/product_name": "Aspire A16-11M\n"
+      },
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/mkinitcpio.conf.d/aspire-16-ai-initramfs.conf": "MODULES+=(msm? dispcc_x1e80100?"
+      }
+    },
+    {
+      "name": "anduril bluechip boot psr cmdline",
+      "leaf": "anduril/fix-anduril-bluechip-boot.sh",
+      "proc_compatible": [
+        "anduril,bluechip",
+        "qcom,x1e80100"
+      ],
+      "uefi": true,
+      "arch": "aarch64",
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/limine-entry-tool.d/bluechip.conf": "msm.psr_enabled=1"
+      }
+    },
+    {
+      "name": "speaker tuning via helper still works",
+      "leaf": "speaker-tuning.sh",
+      "stub_outputs": {
+        "tom-audio-tuning": {
+          "status": 0,
+          "stdout": ""
+        }
+      },
+      "expected_pkg_calls": [
+        "lsp-plugins-lv2"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "ath12k fallback board data package",
+      "leaf": "fix-ath12k-board-data.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x17cb",
+          "device": "0x1103",
+          "class": "0x028000"
+        }
+      ],
+      "expected_pkg_calls": [
+        "ath12k-board-fallback"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "mt7925 bluetooth shutdown service",
+      "leaf": "fix-mt7925-bluetooth.sh",
+      "arch": "x86_64",
+      "pci": [
+        {
+          "bdf": "0000:02:00.0",
+          "vendor": "0x14c3",
+          "device": "0x7925",
+          "class": "0x028000"
+        }
+      ],
+      "expected_pkg_calls": [],
+      "expected_services": [
+        "tom-mt7925-bluetooth-shutdown.service"
+      ],
+      "expected_file_contains": {
+        "target/etc/systemd/system/tom-mt7925-bluetooth-shutdown.service": "tom-hw-mt7925-bluetooth-shutdown"
+      }
+    },
+    {
+      "name": "qualcomm glymur display initramfs",
+      "leaf": "qualcomm/glymur-display.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,glymur"
+      ],
+      "uefi": true,
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/mkinitcpio.conf.d/qualcomm-glymur-display.conf": "MODULES+=(qrtr?"
+      }
+    },
+    {
+      "name": "qualcomm hamoa display initramfs",
+      "leaf": "qualcomm/hamoa-display.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,x1e80100"
+      ],
+      "uefi": true,
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/mkinitcpio.conf.d/qualcomm-hamoa-display.conf": "MODULES+=(msm? dispcc_x1e80100?"
+      }
+    },
+    {
+      "name": "asus proart p16 audio package on n1x",
+      "leaf": "asus/fix-asus-proart-p16-speakers.sh",
+      "arch": "aarch64",
+      "acpi": [
+        "NVDA0200:00"
+      ],
+      "files": {
+        "sys/class/dmi/id/product_name": "ASUS ProArt P16 H7607BA\n"
+      },
+      "expected_pkg_calls": [
+        "asus-proart-p16-audio"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "asus zenbook a16 audio package",
+      "leaf": "asus/fix-asus-zenbook-a16-speakers.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,glymur"
+      ],
+      "uefi": true,
+      "files": {
+        "sys/class/dmi/id/product_name": "ASUS Zenbook A16 UX3607OA\n"
+      },
+      "expected_pkg_calls": [
+        "asus-zenbook-a16-audio"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "asus zenbook 14 ux3480qa audio package",
+      "leaf": "asus/fix-asus-zenbook-14-ux3480qa-audio.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,x1e80100"
+      ],
+      "uefi": true,
+      "files": {
+        "sys/class/dmi/id/product_name": "ASUS Zenbook 14 UX3480QA\n"
+      },
+      "expected_pkg_calls": [
+        "asus-zenbook-14-ux3480qa-audio"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "asus proart pz13 audio package",
+      "leaf": "asus/fix-asus-proart-pz13-speakers.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,x1p42100"
+      ],
+      "uefi": true,
+      "files": {
+        "sys/class/dmi/id/product_name": "ASUS ProArt PZ13 HT5306QA\n"
+      },
+      "expected_pkg_calls": [
+        "asus-proart-pz13-audio"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "asus zenbook a16 firmware package",
+      "leaf": "asus/fix-asus-zenbook-a16-firmware.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,glymur"
+      ],
+      "uefi": true,
+      "files": {
+        "sys/class/dmi/id/product_name": "ASUS Zenbook A16 UX3607OA\n"
+      },
+      "expected_pkg_calls": [
+        "asus-zenbook-a16-firmware"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "asus zenbook a16 camera support package",
+      "leaf": "asus/fix-asus-zenbook-a16-camera.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,glymur"
+      ],
+      "uefi": true,
+      "files": {
+        "sys/class/dmi/id/product_name": "ASUS Zenbook A16 UX3607OA\n"
+      },
+      "expected_pkg_calls": [
+        "asus-zenbook-a16-support"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "asus zenbook a16 boot cmdline",
+      "leaf": "asus/fix-asus-zenbook-a16-boot.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,glymur"
+      ],
+      "uefi": true,
+      "files": {
+        "sys/class/dmi/id/product_name": "ASUS Zenbook A16 UX3607OA\n"
+      },
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/limine-entry-tool.d/zenbook-a16.conf": "console=tty0 msm.psr_enabled=1"
+      }
+    },
+    {
+      "name": "asus zenbook a16 nvme gen3 service",
+      "leaf": "asus/fix-asus-zenbook-a16-nvme.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,glymur"
+      ],
+      "uefi": true,
+      "files": {
+        "sys/class/dmi/id/product_name": "ASUS Zenbook A16 UX3607OA\n"
+      },
+      "expected_pkg_calls": [],
+      "expected_services": [
+        "tom-zenbook-a16-nvme-gen3.service"
+      ],
+      "expected_file_contains": {
+        "target/etc/systemd/system/tom-zenbook-a16-nvme-gen3.service": "nvme"
+      }
+    },
+    {
+      "name": "asus zenbook a14 ux3407na camera support",
+      "leaf": "asus/fix-asus-zenbook-a14-ux3407na-camera.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,glymur",
+        "asus,zenbook-a14-ux3407na"
+      ],
+      "uefi": true,
+      "expected_pkg_calls": [
+        "asus-zenbook-a14-ux3407na-support"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "asus zenbook a14 ux3407na boot cmdline",
+      "leaf": "asus/fix-asus-zenbook-a14-ux3407na-boot.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,glymur",
+        "asus,zenbook-a14-ux3407na"
+      ],
+      "uefi": true,
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/limine-entry-tool.d/zenbook-a14-ux3407na.conf": "msm.psr_enabled=1"
+      }
+    },
+    {
+      "name": "acer aspire 16 ai audio package",
+      "leaf": "acer/fix-acer-aspire-16-ai-speakers.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,x1e80100"
+      ],
+      "uefi": true,
+      "files": {
+        "sys/class/dmi/id/product_name": "Acer Aspire A16-11M\n"
+      },
+      "expected_pkg_calls": [
+        "acer-aspire-16-ai-audio"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "hp omnibook 3 16 ct0 audio package",
+      "leaf": "hp/fix-hp-omnibook-3-16-ct0-speakers.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,sc7280",
+        "hp,omnibook-3-16-ct0"
+      ],
+      "uefi": true,
+      "expected_pkg_calls": [
+        "hp-omnibook-3-16-ct0-audio"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "hp omnibook ultra 14 audio package",
+      "leaf": "hp/fix-hp-omnibook-ultra-14-speakers.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,glymur",
+        "hp,omnibook-ultra-kg0xxx"
+      ],
+      "uefi": true,
+      "expected_pkg_calls": [
+        "hp-omnibook-ultra-14-audio"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "hp omnibook ultra 14 sleep support",
+      "leaf": "hp/fix-hp-omnibook-ultra-14-sleep.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,glymur",
+        "hp,omnibook-ultra-kg0xxx"
+      ],
+      "uefi": true,
+      "dirs": [
+        "sys/firmware/devicetree/base/gpio-keys/switch-lid"
+      ],
+      "stub_scripts": {
+        "pacman": "#!/bin/bash\n[[ $1 == -Q ]] && printf 'linux-tom-dtbs 7.3-97\\n' && exit 0\nexit 1\n"
+      },
+      "expected_pkg_calls": [
+        "hp-omnibook-ultra-14-support"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "lenovo yoga slim 7 14q8y11 sleep package",
+      "leaf": "lenovo/fix-lenovo-yoga-slim-7-14q8y11-sleep.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,x2e",
+        "lenovo,yoga-slim7x-gen11-kalambo"
+      ],
+      "uefi": true,
+      "dirs": [
+        "sys/firmware/devicetree/base/gpio-keys/switch-lid"
+      ],
+      "stub_scripts": {
+        "pacman": "#!/bin/bash\n[[ $1 == -Q ]] && printf 'linux-tom-dtbs 7.3-191\\n' && exit 0\nexit 1\n"
+      },
+      "expected_pkg_calls": [
+        "qualcomm-glymur-power"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "lenovo yoga slim 7 14q8y11 camera support",
+      "leaf": "lenovo/fix-lenovo-yoga-slim-7-14q8y11-camera.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,x2e",
+        "lenovo,yoga-slim7x-gen11-kalambo"
+      ],
+      "uefi": true,
+      "expected_pkg_calls": [
+        "lenovo-yoga-slim-7-14q8y11-support"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "microsoft surface pro 11 support package",
+      "leaf": "microsoft/surface-pro-11.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,x1e80100",
+        "microsoft,denali"
+      ],
+      "uefi": true,
+      "files": {
+        "sys/devices/soc0/soc_id": "512\n"
+      },
+      "stub_scripts": {
+        "surface-pro-11-sensors-extract": "#!/bin/bash\nexit 0\n"
+      },
+      "expected_pkg_calls": [
+        "microsoft-surface-pro-11-support iptsd microsoft-surface-pro-11-sensors"
+      ],
+      "expected_services": [
+        "surface-pro-11-sensors.service"
+      ],
+      "expected_file_contains": {
+        "target/etc/mkinitcpio.conf.d/surface-pro-11-initramfs.conf": "surface_aggregator"
+      }
+    },
+    {
+      "name": "microsoft surface pro 11 boot cmdline",
+      "leaf": "microsoft/fix-surface-pro-11-boot.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,x1e80100",
+        "microsoft,denali-oled"
+      ],
+      "uefi": true,
+      "files": {
+        "sys/devices/soc0/soc_id": "512\n"
+      },
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/limine-entry-tool.d/surface-pro-11.conf": "msm.psr_enabled=1"
+      }
+    },
+    {
+      "name": "microsoft surface pro 12th edition support packages",
+      "leaf": "microsoft/surface-pro-12th-edition.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,x2e",
+        "microsoft,surface-pro-12th-edition"
+      ],
+      "uefi": true,
+      "stub_scripts": {
+        "surface-pro-12th-edition-usb4-firmware": "#!/bin/bash\nexit 0\n"
+      },
+      "expected_pkg_calls": [
+        "microsoft-surface-pro-12th-edition-support iptsd"
+      ],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/mkinitcpio.conf.d/surface-pro-12th-edition-initramfs.conf": "surface_aggregator"
+      }
+    },
+    {
+      "name": "microsoft surface laptop 7 15 support packages",
+      "leaf": "microsoft/surface-laptop-7.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,x1e80100",
+        "microsoft,romulus15"
+      ],
+      "uefi": true,
+      "expected_pkg_calls": [
+        "microsoft-surface-snapdragon-addresses iptsd microsoft-surface-laptop-7-support"
+      ],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/mkinitcpio.conf.d/surface-laptop-7-initramfs.conf": "surface_aggregator"
+      }
+    },
+    {
+      "name": "microsoft surface laptop 7 13p8 support packages",
+      "leaf": "microsoft/surface-laptop-7.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,x1e80100",
+        "microsoft,romulus13"
+      ],
+      "uefi": true,
+      "expected_pkg_calls": [
+        "microsoft-surface-snapdragon-addresses iptsd microsoft-surface-laptop-7-support"
+      ],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/mkinitcpio.conf.d/surface-laptop-7-initramfs.conf": "surface_hid?"
+      }
+    },
+    {
+      "name": "microsoft surface laptop 8 support package",
+      "leaf": "microsoft/surface-laptop8.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,x2e",
+        "microsoft,surface-laptop-8-13p8"
+      ],
+      "uefi": true,
+      "stub_scripts": {
+        "surface-laptop8-usb4-firmware": "#!/bin/bash\nexit 0\n"
+      },
+      "expected_pkg_calls": [
+        "microsoft-surface-laptop-8-support"
+      ],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/mkinitcpio.conf.d/surface-laptop8-initramfs.conf": "surface_aggregator"
+      }
+    },
+    {
+      "name": "samsung galaxy book4 edge 14 support package",
+      "leaf": "samsung/galaxy-book4-edge-14.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,x1e80100",
+        "samsung,galaxy-book4-edge-14"
+      ],
+      "uefi": true,
+      "expected_pkg_calls": [
+        "samsung-galaxy-book4-edge-14-support"
+      ],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/mkinitcpio.conf.d/samsung-galaxy-book4-edge-14.conf": "HOOKS+=(samsung-galaxy-book4-edge-14)",
+        "target/etc/limine-entry-tool.d/samsung-galaxy-book4-edge-14.conf": "qcom_aoss.prevent_aoss_sleep=1"
+      }
+    },
+    {
+      "name": "samsung galaxy book4 edge 16 support package",
+      "leaf": "samsung/galaxy-book4-edge-16.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,x1e80100",
+        "samsung,galaxy-book4-edge-16"
+      ],
+      "uefi": true,
+      "expected_pkg_calls": [
+        "samsung-galaxy-book4-edge-16-support"
+      ],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/udev/rules.d/61-samsung-galaxy-book4-edge-16-keyboard.rules": "ID_INPUT_TABLET",
+        "target/etc/mkinitcpio.conf.d/samsung-galaxy-book4-edge-16.conf": "MODULES+=(samsung_emuec? aux_hpd_bridge?)"
+      }
+    },
+    {
+      "name": "anduril bluechip camera support package",
+      "leaf": "anduril/fix-anduril-bluechip-camera.sh",
+      "arch": "aarch64",
+      "proc_compatible": [
+        "qcom,x2e",
+        "anduril,bluechip"
+      ],
+      "uefi": true,
+      "expected_pkg_calls": [
+        "anduril-bluechip-support"
+      ],
+      "expected_services": []
+    },
+    {
+      "name": "lenovo yoga pro7 bass speaker quirk",
+      "leaf": "lenovo/fix-yoga-pro7-bass-speakers.sh",
+      "arch": "x86_64",
+      "files": {
+        "sys/class/dmi/id/product_name": "Lenovo Yoga Pro 7 14IAH10\n"
+      },
+      "expected_pkg_calls": [],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/modprobe.d/lenovo-yoga-pro7-bass.conf": "hda_model=alc287-yoga9-bass-spk-pin"
+      }
+    },
+    {
+      "name": "nvidia gsp on gb10 installs open driver",
+      "leaf": "nvidia.sh",
+      "arch": "aarch64",
+      "pci": [
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x10de",
+          "device": "0x2e12",
+          "class": "0x030000"
+        }
+      ],
+      "expected_pkg_calls": [
+        "linux-tom-nvidia-open nvidia-utils libva-nvidia-driver nvidia-container-toolkit"
+      ],
+      "expected_services": [],
+      "expected_file_contains": {
+        "target/etc/modprobe.d/nvidia-tom.conf": "options nvidia_drm modeset=1",
+        "target/etc/mkinitcpio.conf.d/nvidia-tom.conf": "MODULES+=(nvidia nvidia_modeset nvidia_uvm nvidia_drm)"
+      }
+    }
+  ]
+}

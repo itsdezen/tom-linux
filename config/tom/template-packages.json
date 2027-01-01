@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "packages": [
+    {
+      "id": "btop",
+      "package": "btop",
+      "configs": [
+        ".config/btop/btop.conf"
+      ]
+    },
+    {
+      "id": "eza",
+      "package": "eza",
+      "configs": []
+    },
+    {
+      "id": "fastfetch",
+      "package": "fastfetch",
+      "configs": []
+    },
+    {
+      "id": "fzf",
+      "package": "fzf",
+      "configs": []
+    },
+    {
+      "id": "lazygit",
+      "package": "lazygit",
+      "configs": []
+    },
+    {
+      "id": "neovim",
+      "package": "neovim",
+      "configs": [
+        ".config/nvim/init.lua",
+        ".config/nvim/lua/config/lazy.lua",
+        ".config/nvim/lua/plugins/example.lua"
+      ]
+    },
+    {
+      "id": "starship",
+      "package": "starship",
+      "configs": [
+        ".config/starship.toml"
+      ]
+    },
+    {
+      "id": "superfile",
+      "package": "superfile",
+      "configs": [
+        ".config/superfile/config.toml",
+        ".config/superfile/hotkeys.toml"
+      ]
+    },
+    {
+      "id": "tmux",
+      "package": "tmux",
+      "configs": [
+        ".tmux.conf"
+      ]
+    },
+    {
+      "id": "zoxide",
+      "package": "zoxide",
+      "configs": []
+    }
+  ]
+}

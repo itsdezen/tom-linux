@@ -1,0 +1,40 @@
+#!/bin/bash
+
+# tom:summary=Search the app catalog
+# tom:args=<term>
+# tom:examples=tom app search vector | tom app search mail
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/backend.sh
+source "$ROOT/lib/tom/backend.sh"
+# shellcheck source=../lib/tom/catalog.sh
+source "$ROOT/lib/tom/catalog.sh"
+
+if (($# != 1)) || [[ -z ${1:-} ]]; then
+  echo "tom: usage: tom app search <term>" >&2
+  exit 1
+fi
+
+term=$1
+tom_backend_real_system
+tom_app_catalog_load || exit 1
+installed=$(tom_backend_installed)
+rows=$(tom_app_search_rows "$term")
+
+if [[ -z $rows ]]; then
+  echo "No apps matching '$term'."
+  exit 0
+fi
+
+while IFS=$'\t' read -r id package name description; do
+  [[ -n $id ]] || continue
+  status=available
+  if tom_lines_contains "$installed" "$package"; then
+    status=installed
+  fi
+  printf '%-12s %-10s %s - %s\n' "$id" "$status" "$name" "$description"
+done <<<"$rows"

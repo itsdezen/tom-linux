@@ -1,0 +1,27 @@
+{
+  "name": "tom-oh-my-zsh",
+  "pkgrel": 1,
+  "description": "Oh My Zsh, a community zsh configuration framework (pinned MIT snapshot)",
+  "url": "https://github.com/ohmyzsh/ohmyzsh",
+  "arch": [
+    "any"
+  ],
+  "license": [
+    "MIT"
+  ],
+  "sources": [
+    {
+      "url": "https://github.com/ohmyzsh/ohmyzsh/archive/fb8eb6ccb610ea99351a3c8bb76d147f2571fd02.tar.gz",
+      "sha256": "fff1796bac9b0705a68206469704e9af32053dd18b765c300f2c00749d51354f"
+    }
+  ],
+  "depends": [
+    "zsh"
+  ],
+  "provides": [
+    "oh-my-zsh"
+  ],
+  "conflicts": [
+    "oh-my-zsh-git"
+  ]
+}

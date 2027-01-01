@@ -1,0 +1,17 @@
+#!/bin/bash
+
+# tom:summary=Send a desktop notification from Tom to the current session
+# tom:args=[-u low|normal|critical] [notify-send options...] <title> [body]
+# tom:hidden=true
+
+set -euo pipefail
+
+if [[ ${1:-} == --help || ${1:-} == -h ]]; then
+  echo "Usage: tom-notification-send [-u low|normal|critical] [notify-send options...] <title> [body]"
+  exit 0
+fi
+(($# > 0)) || { echo "usage: tom-notification-send [-u low|normal|critical] <title> [body]" >&2; exit 2; }
+command -v notify-send >/dev/null || { echo "tom-notification-send: notify-send (libnotify) is not installed" >&2; exit 127; }
+
+# First, so that a caller's own --app-name replaces it.
+exec notify-send --app-name=Tom "$@"

@@ -1,0 +1,59 @@
+# Changes require a restart to take effect.
+
+# UWSM doesn't source /etc/profile.d, so pull the env bootstrap in directly.
+[ -r /usr/share/tom/default/bash/env-bootstrap ] && . /usr/share/tom/default/bash/env-bootstrap
+
+# Tom session defaults. Users can override these in ~/.config/uwsm/default
+# or, preferably, ~/.config/uwsm/env.d/*.
+if [ -f "${TOM_PATH%/}/default/uwsm/default" ]; then
+  . "${TOM_PATH%/}/default/uwsm/default"
+else
+  export TERMINAL=xdg-terminal-exec
+  if command -v nvim >/dev/null 2>&1; then
+    export EDITOR="${EDITOR:-nvim}"
+    export VISUAL="${VISUAL:-$EDITOR}"
+  fi
+fi
+
+# Optional user overrides kept for compatibility with older installs.
+[ -f "$HOME/.config/uwsm/default" ] && . "$HOME/.config/uwsm/default"
+
+# Raise Mesa and NVIDIA shader cache caps from their 1 GiB defaults to avoid
+# shader eviction and recompile stutters across browsers, games, and desktop apps.
+export MESA_SHADER_CACHE_MAX_SIZE="${MESA_SHADER_CACHE_MAX_SIZE:-4G}"
+export __GL_SHADER_DISK_CACHE_SIZE="${__GL_SHADER_DISK_CACHE_SIZE:-4294967296}"
+
+# aquamarine keeps whatever a display shows rather than set its mode, which is
+# the boot splash's picture only for the first compositor after it
+# (/run/tom-splash-hold/adopt); after the login screen it is the console.
+if [ -e /run/tom-splash-hold/adopt ]; then
+  export AQ_SPLASH_ADOPT=1
+else
+  unset AQ_SPLASH_ADOPT
+fi
+
+# Put mise shims ahead of system binaries, behind the account dispatchers the
+# env bootstrap put first, without spawning mise on every graphical login.
+if command -v mise >/dev/null 2>&1; then
+  tom_mise_data_dir="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}"
+  tom_mise_wrappers_dir="$HOME/.local/state/tom/agent-accounts/bin"
+  tom_mise_shims_dir="${MISE_SHIMS_DIR:-$tom_mise_data_dir/shims}"
+  tom_mise_path="$tom_mise_wrappers_dir:$tom_mise_shims_dir"
+  if [ -n "${PATH:-}" ]; then
+    tom_remaining_path=$PATH
+    while :; do
+      tom_path_entry=${tom_remaining_path%%:*}
+      if [ "$tom_path_entry" != "$tom_mise_wrappers_dir" ] &&
+         [ "$tom_path_entry" != "$tom_mise_shims_dir" ]; then
+        tom_mise_path="$tom_mise_path:$tom_path_entry"
+      fi
+      case "$tom_remaining_path" in
+        *:*) tom_remaining_path=${tom_remaining_path#*:} ;;
+        *) break ;;
+      esac
+    done
+  fi
+  PATH=$tom_mise_path
+  export PATH
+  unset tom_mise_data_dir tom_mise_wrappers_dir tom_mise_shims_dir tom_mise_path tom_remaining_path tom_path_entry
+fi

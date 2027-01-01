@@ -1,0 +1,90 @@
+#!/bin/bash
+
+# tom:summary=Show the unified diff from a shipped default to your config
+# tom:args=[<name>]
+# tom:examples=tom settings diff | tom settings diff keyboard.conf | tom settings diff hyprland.lua
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/theme-files.sh
+source "$ROOT/lib/tom/theme-files.sh"
+# shellcheck source=../lib/tom/config-helpers.sh
+source "$ROOT/lib/tom/config-helpers.sh"
+
+if (($# > 1)); then
+  echo "tom: usage: tom settings diff [<name>]" >&2
+  exit 2
+fi
+if (($# == 1)); then
+  case "$1" in
+    -*) echo "tom: settings diff: unknown argument: $1" >&2; exit 2 ;;
+  esac
+fi
+
+# Returns 0 when equal, 1 when different and 2 when the comparison cannot run.
+tom_config_diff_one() {
+  local user=$TOM_CONFIG_USER default=$TOM_CONFIG_DEFAULT real_user real_default rc=0
+  if [[ ! -e $user && ! -L $user ]]; then
+    echo "tom: no config file for $TOM_CONFIG_NAME: $user" >&2
+    return 2
+  fi
+  if [[ ! -f $default ]]; then
+    echo "tom: no shipped default for $TOM_CONFIG_NAME: $default" >&2
+    return 2
+  fi
+  if [[ ! -r $default ]]; then
+    echo "tom: shipped default is not readable: $default" >&2
+    return 2
+  fi
+  real_user=$(tom_resolve_file "$user") || return 2
+  real_default=$(tom_config_default_real_path "$default") || return 2
+  if [[ -L $user && ! -e $real_user ]]; then
+    echo "tom: config link target is missing: $user" >&2
+    return 2
+  fi
+  if [[ ! -f $real_user ]]; then
+    echo "tom: config is not a regular file: $user" >&2
+    return 2
+  fi
+  if [[ ! -f $real_default ]]; then
+    echo "tom: shipped default is not a regular file: $default" >&2
+    return 2
+  fi
+  LC_ALL=C diff -u --label "shipped/$TOM_CONFIG_NAME" --label "user/$TOM_CONFIG_NAME" \
+    "$real_default" "$real_user" || rc=$?
+  if ((rc == 0)); then return 0; fi
+  if ((rc == 1)); then return 1; fi
+  echo "tom: diff failed for $TOM_CONFIG_NAME (status $rc)" >&2
+  return 2
+}
+
+tom_config_init
+if (($# == 1)); then
+  tom_config_resolve "$1" || exit 2
+  rc=0
+  tom_config_diff_one || rc=$?
+  exit "$rc"
+fi
+
+status=0
+while IFS=$'\t' read -r name scope; do
+  [[ -n $name ]] || continue
+  tom_config_paths_for "$scope" "$name"
+  [[ -f $TOM_CONFIG_DEFAULT ]] || continue
+  live_user=$(tom_resolve_file "$TOM_CONFIG_USER") || {
+    ((status == 0)) && status=2
+    continue
+  }
+  [[ -f $live_user ]] || continue
+  rc=0
+  tom_config_diff_one || rc=$?
+  if ((rc == 1)); then
+    status=1
+  elif ((rc == 2)) && ((status == 0)); then
+    status=2
+  fi
+done < <(tom_config_catalog)
+exit "$status"

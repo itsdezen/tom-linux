@@ -1,0 +1,51 @@
+#!/bin/bash
+
+# tom:summary=Preview or restore a snapshot taken before an update
+# tom:args=--dry-run [--json] <snapshot> | [--yes] [--json] <snapshot>
+# tom:examples=tom update rollback --dry-run 12 | tom update rollback --yes 12
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/update.sh
+source "$ROOT/lib/tom/update.sh"
+
+dry=0 json=0 yes=0 number=""
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run) dry=1 ;;
+    --json) json=1 ;;
+    --yes | -y) yes=1 ;;
+    -*) tom_die "update rollback: unknown argument: $arg" ;;
+    *)
+      [[ -z $number ]] || tom_die "usage: tom update rollback [--dry-run] [--yes] [--json] <snapshot>"
+      number=$arg
+      ;;
+  esac
+done
+[[ $number =~ ^[1-9][0-9]{0,8}$ ]] || tom_die "usage: tom update rollback [--dry-run] [--yes] [--json] <snapshot>"
+
+tom_update_init
+if ((dry)); then
+  preview=$(tom_update_rollback_preview "$number") || exit 1
+  if ((json)); then
+    printf '%s\n' "$preview"
+    exit 0
+  fi
+  tom_i18n_t update.rollback.snapshot number="$(jq -r '.snapshot.number' <<<"$preview")" \
+    date="$(jq -r '.snapshot.date' <<<"$preview")" description="$(jq -r '.snapshot.description' <<<"$preview")"
+  tom_i18n_t update.rollback.preview added="$(jq -r '.files.added' <<<"$preview")" \
+    removed="$(jq -r '.files.removed' <<<"$preview")" changed="$(jq -r '.files.changed' <<<"$preview")"
+  exit 0
+fi
+if ((!yes)); then
+  tom_die "$(tom_i18n_t update.rollback.confirm_needed number="$number")"
+fi
+tom_update_rollback_apply "$number" || exit 1
+if ((json)); then
+  jq -c '{ok: true, snapshot: .snapshot, undo: .undo, reboot_required: true}' "$TOM_UPDATE_ROLLBACK_RECORD"
+else
+  tom_i18n_t update.rollback.done number="$number"
+  undo=$(jq -r '.undo // empty' "$TOM_UPDATE_ROLLBACK_RECORD")
+  [[ -z $undo ]] || tom_i18n_t update.rollback.undo number="$undo"
+fi

@@ -1,0 +1,20 @@
+{
+  "id": "cjk-fonts",
+  "name": "Chinese, Japanese and Korean fonts",
+  "description": "Noto CJK. Without it, Chinese, Japanese and Korean text shows as empty boxes.",
+  "category": "language",
+  "provides": [
+    "fonts.cjk"
+  ],
+  "packages": [
+    "noto-fonts-cjk"
+  ],
+  "services": {
+    "enable": [],
+    "disable": []
+  },
+  "hooks": [],
+  "offline": true,
+  "size": "~300 MB",
+  "recommended": false
+}

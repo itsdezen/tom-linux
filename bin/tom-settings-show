@@ -1,0 +1,32 @@
+#!/bin/bash
+
+# tom:summary=Open Settings, optionally at a page or setting
+# tom:args=[<page>|<key>]
+# tom:examples=tom settings show | tom settings show keyboard | tom settings show dock.autohide
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/settings.sh
+source "$ROOT/lib/tom/settings.sh"
+
+target=""
+for arg in "$@"; do
+  case "$arg" in
+    -*) tom_die "settings show: unknown argument: $arg" ;;
+    *)
+      [[ -z $target ]] || tom_die "usage: tom settings show [<page>|<key>]"
+      target=$arg
+      ;;
+  esac
+done
+
+if [[ -n $target ]]; then
+  # Reject a typo here, where the message is seen.
+  tom_settings_page "$target" >/dev/null || exit 1
+fi
+command -v quickshell >/dev/null || tom_die "the desktop shell is not installed (quickshell)"
+if ! page=$(quickshell ipc -p "$ROOT/shell" call shell settings "$target" 2>/dev/null) || [[ -z $page ]]; then
+  tom_die "the desktop shell is not running; use tom settings list and tom settings set instead"
+fi
+echo "settings: $page"

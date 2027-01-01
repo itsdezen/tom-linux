@@ -1,0 +1,99 @@
+#!/bin/bash
+
+# tom:summary=Show the last check for updates, the channel and the snapshots
+# tom:args=[--json]
+# tom:examples=tom update status | tom update status --json
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/update.sh
+source "$ROOT/lib/tom/update.sh"
+
+json=0
+for arg in "$@"; do
+  case "$arg" in
+    --json) json=1 ;;
+    *) tom_die "update status: unknown argument: $arg" ;;
+  esac
+done
+
+tom_update_init
+status=$(tom_update_status) || exit 1
+if ((json)); then
+  printf '%s\n' "$status"
+  exit 0
+fi
+
+checked_at=$(jq -r '.checked_at // ""' <<<"$status")
+count=$(jq -r '.count' <<<"$status")
+if [[ -z $checked_at ]]; then
+  value=$(tom_i18n_t update.status.not_checked)
+elif [[ $count == 0 ]]; then
+  value=$(tom_i18n_t update.status.none)
+else
+  value=$count
+fi
+tom_i18n_t update.status.updates value="$value"
+[[ -z $checked_at ]] || tom_i18n_t update.status.checked when="$checked_at"
+problem=$(jq -r '.problem.message // ""' <<<"$status")
+if [[ -n $problem ]]; then
+  tried_at=$(jq -r '.tried_at // ""' <<<"$status")
+  tom_i18n_t update.status.last_try when="$tried_at" message="$problem"
+fi
+channel=$(jq -r '.channel // ""' <<<"$status")
+[[ -n $channel ]] || channel=$(tom_i18n_t update.status.channel_unknown)
+tom_i18n_t update.status.channel channel="$channel" note="$(tom_i18n_t update.channel.note)"
+
+source_version=$(jq -r '.source.version // ""' <<<"$status")
+[[ -n $source_version ]] || source_version=$(tom_i18n_t update.status.unknown_version)
+source_kind=$(jq -r '.source.kind' <<<"$status")
+case "$source_kind" in
+  package)
+    source_text=$(tom_i18n_t update.status.source_package package="$(jq -r '.source.package // ""' <<<"$status")")
+    ;;
+  checkout)
+    branch=$(jq -r '.source.branch // ""' <<<"$status")
+    [[ -n $branch ]] || branch=$(tom_i18n_t update.status.no_branch)
+    source_text=$(tom_i18n_t update.status.source_checkout branch="$branch" commit="$(jq -r '.source.commit // ""' <<<"$status")")
+    if [[ $(jq -r '.source.changed' <<<"$status") == true ]]; then
+      source_text+="$(tom_i18n_t update.status.with_changes)"
+    fi
+    ;;
+  *)
+    source_text=$(tom_i18n_t update.status.source_files)
+    ;;
+esac
+tom_i18n_t update.status.tom version="$source_version" source="$source_text"
+
+if [[ $(jq -r '.snapshots.available' <<<"$status") == true ]]; then
+  tom_i18n_t update.status.snapshots_available count="$(jq -r '.snapshots.list | length' <<<"$status")"
+  while IFS=$'\t' read -r number date description; do
+    tom_i18n_t update.status.snapshot_line number="$number" date="$date" description="$description"
+  done < <(jq -r '.snapshots.list[] | [.number, .date, .description] | @tsv' <<<"$status")
+else
+  tom_i18n_t update.status.snapshots_none reason="$(jq -r '.snapshots.reason // ""' <<<"$status")"
+fi
+
+if [[ $(jq -r '.last_update == null' <<<"$status") == false ]]; then
+  run_status=$(jq -r '.last_update.status' <<<"$status")
+  if [[ $run_status == ok ]]; then
+    run_status=$(tom_i18n_t update.state.status_ok)
+  else
+    run_status=$(tom_i18n_t update.state.status_failed)
+  fi
+  when=$(jq -r '.last_update.finished_at // .last_update.started_at // ""' <<<"$status")
+  snapshot=$(jq -r '.last_update.snapshot // ""' <<<"$status")
+  [[ -n $snapshot ]] || snapshot=$(tom_i18n_t update.status.none)
+  tom_i18n_t update.status.last_update when="$when" status="$run_status" snapshot="$snapshot"
+fi
+if [[ $(jq -r '.last_rollback == null' <<<"$status") == false ]]; then
+  rollback_status=$(jq -r '.last_rollback.status' <<<"$status")
+  if [[ $rollback_status == ok ]]; then
+    rollback_status=$(tom_i18n_t update.state.status_ok)
+  else
+    rollback_status=$(tom_i18n_t update.state.status_failed)
+  fi
+  tom_i18n_t update.status.last_rollback when="$(jq -r '.last_rollback.at // ""' <<<"$status")" \
+    snapshot="$(jq -r '.last_rollback.snapshot // ""' <<<"$status")" status="$rollback_status"
+fi

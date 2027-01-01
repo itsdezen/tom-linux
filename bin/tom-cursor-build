@@ -1,0 +1,67 @@
+#!/bin/bash
+
+# tom:summary=Build the tom-cursors theme from its drawings
+# tom:args=[--packer builtin|tools|auto] [--output <directory>]
+# tom:examples=tom cursor build | tom cursor build --packer tools | tom cursor build --output /tmp/tom-cursors
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/theme-files.sh
+source "$ROOT/lib/tom/theme-files.sh"
+# shellcheck source=../lib/tom/config-edit.sh
+source "$ROOT/lib/tom/config-edit.sh"
+# shellcheck source=../lib/tom/cursor.sh
+source "$ROOT/lib/tom/cursor.sh"
+
+packer=builtin
+output=$TOM_CURSOR_BUNDLE
+while (($#)); do
+  case "$1" in
+    --packer | --output)
+      (($# > 1)) && [[ -n $2 ]] || tom_die "cursor build: $1 needs a value"
+      if [[ $1 == --packer ]]; then packer=$2; else output=${2%/}; fi
+      shift
+      ;;
+    *) tom_die "cursor build: unknown argument: $1" ;;
+  esac
+  shift
+done
+
+[[ -f $TOM_CURSOR_SOURCE/build.py ]] || tom_die "cursor build: no drawings at $TOM_CURSOR_SOURCE; they are in Tom's source repository"
+command -v python3 >/dev/null || tom_die "cursor build: needs python3"
+missing=""
+for tool in xcursorgen hyprcursor-util; do
+  command -v "$tool" >/dev/null || missing+="${missing:+ and }$tool"
+done
+case "$packer" in
+  builtin) ;;
+  auto)
+    packer=tools
+    if [[ -n $missing ]]; then
+      echo "cursor build: $missing not found, packing without" >&2
+      packer=builtin
+    fi
+    ;;
+  tools)
+    [[ -z $missing ]] || tom_die "cursor build: $missing not found (Arch packages: xorg-xcursorgen, hyprcursor); --packer builtin works without"
+    ;;
+  *) tom_die "cursor build: --packer must be builtin, tools or auto, not '$packer'" ;;
+esac
+
+[[ $output == /* ]] || output=$PWD/$output
+tom_cursor_owned "$output" || exit 1
+parent=${output%/*}
+mkdir -p -- "${parent:-/}" || tom_die "cursor build: cannot write to $parent; choose another place with --output"
+work=$(mktemp -d "$parent/.tom-cursors.XXXXXX") || tom_die "cursor build: cannot write to $parent; choose another place with --output"
+trap 'rm -rf "$work"' EXIT
+options=()
+[[ $packer == builtin ]] || options=(--tools)
+# -B: no __pycache__ next to the sources.
+python3 -B "$TOM_CURSOR_SOURCE/build.py" ${options[@]+"${options[@]}"} --source-id "$(tom_cursor_source_id)" \
+  "$TOM_CURSOR_SOURCE" "$work/new" || exit 1
+tom_cursor_bundle_check "$work/new" || exit 1
+tom_cursor_swap "$work/new" "$output" || tom_die "cursor build: cannot replace $output"
+echo "built: $output"

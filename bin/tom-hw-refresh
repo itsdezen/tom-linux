@@ -1,0 +1,286 @@
+#!/bin/bash
+
+# tom:summary=Re-detect hardware and apply matching package and service changes idempotently.
+# tom:args=[--dry-run]
+# tom:examples=tom hw refresh | tom hw refresh --dry-run
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/backend.sh
+source "$ROOT/lib/tom/backend.sh"
+# shellcheck source=../lib/tom/services.sh
+source "$ROOT/lib/tom/services.sh"
+# shellcheck source=../lib/tom/pkg.sh
+source "$ROOT/lib/tom/pkg.sh"
+# shellcheck source=../lib/tom/provision.sh
+source "$ROOT/lib/tom/provision.sh"
+# shellcheck source=../lib/tom/boot.sh
+source "$ROOT/lib/tom/boot.sh"
+export TOM_REPO_ROOT=$ROOT
+
+usage() {
+  cat <<'USAGE'
+Usage: tom hw refresh [--dry-run]
+
+Re-run Tom hardware detection, install packages newly needed by the detected
+hardware, remove packages previously installed by Tom hardware setup that are
+no longer requested, and reconcile services. Idempotent; --dry-run reports the
+planned changes without writing packages, services, config or state files.
+USAGE
+}
+
+dry_run=0
+while (($#)); do
+  case "$1" in
+    -n | --dry-run) dry_run=1 ;;
+    -h | --help) usage; exit 0 ;;
+    *)
+      echo "tom: unknown option: $1" >&2
+      usage >&2
+      exit 1
+      ;;
+  esac
+  shift
+done
+
+tom_provision_normalize_fixture_root "$ROOT"
+if (( EUID != 0 )) && [[ -z ${TOM_TARGET_ROOT:-} ]]; then
+  echo "Error: tom-hw-refresh must run as root (or use a fixture root via TOM_ROOT/TOM_IMAGE_ROOT/TOM_TARGET_ROOT)" >&2
+  exit 1
+fi
+
+tom_pkg_init || exit 1
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+pkg_queue="$tmp/packages"
+service_queue="$tmp/services"
+leaf_log="$tmp/leaves.log"
+export TOM_IMAGE_BOOT_REBUILD="$tmp/boot-rebuild"
+boot_baseline_before=$(tom_boot_inputs_checksum "$ROOT") || exit 1
+
+if (( dry_run )); then
+  mkdir -p "$tmp/target"
+  if ! (
+    export TOM_TARGET_ROOT="$tmp/target"
+    export TOM_MOCK_PACKAGES_FILE
+    export TOM_MOCK_PAYLOADS_DIR
+    tom_provision_collect_hardware_requests "$pkg_queue" "$service_queue" "$ROOT"
+  ) >"$leaf_log" 2>&1; then
+    cat "$leaf_log" >&2
+    echo "Error: hardware leaf failed during tom-hw-refresh --dry-run" >&2
+    exit 1
+  fi
+else
+  if ! tom_provision_collect_hardware_requests "$pkg_queue" "$service_queue" "$ROOT" >"$leaf_log" 2>&1; then
+    cat "$leaf_log" >&2
+    echo "Error: hardware leaf failed during tom-hw-refresh" >&2
+    exit 1
+  fi
+fi
+
+platform=$("$ROOT/bin/tom-hw-platform" 2>/dev/null || echo unknown)
+
+requested_packages=$(tom_provision_unique_lines <"$pkg_queue")
+requested_services=$(tom_provision_unique_lines <"$service_queue")
+installed=$(tom_backend_installed)
+
+state_dir=$(dirname -- "$TOM_MOCK_PACKAGES_FILE")
+managed_packages_file=${TOM_HW_MANAGED_PACKAGES_FILE:-$state_dir/hardware-packages.txt}
+managed_services_file=${TOM_HW_MANAGED_SERVICES_FILE:-$state_dir/hardware-services.txt}
+
+read_lines_file() {
+  local file=$1
+  if [[ -r $file ]]; then
+    sed '/^$/d' "$file"
+  fi
+}
+
+managed_packages_prev=$(read_lines_file "$managed_packages_file")
+managed_services_prev=$(read_lines_file "$managed_services_file")
+
+inline() {
+  if [[ -z $1 ]]; then
+    printf 'none'
+  else
+    printf '%s\n' "$1" | tr '\n' ' ' | sed 's/[[:space:]]*$//'
+  fi
+}
+
+# Packages requested by leaves that are not installed yet.
+to_install=()
+if [[ -n $requested_packages ]]; then
+  while IFS= read -r package; do
+    [[ -n $package ]] || continue
+    if ! tom_lines_contains "$installed" "$package"; then
+      to_install+=("$package")
+    fi
+  done <<<"$requested_packages"
+fi
+
+# Previously hardware-managed packages that are no longer requested.
+to_remove=()
+if [[ -n $managed_packages_prev ]]; then
+  while IFS= read -r package; do
+    [[ -n $package ]] || continue
+    if ! tom_lines_contains "$requested_packages" "$package"; then
+      to_remove+=("$package")
+    fi
+  done <<<"$managed_packages_prev"
+fi
+
+enabled_services=""
+if [[ -n $requested_services ]]; then
+  while IFS= read -r service; do
+    [[ -n $service ]] || continue
+    if tom_service_is_enabled "$service"; then
+      if [[ -z $enabled_services ]]; then
+        enabled_services=$service
+      else
+        enabled_services="$enabled_services"$'\n'"$service"
+      fi
+    fi
+  done <<<"$requested_services"
+fi
+enabled_services=$(printf '%s\n' "$enabled_services" | sed '/^$/d')
+
+to_enable=()
+if [[ -n $requested_services ]]; then
+  while IFS= read -r service; do
+    [[ -n $service ]] || continue
+    if ! tom_lines_contains "$enabled_services" "$service"; then
+      to_enable+=("$service")
+    fi
+  done <<<"$requested_services"
+fi
+
+to_disable=()
+if [[ -n $managed_services_prev ]]; then
+  while IFS= read -r service; do
+    [[ -n $service ]] || continue
+    if ! tom_lines_contains "$requested_services" "$service"; then
+      to_disable+=("$service")
+    fi
+  done <<<"$managed_services_prev"
+fi
+
+installed_requested=""
+if [[ -n $requested_packages ]]; then
+  while IFS= read -r package; do
+    [[ -n $package ]] || continue
+    if tom_lines_contains "$installed" "$package"; then
+      if [[ -z $installed_requested ]]; then
+        installed_requested=$package
+      else
+        installed_requested="$installed_requested"$'\n'"$package"
+      fi
+    fi
+  done <<<"$requested_packages"
+fi
+
+fmt_list() {
+  local value=""
+  local item
+  for item in "$@"; do
+    value="${value}${value:+ }$item"
+  done
+  inline "$value"
+}
+
+echo "platform: $platform"
+echo "hardware package requests: $(inline "$requested_packages")"
+echo "hardware service requests: $(inline "$requested_services")"
+echo "installed hardware packages: $(inline "$installed_requested")"
+echo "install: $(fmt_list ${to_install[@]+"${to_install[@]}"})"
+echo "remove: $(fmt_list ${to_remove[@]+"${to_remove[@]}"})"
+echo "enable services: $(fmt_list ${to_enable[@]+"${to_enable[@]}"})"
+echo "disable services: $(fmt_list ${to_disable[@]+"${to_disable[@]}"})"
+
+if (( dry_run )); then
+  echo "result: dry-run (no changes applied)"
+  exit 0
+fi
+
+if (( ${#to_install[@]} > 0 )); then
+  tom_backend_install "$(printf '%s\n' "${to_install[@]}")" || exit 1
+  tom_boot_request_rebuild || true
+fi
+if (( ${#to_remove[@]} > 0 )); then
+  tom_backend_remove "$(printf '%s\n' "${to_remove[@]}")" || exit 1
+fi
+if (( ${#to_enable[@]} > 0 )); then
+  for service in "${to_enable[@]}"; do
+    tom_service_enable "$service" || exit 1
+  done
+fi
+if (( ${#to_disable[@]} > 0 )); then
+  for service in "${to_disable[@]}"; do
+    tom_service_disable "$service" || exit 1
+  done
+fi
+
+write_state_file() {
+  local dest=$1 tmpfile
+  shift
+  mkdir -p "$(dirname -- "$dest")" || return 1
+  tmpfile=$(mktemp "$(dirname -- "$dest")/.$(basename -- "$dest").XXXXXX") || return 1
+  if (($#)); then
+    printf '%s\n' "$@" | sed '/^$/d' | LC_ALL=C sort -u >"$tmpfile" || return 1
+  else
+    : >"$tmpfile" || return 1
+  fi
+  chmod 0644 "$tmpfile" && mv -f "$tmpfile" "$dest"
+}
+
+new_managed_packages=()
+if [[ -n $managed_packages_prev ]]; then
+  while IFS= read -r package; do
+    [[ -n $package ]] || continue
+    if tom_lines_contains "$requested_packages" "$package"; then
+      new_managed_packages+=("$package")
+    fi
+  done <<<"$managed_packages_prev"
+fi
+if (( ${#to_install[@]} > 0 )); then
+  for package in "${to_install[@]}"; do
+    new_managed_packages+=("$package")
+  done
+fi
+if (( ${#new_managed_packages[@]} > 0 )); then
+  write_state_file "$managed_packages_file" "${new_managed_packages[@]}" || exit 1
+else
+  write_state_file "$managed_packages_file" || exit 1
+fi
+
+new_managed_services=()
+if [[ -n $managed_services_prev ]]; then
+  while IFS= read -r service; do
+    [[ -n $service ]] || continue
+    if tom_lines_contains "$requested_services" "$service"; then
+      new_managed_services+=("$service")
+    fi
+  done <<<"$managed_services_prev"
+fi
+if (( ${#to_enable[@]} > 0 )); then
+  for service in "${to_enable[@]}"; do
+    new_managed_services+=("$service")
+  done
+fi
+if (( ${#new_managed_services[@]} > 0 )); then
+  write_state_file "$managed_services_file" "${new_managed_services[@]}" || exit 1
+else
+  write_state_file "$managed_services_file" || exit 1
+fi
+
+boot_baseline_after=$(tom_boot_inputs_checksum "$ROOT") || exit 1
+if [[ -e $TOM_IMAGE_BOOT_REBUILD || $boot_baseline_after != "$boot_baseline_before" ]]; then
+  if ! tom_boot_rebuild_run "$ROOT"; then
+    echo "Error: boot image rebuild failed after hardware refresh" >&2
+    exit 1
+  fi
+fi
+echo "changes: installed ${#to_install[@]}, removed ${#to_remove[@]}, enabled ${#to_enable[@]}, disabled ${#to_disable[@]}"
+echo "installed hardware packages: $(inline "$requested_packages")"

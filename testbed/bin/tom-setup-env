@@ -1,0 +1,481 @@
+#!/bin/bash
+# Prepare the Tom development, VM-test and ISO-build environment on Arch x86_64.
+#
+# Installs the missing official Arch packages (system-wide with sudo when
+# available, otherwise into a rootless prefix under ../.tom-env), fetches the
+# pinned Arch/Alpine artifacts into the shared testbed cache with checksum and
+# signature verification, and writes an activation script. Safe to re-run.
+
+set -euo pipefail
+
+TESTBED_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+REPO_ROOT=$(cd -- "$TESTBED_DIR/.." && pwd)
+ENV_DIR=${TOM_ENV_DIR:-$(dirname -- "$REPO_ROOT")/.tom-env}
+CACHE_DIR=${TOM_TESTBED_CACHE:-$TESTBED_DIR/cache}
+ARCH_KEYRING=${TOM_ARCH_KEYRING:-/etc/pacman.d/gnupg/pubring.gpg}
+
+ARCH_RELEASE=2026.12.01
+ARCH_BASE_URL="https://geo.mirror.pkgbuild.com/iso/${ARCH_RELEASE}"
+ARCH_ISO_NAME="archlinux-${ARCH_RELEASE}-x86_64.iso"
+ARCH_ISO_SHA256=f8afaefe7db7f33017f6b510526f565867b4482977c68e8b2d3b6471f274f468
+ARCH_BOOTSTRAP_NAME=archlinux-bootstrap-x86_64.tar.zst
+ARCH_BOOTSTRAP_SHA256=9aae9261f3cbbbec396f73ca0173834f0f451e33679ad753f1a80a0dec7eeb0c
+RELEASE_ISO_NAME=tom-release-x86_64.iso
+RELEASE_ISO_URL=https://tom.dezen.me/iso/tom-x86_64
+RELEASE_ISO_SHA256=2088a0b39fddb5e5cdf8d7d8f9d60ef75e25bf6aa62dec260ce6d708702da180
+
+ROOTLESS_PACKAGES=(
+  qemu-desktop qemu-base qemu-system-x86 qemu-system-aarch64 qemu-img
+  edk2-ovmf edk2-aarch64 swtpm libisoburn mtools squashfs-tools gptfdisk
+  fish fzf gum shellcheck nodejs npm pyside6
+  autoconf automake bison flex pkgconf m4 dkms
+)
+SYSTEM_PACKAGES=(
+  base-devel "${ROOTLESS_PACKAGES[@]}"
+)
+
+ACTION=all
+INSTALL_MODE=auto
+FETCH_ARCH_ISO=1
+FETCH_RELEASE_ISO=0
+
+usage() {
+  cat <<'EOF'
+Usage: tom-setup-env [options]
+
+Options:
+  --all              install tooling, fetch pinned artifacts, then check (default)
+  --check            only report tooling/firmware/cache status (exit 1 if missing)
+  --install-only     install missing host tooling and write the activation script
+  --fetch-only       download/verify pinned artifacts into the shared cache
+  --system           install system-wide via non-interactive sudo pacman
+  --rootless         force the rootless prefix (default when sudo -n fails)
+  --no-arch-iso      skip the pinned official Arch install ISO (~1.3 GB)
+  --release-iso      also fetch the published Tom release ISO (~3.6 GB)
+  --env-dir DIR      rootless prefix (default: sibling .tom-env next to the repo)
+  -h, --help         show this help
+
+Artifacts go to $TOM_TESTBED_CACHE (default testbed/cache, gitignored).
+EOF
+}
+
+log() { printf 'tom-setup-env: %s\n' "$*"; }
+die() { printf 'tom-setup-env: %s\n' "$*" >&2; exit 1; }
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+sha256_file() {
+  if have sha256sum; then
+    sha256sum "$1" | awk '{print $1}'
+  elif have shasum; then
+    shasum -a 256 "$1" | awk '{print $1}'
+  else
+    die "need sha256sum or shasum"
+  fi
+}
+
+verify_sha256() {
+  local file=$1 expected=$2 actual
+  [[ -f $file ]] || return 1
+  actual=$(sha256_file "$file")
+  [[ $actual == "$expected" ]] || {
+    printf 'tom-setup-env: checksum mismatch for %s (expected %s, got %s)\n' \
+      "$file" "$expected" "$actual" >&2
+    return 1
+  }
+}
+
+verify_arch_sig() {
+  local file=$1 sig="$1.sig"
+  [[ -f $file && -f $sig ]] || return 1
+  [[ -r $ARCH_KEYRING ]] || die "Arch keyring not readable: $ARCH_KEYRING"
+  gpgv --keyring "$ARCH_KEYRING" "$sig" "$file" >/dev/null 2>&1
+}
+
+install_rootless_env() {
+  local root=$ENV_DIR/root pkgs=$ENV_DIR/pkgs
+  local py_ver
+  py_ver=$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')
+
+  mkdir -p "$pkgs" "$root" "$ENV_DIR/bin"
+
+  log "resolving ${#ROOTLESS_PACKAGES[@]} Arch packages with system pacman sync databases"
+  local -a names=() urls=()
+  local name url
+  while IFS='|' read -r name _ url; do
+    [[ -n $name && -n $url ]] || continue
+    names+=("$name")
+    urls+=("$url")
+  done < <(pacman -Sp --print-format '%n|%v|%l' --needed "${ROOTLESS_PACKAGES[@]}")
+  ((${#names[@]})) || die "pacman -Sp returned no packages"
+
+  local curl_conf="$ENV_DIR/pkgs.curl.conf"
+  : >"$curl_conf"
+  local -a pending=()
+  local i file sig
+  for i in "${!urls[@]}"; do
+    url=${urls[$i]}
+    file="$pkgs/$(basename -- "$url")"
+    sig="$file.sig"
+    if [[ -f $file && -f $sig ]] && verify_arch_sig "$file"; then
+      continue
+    fi
+    rm -f "$file" "$sig"
+    printf 'url = "%s"\noutput = "%s"\n' "$url" "$file" >>"$curl_conf"
+    printf 'url = "%s"\noutput = "%s"\n' "$url.sig" "$sig" >>"$curl_conf"
+    pending+=("$name")
+  done
+
+  if ((${#pending[@]})); then
+    log "downloading ${#pending[@]} packages + signatures into $pkgs"
+    curl --fail --location --silent --show-error --retry 3 --retry-delay 2 \
+      --parallel --parallel-max 4 --config "$curl_conf"
+  else
+    log "package cache already complete"
+  fi
+  rm -f "$curl_conf"
+
+  for i in "${!urls[@]}"; do
+    file="$pkgs/$(basename -- "${urls[$i]}")"
+    sig="$file.sig"
+    verify_arch_sig "$file" || die "signature verification failed for $(basename -- "$file")"
+  done
+
+  log "extracting packages into $root"
+  for url in "${urls[@]}"; do
+    file="$pkgs/$(basename -- "$url")"
+    bsdtar -xf "$file" -C "$root" --no-same-owner \
+      --exclude='.BUILDINFO' --exclude='.MTREE' --exclude='.PKGINFO' --exclude='.INSTALL'
+  done
+
+  # Absolute symlinks shipped by packages (npm/npx, edk2 aliases) point at
+  # host /usr paths; relink them inside the rootless prefix when the target
+  # was extracted there too.
+  local link target
+  while IFS= read -r -d '' link; do
+    target=$(readlink "$link")
+    case "$target" in
+      /*)
+        if [[ -e $root$target || -L $root$target ]]; then
+          ln -sfn "$root$target" "$link"
+        fi
+        ;;
+    esac
+  done < <(find "$root" -xtype l -print0)
+
+  # Autoconf/automake are compiled with host /usr share paths; point their
+  # extracted scripts and config at the rootless share directories.
+  local patch_file
+  for patch_file in "$root/usr/share/autoconf/autom4te.cfg" \
+    "$root"/usr/bin/autoconf "$root"/usr/bin/autoheader "$root"/usr/bin/autom4te \
+    "$root"/usr/bin/automake "$root"/usr/bin/automake-* \
+    "$root"/usr/bin/aclocal "$root"/usr/bin/aclocal-* \
+    "$root"/usr/bin/autoreconf "$root"/usr/bin/autoscan "$root"/usr/bin/autoupdate; do
+    [[ -f $patch_file && ! -L $patch_file ]] || continue
+    grep -qF "$root/usr/" "$patch_file" && continue
+    sed -i \
+      -e "s|/usr/share/autoconf|$root/usr/share/autoconf|g" \
+      -e "s|/usr/share/automake-1.20|$root/usr/share/automake-1.20|g" \
+      -e "s|/usr/share/aclocal|$root/usr/share/aclocal|g" \
+      -e "s|/usr/bin/autom4te|$root/usr/bin/autom4te|g" "$patch_file"
+  done
+
+  log "writing command wrappers and activation script"
+  local tool base
+  for tool in "$root"/usr/bin/*; do
+    [[ -e $tool ]] || continue
+    base=$(basename -- "$tool")
+    case "$base" in
+      *.pyc | *.so | *~) continue ;;
+    esac
+    [[ -x $tool ]] || continue
+    cat >"$ENV_DIR/bin/$base" <<EOF
+#!/bin/sh
+ENV_DIR='$ENV_DIR'
+ROOT="\$ENV_DIR/root"
+LD_LIBRARY_PATH="\$ROOT/usr/lib:\$ROOT/usr/lib/qemu:\$ROOT/usr/lib/swtpm\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
+PYTHONPATH="\$ROOT/usr/lib/python${py_ver}/site-packages\${PYTHONPATH:+:\$PYTHONPATH}"
+PERL5LIB="\$ROOT/usr/share/autoconf:\$ROOT/usr/share/automake-1.20\${PERL5LIB:+:\$PERL5LIB}"
+QEMU_MODULE_DIR="\$ROOT/usr/lib/qemu"
+XDG_DATA_DIRS="\$ROOT/usr/share\${XDG_DATA_DIRS:+:\$XDG_DATA_DIRS}"
+export LD_LIBRARY_PATH PYTHONPATH PERL5LIB QEMU_MODULE_DIR XDG_DATA_DIRS
+exec "\$ROOT/usr/bin/$base" "\$@"
+EOF
+    case "$base" in
+      qemu-system-*)
+        cat >"$ENV_DIR/bin/$base" <<EOF
+#!/bin/sh
+ENV_DIR='$ENV_DIR'
+ROOT="\$ENV_DIR/root"
+LD_LIBRARY_PATH="\$ROOT/usr/lib:\$ROOT/usr/lib/qemu:\$ROOT/usr/lib/swtpm\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
+PYTHONPATH="\$ROOT/usr/lib/python${py_ver}/site-packages\${PYTHONPATH:+:\$PYTHONPATH}"
+PERL5LIB="\$ROOT/usr/share/autoconf:\$ROOT/usr/share/automake-1.20\${PERL5LIB:+:\$PERL5LIB}"
+QEMU_MODULE_DIR="\$ROOT/usr/lib/qemu"
+XDG_DATA_DIRS="\$ROOT/usr/share\${XDG_DATA_DIRS:+:\$XDG_DATA_DIRS}"
+export LD_LIBRARY_PATH PYTHONPATH PERL5LIB QEMU_MODULE_DIR XDG_DATA_DIRS
+exec "\$ROOT/usr/bin/$base" -L "\$ROOT/usr/share/qemu" "\$@"
+EOF
+        ;;
+    esac
+    chmod +x "$ENV_DIR/bin/$base"
+  done
+
+  cat >"$ENV_DIR/activate.sh" <<EOF
+# Source this file to activate the Tom test/ISO environment (bash and zsh).
+# Generated by testbed/bin/tom-setup-env.
+TOM_ENV_ROOT='$ENV_DIR'
+TOM_ENV_PREFIX="\$TOM_ENV_ROOT/root"
+TOM_ENV_BIN="\$TOM_ENV_ROOT/bin"
+TOM_TESTBED_CACHE='$CACHE_DIR'
+
+_tom_clean_list() {
+  _tom_old=\${1:-}
+  shift
+  _tom_new=''
+  while [ -n "\$_tom_old" ]; do
+    case "\$_tom_old" in
+      *:*) _tom_dir=\${_tom_old%%:*}; _tom_old=\${_tom_old#*:} ;;
+      *) _tom_dir=\$_tom_old; _tom_old='' ;;
+    esac
+    _tom_drop=0
+    for _tom_rm in "\$@"; do
+      [ "\$_tom_dir" = "\$_tom_rm" ] && _tom_drop=1
+    done
+    [ "\$_tom_drop" = 1 ] || _tom_new=\${_tom_new:+\$_tom_new:}\$_tom_dir
+  done
+  printf '%s' "\$_tom_new"
+}
+
+if [ "\${TOM_ENV_FORCE_ROOTLESS:-0}" != 1 ] && [ -x /usr/bin/qemu-system-x86_64 ] && [ -d /usr/share/edk2 ]; then
+  TOM_ENV_MODE=system
+  TOM_EDK2_DIR=/usr/share/edk2
+  PATH=\$(_tom_clean_list "\$PATH" "\$TOM_ENV_BIN" "\$TOM_ENV_PREFIX/usr/bin")
+  if [ -n "\${LD_LIBRARY_PATH:-}" ]; then
+    LD_LIBRARY_PATH=\$(_tom_clean_list "\$LD_LIBRARY_PATH" "\$TOM_ENV_PREFIX/usr/lib" "\$TOM_ENV_PREFIX/usr/lib/qemu" "\$TOM_ENV_PREFIX/usr/lib/swtpm")
+    if [ -n "\$LD_LIBRARY_PATH" ]; then export LD_LIBRARY_PATH; else unset LD_LIBRARY_PATH; fi
+  fi
+  if [ -n "\${PYTHONPATH:-}" ]; then
+    PYTHONPATH=\$(_tom_clean_list "\$PYTHONPATH" "\$TOM_ENV_PREFIX/usr/lib/python${py_ver}/site-packages")
+    if [ -n "\$PYTHONPATH" ]; then export PYTHONPATH; else unset PYTHONPATH; fi
+  fi
+  if [ -n "\${PERL5LIB:-}" ]; then
+    PERL5LIB=\$(_tom_clean_list "\$PERL5LIB" "\$TOM_ENV_PREFIX/usr/share/autoconf" "\$TOM_ENV_PREFIX/usr/share/automake-1.20")
+    if [ -n "\$PERL5LIB" ]; then export PERL5LIB; else unset PERL5LIB; fi
+  fi
+else
+  TOM_ENV_MODE=rootless
+  TOM_EDK2_DIR="\$TOM_ENV_PREFIX/usr/share/edk2"
+  PATH=\$(_tom_clean_list "\$PATH" "\$TOM_ENV_BIN" "\$TOM_ENV_PREFIX/usr/bin")
+  PATH="\$TOM_ENV_BIN:\$TOM_ENV_PREFIX/usr/bin:\$PATH"
+  LD_LIBRARY_PATH=\$(_tom_clean_list "\${LD_LIBRARY_PATH:-}" "\$TOM_ENV_PREFIX/usr/lib" "\$TOM_ENV_PREFIX/usr/lib/qemu" "\$TOM_ENV_PREFIX/usr/lib/swtpm")
+  LD_LIBRARY_PATH="\$TOM_ENV_PREFIX/usr/lib:\$TOM_ENV_PREFIX/usr/lib/qemu:\$TOM_ENV_PREFIX/usr/lib/swtpm\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
+  PYTHONPATH=\$(_tom_clean_list "\${PYTHONPATH:-}" "\$TOM_ENV_PREFIX/usr/lib/python${py_ver}/site-packages")
+  PYTHONPATH="\$TOM_ENV_PREFIX/usr/lib/python${py_ver}/site-packages\${PYTHONPATH:+:\$PYTHONPATH}"
+  PERL5LIB=\$(_tom_clean_list "\${PERL5LIB:-}" "\$TOM_ENV_PREFIX/usr/share/autoconf" "\$TOM_ENV_PREFIX/usr/share/automake-1.20")
+  PERL5LIB="\$TOM_ENV_PREFIX/usr/share/autoconf:\$TOM_ENV_PREFIX/usr/share/automake-1.20\${PERL5LIB:+:\$PERL5LIB}"
+  export PATH LD_LIBRARY_PATH PYTHONPATH PERL5LIB
+fi
+export TOM_ENV_ROOT TOM_ENV_PREFIX TOM_ENV_BIN TOM_ENV_MODE TOM_TESTBED_CACHE TOM_EDK2_DIR
+unset -f _tom_clean_list
+unset _tom_old _tom_new _tom_dir _tom_drop _tom_rm
+EOF
+  log "rootless environment ready: source $ENV_DIR/activate.sh"
+}
+
+install_system_env() {
+  sudo -n true 2>/dev/null || die "system install needs passwordless sudo; re-run with --rootless or run:
+  sudo pacman -Sy --noconfirm && sudo pacman -S --needed --noconfirm ${SYSTEM_PACKAGES[*]}"
+  log "refreshing pacman sync databases and installing ${#SYSTEM_PACKAGES[@]} packages"
+  sudo pacman -Sy --noconfirm
+  sudo pacman -S --needed --noconfirm "${SYSTEM_PACKAGES[@]}"
+  # Keep an activation script for the shared cache even in system mode.
+  mkdir -p "$ENV_DIR"
+  cat >"$ENV_DIR/activate.sh" <<EOF
+# Source this file to activate the Tom test/ISO environment (system tools).
+TOM_ENV_MODE=system
+TOM_ENV_PREFIX=/usr
+TOM_EDK2_DIR=/usr/share/edk2
+TOM_TESTBED_CACHE=$CACHE_DIR
+export TOM_ENV_MODE TOM_ENV_PREFIX TOM_EDK2_DIR TOM_TESTBED_CACHE
+EOF
+  log "system environment ready: source $ENV_DIR/activate.sh"
+}
+
+cmd_install() {
+  local mode=$INSTALL_MODE
+  if [[ $mode == auto ]]; then
+    if [[ -x /usr/bin/qemu-system-x86_64 && -d /usr/share/edk2 ]]; then
+      log "system tooling already present"
+      return 0
+    elif sudo -n true 2>/dev/null; then
+      mode=system
+    else
+      mode=rootless
+      log "sudo is not passwordless; using rootless prefix $ENV_DIR"
+    fi
+  fi
+  case "$mode" in
+    system) install_system_env ;;
+    rootless) install_rootless_env ;;
+    *) die "unknown install mode: $mode" ;;
+  esac
+}
+
+fetch_artifact() {
+  local name=$1 url=$2 sha=$3 dir=$CACHE_DIR
+  local file="$dir/$name" sig="$dir/$name.sig" sidecar="$dir/$name.sha256"
+  mkdir -p "$dir"
+  if verify_sha256 "$file" "$sha" 2>/dev/null; then
+    printf '%s  %s\n' "$sha" "$name" >"$sidecar"
+    log "cache hit: $name"
+    return 0
+  fi
+  rm -f "$file" "$file.part" "$sig"
+  log "fetching $name"
+  curl -fL --retry 3 --retry-delay 2 --silent --show-error -o "$file.part" "$url"
+  if ! verify_sha256 "$file.part" "$sha"; then
+    rm -f "$file.part"
+    die "checksum mismatch for $name"
+  fi
+  mv "$file.part" "$file"
+  if curl -fsSL --retry 3 --retry-delay 2 -o "$sig" "$url.sig" 2>/dev/null; then
+    verify_arch_sig "$file" || { rm -f "$file" "$sig"; die "signature verification failed for $name"; }
+  else
+    rm -f "$sig"
+    die "could not fetch release signature for $name"
+  fi
+  printf '%s  %s\n' "$sha" "$name" >"$sidecar"
+  log "cached $name (sha256 + Arch signature ok)"
+}
+
+cmd_fetch() {
+  local tb="$TESTBED_DIR/bin/tom-testbed"
+  mkdir -p "$CACHE_DIR"
+  export TOM_TESTBED_CACHE="$CACHE_DIR"
+  log "fetching pinned Alpine smoke ISOs"
+  "$tb" fetch-smoke-x86
+  "$tb" fetch-smoke
+
+  fetch_artifact "$ARCH_BOOTSTRAP_NAME" \
+    "$ARCH_BASE_URL/$ARCH_BOOTSTRAP_NAME" "$ARCH_BOOTSTRAP_SHA256"
+  if ((FETCH_ARCH_ISO)); then
+    fetch_artifact "$ARCH_ISO_NAME" \
+      "$ARCH_BASE_URL/$ARCH_ISO_NAME" "$ARCH_ISO_SHA256"
+  fi
+  if ((FETCH_RELEASE_ISO)); then
+    fetch_artifact "$RELEASE_ISO_NAME" "$RELEASE_ISO_URL" "$RELEASE_ISO_SHA256"
+  fi
+}
+
+cmd_check() {
+  local missing=0 mode=system
+  if [[ ! -x /usr/bin/qemu-system-x86_64 || ! -d /usr/share/edk2 ]]; then
+    mode=rootless
+  fi
+  local bin_dir="" root=""
+  if [[ $mode == rootless ]]; then
+    bin_dir="$ENV_DIR/bin"
+    root="$ENV_DIR/root"
+    [[ -x $bin_dir/qemu-system-x86_64 ]] || { echo "missing rootless env: run tom-setup-env --rootless"; missing=1; }
+  fi
+  local tool path
+  for tool in qemu-system-x86_64 qemu-system-aarch64 qemu-img swtpm xorriso \
+    mformat mksquashfs sgdisk fish fzf gum shellcheck node npm python3 jq bsdtar; do
+    path=$(command -v "$tool" 2>/dev/null || true)
+    if [[ -z $path && -d $bin_dir && -x $bin_dir/$tool ]]; then
+      path="$bin_dir/$tool"
+    fi
+    if [[ -n $path ]]; then
+      printf 'ok   %-22s %s\n' "$tool" "$path"
+    else
+      printf 'MISS %-22s\n' "$tool"
+      missing=1
+    fi
+  done
+  local edk2=""
+  if [[ $mode == system ]]; then
+    edk2=/usr/share/edk2
+  else
+    edk2="$root/usr/share/edk2"
+  fi
+  local fw
+  for fw in "$edk2/x64/OVMF_CODE.4m.fd" "$edk2/x64/OVMF_VARS.4m.fd" \
+    "$edk2/aarch64/QEMU_EFI.fd" "$edk2/aarch64/QEMU_VARS.fd"; do
+    if [[ -f $fw ]]; then
+      printf 'ok   %-22s %s\n' firmware "$fw"
+    else
+      printf 'MISS %-22s %s\n' firmware "$fw"
+      missing=1
+    fi
+  done
+  local art sha name
+  for art in \
+    "${ARCH_BOOTSTRAP_NAME}:${ARCH_BOOTSTRAP_SHA256}" \
+    "alpine-virt-3.25.1-x86_64.iso:898a1dbca84095f8d154feb34c190d2e7d0c158057bf4013b41b666212d57352" \
+    "alpine-virt-3.25.1-aarch64.iso:cf1d3e11b10a910f56c09f5c72209f895ad568cc1bf05518958c3d1675bd4ebd"; do
+    name=${art%%:*}
+    sha=${art#*:}
+    if verify_sha256 "$CACHE_DIR/$name" "$sha" 2>/dev/null; then
+      printf 'ok   %-22s %s\n' cache "$name"
+    else
+      printf 'MISS %-22s %s\n' cache "$name"
+      missing=1
+    fi
+  done
+  if ((FETCH_ARCH_ISO)); then
+    if verify_sha256 "$CACHE_DIR/$ARCH_ISO_NAME" "$ARCH_ISO_SHA256" 2>/dev/null; then
+      printf 'ok   %-22s %s\n' cache "$ARCH_ISO_NAME"
+    else
+      printf 'MISS %-22s %s\n' cache "$ARCH_ISO_NAME"
+      missing=1
+    fi
+  fi
+  if ((FETCH_RELEASE_ISO)); then
+    if verify_sha256 "$CACHE_DIR/$RELEASE_ISO_NAME" "$RELEASE_ISO_SHA256" 2>/dev/null; then
+      printf 'ok   %-22s %s\n' cache "$RELEASE_ISO_NAME"
+    else
+      printf 'MISS %-22s %s\n' cache "$RELEASE_ISO_NAME"
+      missing=1
+    fi
+  fi
+  echo "mode: $mode  env: $ENV_DIR  cache: $CACHE_DIR"
+  ((missing == 0)) || return 1
+}
+
+while (($#)); do
+  case "$1" in
+    --all) ACTION=all ;;
+    --check) ACTION=check ;;
+    --install-only) ACTION=install ;;
+    --fetch-only) ACTION=fetch ;;
+    --system) INSTALL_MODE=system ;;
+    --rootless) INSTALL_MODE=rootless ;;
+    --no-arch-iso) FETCH_ARCH_ISO=0 ;;
+    --release-iso) FETCH_RELEASE_ISO=1 ;;
+    --env-dir)
+      (($# >= 2)) || die "--env-dir needs a directory"
+      ENV_DIR=$2
+      shift
+      ;;
+    --env-dir=*) ENV_DIR=${1#--env-dir=} ;;
+    -h | --help) usage; exit 0 ;;
+    *) die "unknown option: $1 (run --help)" ;;
+  esac
+  shift
+done
+
+[[ $(uname -s) == Linux ]] || die "this script targets Arch Linux x86_64 hosts"
+[[ $(uname -m) == x86_64 ]] || die "this script targets x86_64 hosts"
+have pacman || die "pacman is required"
+
+case "$ACTION" in
+  check) cmd_check ;;
+  install) cmd_install ;;
+  fetch) cmd_fetch ;;
+  all)
+    cmd_install
+    cmd_fetch
+    cmd_check
+    ;;
+  *) die "unknown action: $ACTION" ;;
+esac

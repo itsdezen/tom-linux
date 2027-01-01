@@ -1,0 +1,97 @@
+#!/bin/bash
+
+# tom:summary=Act on a window: close, minimize, maximize, fullscreen, float, pin or move
+# tom:args=<action> [value] [address]
+# tom:examples=tom window close | tom window minimize 0xabc123 | tom window workspace 2 0xabc123 | tom window display DP-1
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+
+usage="usage: tom window <action> [value] [address]"
+die_usage() { tom_die "$usage"; }
+need_hyprctl() { command -v hyprctl >/dev/null 2>&1 || tom_die "Hyprland is not available (hyprctl)"; }
+
+normalize_address() {
+  local addr=${1:-}
+  addr=${addr#0x}
+  [[ $addr =~ ^[0-9a-fA-F]+$ ]] || tom_die "invalid window address: ${1:-}"
+  printf '%s' "$addr" | tr '[:upper:]' '[:lower:]'
+}
+
+active_address() {
+  need_hyprctl
+  local addr
+  addr=$(hyprctl activewindow -j 2>/dev/null | jq -r '.address // empty' 2>/dev/null) || true
+  [[ -n $addr ]] || tom_die "there is no active window"
+  normalize_address "$addr"
+}
+
+dispatch_request() {
+  local request=$1 result
+  need_hyprctl
+  result=$(hyprctl dispatch "$request" 2>&1) || { [[ -n $result ]] && echo "tom: hyprctl: $result" >&2; exit 1; }
+  [[ $result == ok* ]] || { echo "tom: Hyprland refused: $result" >&2; exit 1; }
+}
+
+action=${1:-}
+if [[ -z $action || $action == --help || $action == -h ]]; then
+  [[ -z $action ]] && die_usage
+  echo "Usage:"
+  echo "  tom window <action> [value] [address]"
+  echo
+  echo "Actions: close, minimize, focus, restore, maximize, fullscreen, float, pin,"
+  echo "         workspace <n>, display <name>"
+  exit 0
+fi
+shift
+
+address=""
+value=""
+case "$action" in
+  close | minimize | focus | restore | maximize | fullscreen | float | pin)
+    if (($# > 1)); then die_usage; fi
+    address=${1:-}
+    ;;
+  workspace)
+    (($# == 1 || $# == 2)) || die_usage
+    value=${1:-}
+    address=${2:-}
+    [[ $value =~ ^[1-9][0-9]*$ ]] || tom_die "workspace must be a positive number, not '$value'"
+    ;;
+  display)
+    (($# == 1 || $# == 2)) || die_usage
+    value=${1:-}
+    address=${2:-}
+    [[ $value =~ ^[A-Za-z0-9._:-]+$ ]] || tom_die "invalid display name: $value"
+    ;;
+  *)
+    tom_die "unknown window action: $action"
+    ;;
+esac
+
+if [[ -n $address ]]; then
+  address=$(normalize_address "$address")
+else
+  address=$(active_address)
+fi
+
+case "$action" in
+  restore) action=focus ;;
+esac
+
+window="window = \"address:0x$address\""
+case "$action" in
+  close) request="hl.dsp.window.close({ $window })" ;;
+  minimize) request="hl.dsp.window.move({ workspace = \"special:minimized\", follow = false, $window })" ;;
+  focus) request="hl.dsp.focus({ $window })" ;;
+  maximize) request="hl.dsp.window.fullscreen({ mode = \"maximized\", $window })" ;;
+  fullscreen) request="hl.dsp.window.fullscreen({ mode = \"fullscreen\", $window })" ;;
+  float) request="hl.dsp.window.float({ action = \"toggle\", $window })" ;;
+  pin) request="hl.dsp.window.pin({ $window })" ;;
+  workspace) request="hl.dsp.window.move({ workspace = \"$((10#$value))\", follow = false, $window })" ;;
+  display) request="hl.dsp.window.move({ monitor = \"$value\", $window })" ;;
+esac
+dispatch_request "$request"

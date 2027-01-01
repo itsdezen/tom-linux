@@ -1,0 +1,8 @@
+#!/bin/bash
+
+# tom:summary=Detect a Broadcom FaceTime HD PCIe webcam (14e4:1570).
+# tom:args=
+# tom:hidden=true
+
+dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+exec "$dir/tom-hw-pci" 14e4:1570

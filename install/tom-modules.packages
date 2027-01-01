@@ -1,0 +1,76 @@
+# Optional module packages carried by the Tom offline mirror on every architecture.
+# Core/platform lists, hardware candidates and module lists stay disjoint.
+
+# --- Choices of the installer (install/installer/choices.json), besides the defaults ---
+tom-font-maple-mono  # Maple Mono coding font (OFL), optional instead of the default Fantasque Nerd Font
+ttf-jetbrains-mono  # JetBrains Mono coding font (OFL), optional instead of the default Fantasque Nerd Font
+tom-oh-my-zsh  # pinned MIT Oh My Zsh snapshot for zsh
+zsh-autosuggestions  # fish-like suggestions for zsh
+zsh-syntax-highlighting  # syntax highlighting for zsh
+
+# --- Modules ---
+base-devel  # C compiler toolchain and make for local builds
+clang  # LLVM C/C++ compiler and analyzer
+llvm  # LLVM libraries and tools
+gdb  # GNU debugger
+python-pip  # Python package installer
+nodejs  # JavaScript runtime
+npm  # JavaScript package manager
+shfmt  # shell script formatter
+docker  # Docker Engine daemon and CLI
+docker-compose  # Compose plugin for multi-container apps
+docker-buildx  # BuildKit builder plugin
+libreoffice-fresh  # LibreOffice office suite
+hunspell  # spell checking engine
+hunspell-en_us  # English United States dictionary
+hyphen-en  # English hyphenation rules
+mythes-en  # English thesaurus
+poppler  # PDF rendering utilities
+qpdf  # PDF transformation and inspection tool
+ffmpeg  # audio/video conversion and codecs
+ffmpegthumbnailer  # video thumbnails for the file manager and image viewer
+gstreamer  # GStreamer media framework
+gst-plugins-base  # GStreamer core playback and stream plugins
+gst-libav  # GStreamer FFmpeg codec plugin
+gst-plugins-good  # GStreamer good-quality plugins
+gst-plugins-bad  # GStreamer bad-quality plugins
+gst-plugins-ugly  # GStreamer codec plugins
+snapshot  # GNOME Camera, for taking pictures and videos from a webcam
+vlc  # VLC media player
+mpv  # mpv media player
+yt-dlp  # video downloader
+imagemagick  # image conversion and editing tools
+cups  # CUPS printing scheduler and web interface
+cups-filters  # CUPS filter and driver helpers
+cups-pdf  # PDF virtual printer
+system-config-printer  # graphical printer configuration tool
+ghostscript  # PostScript and PDF interpreter for printer drivers
+gutenprint  # printer drivers
+sane  # scanner support tools
+hplip  # HP printer and scanner drivers
+fcitx5  # Fcitx5 input method framework
+fcitx5-configtool  # Fcitx5 configuration tool
+fcitx5-gtk  # Fcitx5 GTK input module
+fcitx5-qt  # Fcitx5 Qt input module
+fcitx5-chinese-addons  # Chinese input engines for Fcitx5
+fcitx5-hangul  # Korean Hangul input engine
+fcitx5-m17n  # m17n input engines
+fcitx5-unikey  # Vietnamese Telex and VNI input
+fish  # fish shell, a choice of the installer
+webapp-manager  # create desktop web app launchers
+qemu-desktop  # QEMU machine emulation for native virtual machines
+libvirt  # virtualization management daemon
+virt-manager  # graphical VM manager
+virt-viewer  # VM display client
+dnsmasq  # DNS and DHCP for libvirt networks
+dmidecode  # SMBIOS inspection for VM XML
+swtpm  # emulated TPM for VMs
+openbsd-netcat  # netcat used by libvirt helpers
+kvantum  # Qt SVG theme engine
+nwg-look  # GTK settings editor for Wayland
+papirus-icon-theme  # Papirus icon theme
+noto-fonts-cjk  # Chinese, Japanese and Korean fonts
+wf-recorder  # screen recorder
+tesseract  # text recognition
+tesseract-data-eng  # English for text recognition
+tesseract-data-vie  # Vietnamese for text recognition

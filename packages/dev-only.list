@@ -1,0 +1,16 @@
+# Repository paths under shipped asset trees that are intentionally NOT
+# installed by any package. Every other file under shell/, styles/, themes/,
+# cursors/, config/, i18n/, docs/, bin/tom-* and lib/tom/* must be owned by
+# exactly one package via packages/install-files.sh.
+#
+# Patterns are exact relative paths or a directory prefix ending in /**.
+# Checked by s0-ownership-coverage; stale entries also fail.
+
+# Test harnesses, stubs and fixtures (not runtime assets).
+shell/tests/**
+# Draws shell/models/Glyphs.js, which is shipped.
+shell/tools/**
+config/hypr/tests/**
+# Maintainer/project/process documentation (installed docs are owned above).
+docs/development.md
+docs/status.md

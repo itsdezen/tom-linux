@@ -1,0 +1,24 @@
+{
+  "name": "tom-drivers-aarch64",
+  "pkgrel": 1,
+  "description": "Tom generic aarch64 driver meta package: Mesa/Vulkan and Mali/Adreno drivers",
+  "url": "https://github.com/itsdezen/tom-linux",
+  "arch": [
+    "aarch64"
+  ],
+  "license": [
+    "MIT"
+  ],
+  "depends": [
+    "mesa",
+    "vulkan-freedreno",
+    "vulkan-icd-loader",
+    "vulkan-panfrost"
+  ],
+  "provides": [
+    "tom-drivers-aarch64-profile"
+  ],
+  "conflicts": [
+    "tom-drivers-aarch64-git"
+  ]
+}

@@ -1,0 +1,24 @@
+# Runs after 90-mkinitcpio-install.hook: verifies the new kernel, initramfs or
+# UKI, makes it the default and copies an upgraded boot loader to the ESP.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Path
+Target = boot/Image
+Target = etc/mkinitcpio.d/*.preset
+Target = usr/lib/initcpio/*
+Target = usr/lib/modules/*/pkgbase
+Target = usr/lib/modules/*/vmlinuz
+
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = usr/share/limine/BOOT*.EFI
+Target = usr/lib/systemd/boot/efi/systemd-boot*.efi
+
+[Action]
+Description = Verifying boot images and updating the boot loader...
+When = PostTransaction
+Exec = /usr/bin/tom-boot-chain --root / --finalize

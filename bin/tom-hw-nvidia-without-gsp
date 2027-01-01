@@ -1,0 +1,27 @@
+#!/bin/bash
+
+# tom:summary=Detect whether the computer has an NVIDIA GPU without GSP firmware (Maxwell/Pascal/Volta).
+# tom:args=
+# tom:hidden=true
+
+# Bounded at both ends, because the callers install the 580xx driver on a match
+# and it supports exactly this span. GSP firmware arrived with Turing, which is
+# also where device IDs cross 0x1e00. Maxwell opens at 0x1340, one ID after the
+# last Kepler part; anything older needs a legacy driver we do not package.
+dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=../lib/tom/hw.sh
+source "$dir/../lib/tom/hw.sh"
+pci_devices_path=$(tom_hw_env_path TOM_PCI_DEVICES_PATH "$(tom_hw_sys_path bus/pci/devices)")
+
+shopt -s nullglob
+
+for device in "$pci_devices_path"/*; do
+  [[ -r $device/vendor && -r $device/class && -r $device/device ]] || continue
+  [[ $(<"$device/vendor") == "0x10de" ]] || continue
+  [[ $(<"$device/class") == 0x03* ]] || continue
+  dev_id=$(<"$device/device")
+  [[ $dev_id =~ ^0x[0-9a-fA-F]+$ ]] || continue
+  (( dev_id >= 0x1340 && dev_id < 0x1e00 )) && exit 0
+done
+
+exit 1

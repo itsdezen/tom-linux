@@ -1,0 +1,972 @@
+#!/bin/bash
+# Tom closed testbed command.
+# Hermetic rules: tests never use the network; cached artifacts are checksum-pinned;
+# all runtime output lives under testbed/runs/<timestamp>/.
+
+set -euo pipefail
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+
+TESTBED_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+CACHE_DIR=${TOM_TESTBED_CACHE:-$TESTBED_DIR/cache}
+RUNS_DIR=${TOM_TESTBED_RUNS:-$TESTBED_DIR/runs}
+SCENARIOS_DIR="$TESTBED_DIR/scenarios"
+
+HOST_OS=$(uname -s 2>/dev/null || echo unknown)
+HOST_ARCH=$(uname -m 2>/dev/null || echo unknown)
+
+QEMU_AARCH64=$(command -v qemu-system-aarch64 || true)
+QEMU_X86_64=${TOM_QEMU_X86_64-$(command -v qemu-system-x86_64 || true)}
+FW_DIR=""
+EDK2_AARCH64_CODE=""
+EDK2_AARCH64_VARS=""
+EDK2_X86_64_CODE=""
+EDK2_X86_64_VARS=""
+
+find_edk2_root() {
+  local dir qbin parent
+  if [[ -n ${TOM_EDK2_DIR:-} ]]; then
+    [[ -d $TOM_EDK2_DIR ]] && printf '%s\n' "$TOM_EDK2_DIR" && return 0
+    return 1
+  fi
+  for dir in /usr/share/edk2 /usr/share/edk2-ovmf /usr/share/OVMF; do
+    [[ -d $dir ]] && printf '%s\n' "$dir" && return 0
+  done
+  # Rootless/extracted prefix next to a qemu binary or wrapper.
+  for qbin in "$QEMU_X86_64" "$QEMU_AARCH64"; do
+    [[ -n $qbin ]] || continue
+    parent=$(cd -- "$(dirname -- "$qbin")/.." 2>/dev/null && pwd) || continue
+    for dir in "$parent/share/edk2" "$parent/root/usr/share/edk2"; do
+      [[ -d $dir ]] && printf '%s\n' "$dir" && return 0
+    done
+  done
+  return 1
+}
+
+if [[ $HOST_OS == Darwin ]]; then
+  FW_DIR=/opt/homebrew/share/qemu
+  EDK2_AARCH64_CODE="$FW_DIR/edk2-aarch64-code.fd"
+  EDK2_AARCH64_VARS="$FW_DIR/edk2-aarch64-vars.fd"
+else
+  EDK2_ROOT=""
+  if EDK2_ROOT=$(find_edk2_root); then
+    if [[ -f $EDK2_ROOT/aarch64/QEMU_EFI.fd ]]; then
+      EDK2_AARCH64_CODE="$EDK2_ROOT/aarch64/QEMU_EFI.fd"
+      EDK2_AARCH64_VARS="$EDK2_ROOT/aarch64/QEMU_VARS.fd"
+    elif [[ -f $EDK2_ROOT/edk2-aarch64-code.fd ]]; then
+      EDK2_AARCH64_CODE="$EDK2_ROOT/edk2-aarch64-code.fd"
+      EDK2_AARCH64_VARS="$EDK2_ROOT/edk2-aarch64-vars.fd"
+    fi
+    for name in x64/OVMF_CODE.4m.fd x64/OVMF_CODE.fd edk2-x86_64-code.fd; do
+      if [[ -f $EDK2_ROOT/$name ]]; then
+        EDK2_X86_64_CODE="$EDK2_ROOT/$name"
+        case "$name" in
+          x64/OVMF_CODE.4m.fd) EDK2_X86_64_VARS="$EDK2_ROOT/x64/OVMF_VARS.4m.fd" ;;
+          x64/OVMF_CODE.fd) EDK2_X86_64_VARS="$EDK2_ROOT/x64/OVMF_VARS.fd" ;;
+          *) EDK2_X86_64_VARS="$EDK2_ROOT/edk2-x86_64-vars.fd" ;;
+        esac
+        break
+      fi
+    done
+  fi
+fi
+
+SMOKE_ISO_NAME=alpine-virt-3.25.1-aarch64.iso
+SMOKE_ISO_URL="https://dl-cdn.alpinelinux.org/alpine/v3.25/releases/aarch64/$SMOKE_ISO_NAME"
+SMOKE_ISO_SHA256="cf1d3e11b10a910f56c09f5c72209f895ad568cc1bf05518958c3d1675bd4ebd"
+
+SMOKE_X86_ISO_NAME=alpine-virt-3.25.1-x86_64.iso
+SMOKE_X86_ISO_URL="https://dl-cdn.alpinelinux.org/alpine/v3.25/releases/x86_64/$SMOKE_X86_ISO_NAME"
+SMOKE_X86_ISO_SHA256="898a1dbca84095f8d154feb34c190d2e7d0c158057bf4013b41b666212d57352"
+SMOKE_X86_TIMEOUT=${TOM_SMOKE_X86_TIMEOUT:-120}
+SMOKE_X86_FETCH_TIMEOUT=${TOM_SMOKE_X86_FETCH_TIMEOUT:-180}
+
+PLAY_QEMU_PID=""
+PLAY_WATCHDOG_PID=""
+PLAY_ISO=""
+
+die() { echo "tom-testbed: $*" >&2; exit 1; }
+have() { command -v "$1" >/dev/null 2>&1; }
+
+sha256_file() {
+  local file=$1
+  if have shasum; then
+    shasum -a 256 "$file" | awk '{print $1}'
+  elif have sha256sum; then
+    sha256sum "$file" | awk '{print $1}'
+  else
+    die "no SHA-256 tool found (need shasum or sha256sum)"
+  fi
+}
+
+cmd_doctor() {
+  local missing=0
+  echo "== host =="
+  if [[ $HOST_OS == Darwin ]]; then
+    echo "arch: $HOST_ARCH  os: $(sw_vers -productName) $(sw_vers -productVersion)"
+    echo "hv_support: $(sysctl -n kern.hv_support 2>/dev/null || echo unknown)"
+    if [[ $HOST_ARCH != "arm64" ]]; then
+      echo "warning: not arm64; HVF aarch64 profile will not work" >&2
+    fi
+  else
+    local os_desc=$HOST_OS
+    if [[ -r /etc/os-release ]]; then
+      os_desc=$(. /etc/os-release; printf '%s' "${PRETTY_NAME:-$HOST_OS}")
+    fi
+    echo "arch: $HOST_ARCH  os: $os_desc"
+    if [[ -e /dev/kvm ]]; then
+      if [[ -r /dev/kvm && -w /dev/kvm ]]; then
+        echo "kvm: available (/dev/kvm)"
+      else
+        echo "kvm: present but not accessible (/dev/kvm)"
+      fi
+    else
+      echo "kvm: unavailable (/dev/kvm missing; x86_64 play/smoke use TCG)"
+    fi
+    echo "note: aarch64 HVF smoke is macOS-only; Linux x86_64 uses x86_64 KVM/TCG (smoke-x86, play)"
+  fi
+
+  echo "== tools =="
+  local tool
+  for tool in qemu-system-aarch64 qemu-img swtpm xorriso mformat python3 jq shellcheck bsdtar shasum curl; do
+    if [[ $tool == shasum ]] && ! have shasum && have sha256sum; then
+      printf 'ok   %-22s %s\n' sha256sum "$(command -v sha256sum)"
+    elif have "$tool"; then
+      printf 'ok   %-22s %s\n' "$tool" "$(command -v "$tool")"
+    else
+      printf 'MISS %-22s\n' "$tool" >&2
+      missing=1
+    fi
+  done
+  if [[ -n $QEMU_X86_64 && -x $QEMU_X86_64 ]]; then
+    printf 'ok   %-22s %s\n' qemu-system-x86_64 "$QEMU_X86_64"
+  elif [[ $HOST_OS == Darwin ]]; then
+    echo "info qemu-system-x86_64 missing (x86_64 TCG smoke lane will skip)"
+  else
+    echo "MISS qemu-system-x86_64" >&2
+    missing=1
+  fi
+
+  echo "== firmware =="
+  local fw
+  for fw in "$EDK2_AARCH64_CODE" "$EDK2_AARCH64_VARS"; do
+    if [[ -n $fw && -f $fw ]]; then
+      echo "ok   $fw"
+    else
+      echo "MISS ${fw:-aarch64 EDK2 firmware}" >&2
+      missing=1
+    fi
+  done
+  if [[ $HOST_OS != Darwin && ( $HOST_ARCH == x86_64 || $HOST_ARCH == amd64 ) ]]; then
+    for fw in "$EDK2_X86_64_CODE" "$EDK2_X86_64_VARS"; do
+      if [[ -n $fw && -f $fw ]]; then
+        echo "ok   $fw"
+      else
+        echo "MISS ${fw:-x86_64 EDK2 firmware}" >&2
+        missing=1
+      fi
+    done
+  fi
+
+  echo "== disk =="
+  df -h "$TESTBED_DIR" | tail -1
+  echo "cache: $CACHE_DIR"
+  echo "runs:  $RUNS_DIR"
+  mkdir -p "$CACHE_DIR" "$RUNS_DIR"
+  if [[ -f $CACHE_DIR/$SMOKE_ISO_NAME ]]; then
+    echo "smoke ISO aarch64: present"
+  else
+    echo "smoke ISO aarch64: missing (tom-testbed fetch-smoke)"
+  fi
+  if [[ -f $CACHE_DIR/$SMOKE_X86_ISO_NAME ]]; then
+    echo "smoke ISO x86_64: present"
+  else
+    echo "smoke ISO x86_64: missing (tom-testbed fetch-smoke-x86)"
+  fi
+
+  if (( missing )); then
+    if [[ $HOST_OS == Darwin ]]; then
+      die "missing dependencies; install with: brew install qemu swtpm xorriso mtools"
+    fi
+    die "missing dependencies; install Arch packages with: sudo pacman -S --needed base-devel qemu-base qemu-system-x86 qemu-system-aarch64 qemu-img edk2-ovmf edk2-aarch64 swtpm libisoburn mtools squashfs-tools gptfdisk fish fzf gum shellcheck nodejs npm pyside6 (or source the rootless env activation script)"
+  fi
+  echo "doctor: all good"
+}
+
+verify_cached_iso() {
+  local iso=$1 expected=${2:-$SMOKE_ISO_SHA256}
+  [[ -f $iso ]] || return 1
+  local actual
+  actual=$(sha256_file "$iso")
+  [[ $actual == "$expected" ]]
+}
+
+cmd_fetch_smoke() {
+  mkdir -p "$CACHE_DIR"
+  local iso="$CACHE_DIR/$SMOKE_ISO_NAME"
+  if verify_cached_iso "$iso"; then
+    echo "cache hit: $iso"
+    return 0
+  fi
+  rm -f "$iso" "$iso.part"
+  echo "fetching $SMOKE_ISO_NAME (~102 MB)"
+  curl -fL --retry 3 --retry-delay 2 -o "$iso.part" "$SMOKE_ISO_URL"
+  local actual
+  actual=$(sha256_file "$iso.part")
+  if [[ $actual != "$SMOKE_ISO_SHA256" ]]; then
+    rm -f "$iso.part"
+    die "checksum mismatch for $SMOKE_ISO_NAME (got $actual)"
+  fi
+  mv "$iso.part" "$iso"
+  echo "cached $iso"
+}
+
+cmd_fetch_smoke_x86() {
+  local max=$SMOKE_X86_FETCH_TIMEOUT
+  if [[ ! $max =~ ^[0-9]+$ ]] || (( max <= 0 )); then
+    die "TOM_SMOKE_X86_FETCH_TIMEOUT must be a positive whole number of seconds"
+  fi
+  mkdir -p "$CACHE_DIR"
+  local iso="$CACHE_DIR/$SMOKE_X86_ISO_NAME"
+  local sidecar="$iso.sha256"
+  if verify_cached_iso "$iso" "$SMOKE_X86_ISO_SHA256"; then
+    if [[ ! -f $sidecar ]] || ! grep -qF "$SMOKE_X86_ISO_SHA256" "$sidecar"; then
+      printf '%s  %s\n' "$SMOKE_X86_ISO_SHA256" "$SMOKE_X86_ISO_NAME" >"$sidecar"
+    fi
+    echo "cache hit: $iso"
+    return 0
+  fi
+  rm -f "$iso" "$iso.part" "$sidecar"
+  echo "fetching $SMOKE_X86_ISO_NAME (~68 MB, bounded ${max}s)"
+  local rc=0
+  curl -fL --retry 2 --retry-delay 1 --max-time "$max" -o "$iso.part" "$SMOKE_X86_ISO_URL" || rc=$?
+  if (( rc != 0 )); then
+    rm -f "$iso.part"
+    die "bounded fetch failed or timed out for $SMOKE_X86_ISO_NAME (curl exit $rc)"
+  fi
+  local actual
+  actual=$(sha256_file "$iso.part")
+  if [[ $actual != "$SMOKE_X86_ISO_SHA256" ]]; then
+    rm -f "$iso.part"
+    die "checksum mismatch for $SMOKE_X86_ISO_NAME (got $actual)"
+  fi
+  mv "$iso.part" "$iso"
+  printf '%s  %s\n' "$SMOKE_X86_ISO_SHA256" "$SMOKE_X86_ISO_NAME" >"$sidecar"
+  echo "cached $iso"
+}
+
+cmd_smoke_x86() {
+  local timeout=$SMOKE_X86_TIMEOUT
+  if [[ ! $timeout =~ ^[0-9]+$ ]] || (( timeout <= 0 )); then
+    die "TOM_SMOKE_X86_TIMEOUT must be a positive whole number of seconds"
+  fi
+  if [[ -z $QEMU_X86_64 || ! -x $QEMU_X86_64 ]]; then
+    echo "SKIP: x86_64 TCG smoke skipped (qemu-system-x86_64 not found)"
+    return 0
+  fi
+  local iso="$CACHE_DIR/$SMOKE_X86_ISO_NAME"
+  local sidecar="$iso.sha256"
+  if [[ ! -f $iso ]]; then
+    echo "SKIP: x86_64 TCG smoke skipped ($SMOKE_X86_ISO_NAME not cached; run: tom-testbed fetch-smoke-x86)"
+    return 0
+  fi
+  if [[ ! -f $sidecar ]]; then
+    die "smoke-x86 sidecar missing: $SMOKE_X86_ISO_NAME.sha256; run: tom-testbed fetch-smoke-x86"
+  fi
+  local expected actual
+  expected=$(awk 'NR == 1 {print $1}' "$sidecar")
+  if [[ $expected != "$SMOKE_X86_ISO_SHA256" ]]; then
+    die "smoke-x86 sidecar checksum mismatch for $SMOKE_X86_ISO_NAME (expected $SMOKE_X86_ISO_SHA256, got ${expected:-missing})"
+  fi
+  actual=$(sha256_file "$iso")
+  if [[ $actual != "$SMOKE_X86_ISO_SHA256" ]]; then
+    die "smoke-x86 checksum mismatch for $SMOKE_X86_ISO_NAME (expected $SMOKE_X86_ISO_SHA256, got $actual)"
+  fi
+
+  local stamp run_dir serial args_file qemu_pid=""
+  stamp=$(date +%Y%m%d-%H%M%S)
+  run_dir="$RUNS_DIR/smoke-x86-$stamp"
+  mkdir -p "$run_dir"
+  serial="$run_dir/serial.log"
+  args_file="$run_dir/qemu.args"
+
+  cleanup() {
+    if [[ -n $qemu_pid ]] && kill -0 "$qemu_pid" 2>/dev/null; then
+      kill "$qemu_pid" 2>/dev/null || true
+      wait "$qemu_pid" 2>/dev/null || true
+    fi
+    qemu_pid=""
+  }
+  trap cleanup EXIT
+
+  local qemu_cmd=(
+    "$QEMU_X86_64"
+    -M q35
+    -accel "tcg,thread=multi"
+    -cpu max
+    -smp 2
+    -m 1024
+    -drive "if=none,id=cd0,format=raw,media=cdrom,readonly=on,file=$iso"
+    -device "virtio-scsi-pci,id=scsi0"
+    -device "scsi-cd,drive=cd0,bootindex=0"
+    -boot order=d
+    -device virtio-rng-pci
+    -display none
+    -serial "file:$serial"
+    -monitor none
+    -no-reboot
+    -nic none
+  )
+  printf '%s ' "${qemu_cmd[@]}" >"$args_file"
+  printf '\n' >>"$args_file"
+
+  echo "boot: offline x86_64 VM (TCG), log: $serial"
+  "${qemu_cmd[@]}" >"$run_dir/qemu.out" 2>"$run_dir/qemu.err" &
+  qemu_pid=$!
+
+  local start=$SECONDS matched=""
+  local deadline=$((SECONDS + timeout))
+  while (( SECONDS < deadline )); do
+    if ! kill -0 "$qemu_pid" 2>/dev/null; then
+      break
+    fi
+    if [[ -f $serial ]] && grep -qE 'login:|Welcome to Alpine' "$serial" 2>/dev/null; then
+      matched=1
+      break
+    fi
+    sleep 1
+  done
+  local elapsed=$((SECONDS - start))
+
+  if [[ -n $matched ]]; then
+    printf 'status=ok\nelapsed_seconds=%s\ntimeout_seconds=%s\niso=%s\nsha256=%s\n' \
+      "$elapsed" "$timeout" "$SMOKE_X86_ISO_NAME" "$actual" >"$run_dir/result.txt"
+    echo "ok - x86_64 TCG smoke VM booted offline and reached a login/welcome prompt in ${elapsed}s (log: $serial)"
+    cleanup
+    trap - EXIT
+    return 0
+  fi
+  cleanup
+  trap - EXIT
+  printf 'status=timeout\nelapsed_seconds=%s\ntimeout_seconds=%s\niso=%s\nsha256=%s\n' \
+    "$elapsed" "$timeout" "$SMOKE_X86_ISO_NAME" "$actual" >"$run_dir/result.txt"
+  echo "--- qemu.err ---" >&2
+  tail -20 "$run_dir/qemu.err" >&2 || true
+  echo "--- serial tail ---" >&2
+  tail -30 "$serial" >&2 || true
+  die "x86_64 TCG smoke VM did not reach login/welcome within ${timeout}s (kept $run_dir)"
+}
+
+cmd_smoke() {
+  local iso="$CACHE_DIR/$SMOKE_ISO_NAME"
+  verify_cached_iso "$iso" || die "smoke ISO missing or checksum mismatch; run: tom-testbed fetch-smoke"
+  [[ -n $QEMU_AARCH64 ]] || die "qemu-system-aarch64 not found"
+  [[ -f $EDK2_AARCH64_CODE && -f $EDK2_AARCH64_VARS ]] || die "aarch64 EDK2 firmware not found"
+
+  local stamp run_dir serial vars
+  stamp=$(date +%Y%m%d-%H%M%S)
+  run_dir="$RUNS_DIR/smoke-$stamp"
+  mkdir -p "$run_dir"
+  serial="$run_dir/serial.log"
+  vars="$run_dir/edk2-aarch64-vars.fd"
+  cp "$EDK2_AARCH64_VARS" "$vars"
+
+  local qemu_pid=""
+  cleanup() {
+    if [[ -n $qemu_pid ]] && kill -0 "$qemu_pid" 2>/dev/null; then
+      kill "$qemu_pid" 2>/dev/null || true
+      wait "$qemu_pid" 2>/dev/null || true
+    fi
+  }
+  trap cleanup EXIT
+
+  echo "boot: offline aarch64 VM (HVF), log: $serial"
+  "$QEMU_AARCH64" \
+    -M virt -cpu host -accel hvf -smp 2 -m 1024 \
+    -drive "if=pflash,format=raw,unit=0,readonly=on,file=$EDK2_AARCH64_CODE" \
+    -drive "if=pflash,format=raw,unit=1,file=$vars" \
+    -drive "if=none,id=cd0,format=raw,media=cdrom,readonly=on,file=$iso" \
+    -device virtio-scsi-pci,id=scsi0 \
+    -device scsi-cd,drive=cd0,bootindex=0 \
+    -device virtio-rng-pci \
+    -display none -serial "file:$serial" -monitor none -no-reboot -nic none \
+    >"$run_dir/qemu.out" 2>"$run_dir/qemu.err" &
+  qemu_pid=$!
+
+  local deadline=$((SECONDS + 120)) matched=""
+  while (( SECONDS < deadline )); do
+    if ! kill -0 "$qemu_pid" 2>/dev/null; then
+      break
+    fi
+    if [[ -f $serial ]] && grep -qE 'login:|Welcome to Alpine' "$serial" 2>/dev/null; then
+      matched=1
+      break
+    fi
+    sleep 1
+  done
+
+  if [[ -n $matched ]]; then
+    echo "ok - smoke VM booted offline and reached a login/welcome prompt in ${SECONDS}s"
+    cleanup
+    trap - EXIT
+    return 0
+  fi
+  cleanup
+  trap - EXIT
+  echo "--- qemu.err ---" >&2
+  tail -20 "$run_dir/qemu.err" >&2 || true
+  echo "--- serial tail ---" >&2
+  tail -30 "$serial" >&2 || true
+  die "smoke VM did not reach login/welcome within 120s (kept $run_dir)"
+}
+
+verify_iso_sidecar() {
+  local iso=$1 sidecar="$1.sha256"
+  [[ -f $sidecar ]] || return 2
+  local expected actual
+  expected=$(awk 'NR == 1 {print $1}' "$sidecar")
+  actual=$(sha256_file "$iso")
+  if [[ -z $expected || $actual != "$expected" ]]; then
+    die "checksum mismatch for $iso (expected ${expected:-missing}, got $actual)"
+  fi
+  return 0
+}
+
+resolve_play_iso() {
+  local explicit=${1:-} candidate latest=""
+  if [[ -n $explicit ]]; then
+    [[ -f $explicit ]] || die "ISO not found: $explicit"
+    if [[ $explicit != /* ]]; then
+      explicit="$(cd -- "$(dirname -- "$explicit")" && pwd)/$(basename -- "$explicit")"
+    fi
+    if [[ $(basename -- "$explicit") == "$SMOKE_ISO_NAME" ]]; then
+      verify_cached_iso "$explicit" || die "checksum mismatch for $explicit"
+    elif [[ -f "$explicit.sha256" ]]; then
+      verify_iso_sidecar "$explicit" || true
+    else
+      echo "tom-testbed: warning: $explicit has no .sha256 sidecar; using explicit ISO" >&2
+    fi
+    PLAY_ISO=$explicit
+    return 0
+  fi
+
+  for candidate in "$CACHE_DIR"/tom-preview*.iso "$CACHE_DIR"/tom-release*.iso "$CACHE_DIR"/tom-*.iso; do
+    [[ -f $candidate ]] || continue
+    if [[ -z $latest || $candidate -nt $latest ]]; then
+      latest=$candidate
+    fi
+  done
+  if [[ -z $latest ]]; then
+    die "no Tom preview/release ISO found in $CACHE_DIR; fetch/build one or pass an explicit ISO path"
+  fi
+  if [[ ! -f "$latest.sha256" ]]; then
+    die "cached ISO $latest has no checksum sidecar ($(basename -- "$latest").sha256); refusing unpinned cached image"
+  fi
+  verify_iso_sidecar "$latest" || die "cannot verify cached ISO $latest"
+  PLAY_ISO=$latest
+}
+
+play_cleanup() {
+  if [[ -n ${PLAY_WATCHDOG_PID:-} ]] && kill -0 "$PLAY_WATCHDOG_PID" 2>/dev/null; then
+    kill "$PLAY_WATCHDOG_PID" 2>/dev/null || true
+    wait "$PLAY_WATCHDOG_PID" 2>/dev/null || true
+  fi
+  PLAY_WATCHDOG_PID=""
+  if [[ -n ${PLAY_QEMU_PID:-} ]] && kill -0 "$PLAY_QEMU_PID" 2>/dev/null; then
+    kill -TERM "$PLAY_QEMU_PID" 2>/dev/null || true
+    local i=0
+    while kill -0 "$PLAY_QEMU_PID" 2>/dev/null && ((i < 30)); do
+      sleep 0.1
+      i=$((i + 1))
+    done
+    if kill -0 "$PLAY_QEMU_PID" 2>/dev/null; then
+      kill -KILL "$PLAY_QEMU_PID" 2>/dev/null || true
+    fi
+    wait "$PLAY_QEMU_PID" 2>/dev/null || true
+  fi
+  PLAY_QEMU_PID=""
+}
+
+on_play_signal() {
+  play_cleanup
+  exit 130
+}
+
+cmd_play_help() {
+  cat <<'EOF'
+Usage: tom-testbed play [options] [iso-path]
+
+Open an interactive VM window for trying a Tom preview/release ISO.
+
+Options:
+  --vnc [display]     Use VNC instead of a local window (default display :1)
+  --headless          Run without a displayed window (automation/smoke)
+  --timeout <sec>     Stop the VM after <sec> seconds (automation)
+  -h, --help          Show this help
+
+Without iso-path, the newest checksum-pinned tom-preview*/tom-release* ISO in
+testbed/cache/ is used. The VM is offline (-nic none), boots from firmware,
+uses a read-only ISO, a fresh sparse qcow2 disk under testbed/runs/<timestamp>/
+and captures serial/QMP logs for debugging. Close the window or press Ctrl+C to
+stop it cleanly.
+EOF
+}
+
+cmd_play() {
+  local vnc="" headless=0 timeout=0 iso_arg=""
+  while (($#)); do
+    case "$1" in
+      --vnc)
+        vnc=":1"
+        if (($# >= 2)) && [[ $2 == :* || $2 == *:* ]]; then
+          vnc=$2
+          shift
+        fi
+        ;;
+      --vnc=*) vnc=${1#--vnc=} ;;
+      --headless) headless=1 ;;
+      --timeout)
+        (($# >= 2)) || die "--timeout needs a number of seconds"
+        timeout=$2
+        shift
+        ;;
+      --timeout=*) timeout=${1#--timeout=} ;;
+      -h | --help) cmd_play_help; return 0 ;;
+      -*) die "unknown play option: $1 (run: tom-testbed play --help)" ;;
+      *)
+        [[ -z $iso_arg ]] || die "play accepts at most one ISO path"
+        iso_arg=$1
+        ;;
+    esac
+    shift
+  done
+
+  if [[ -n $timeout && ! $timeout =~ ^[0-9]+$ ]]; then
+    die "--timeout expects a whole number of seconds"
+  fi
+  have qemu-img || die "qemu-img not found"
+
+  resolve_play_iso "$iso_arg"
+  local iso=$PLAY_ISO
+
+  local play_qemu play_fw_code play_fw_vars vars_name
+  local -a play_machine_args play_accel_args
+  if [[ $HOST_OS == Darwin ]]; then
+    [[ -n $QEMU_AARCH64 ]] || die "qemu-system-aarch64 not found"
+    [[ -f $EDK2_AARCH64_CODE && -f $EDK2_AARCH64_VARS ]] || die "aarch64 EDK2 firmware not found"
+    play_qemu=$QEMU_AARCH64
+    play_machine_args=(-M virt)
+    play_accel_args=(-cpu host -accel hvf)
+    play_fw_code=$EDK2_AARCH64_CODE
+    play_fw_vars=$EDK2_AARCH64_VARS
+    vars_name=edk2-aarch64-vars.fd
+  elif [[ $HOST_ARCH == x86_64 || $HOST_ARCH == amd64 ]]; then
+    [[ -n $QEMU_X86_64 && -x $QEMU_X86_64 ]] || die "qemu-system-x86_64 not found"
+    if [[ -z $EDK2_X86_64_CODE || -z $EDK2_X86_64_VARS || ! -f $EDK2_X86_64_CODE || ! -f $EDK2_X86_64_VARS ]]; then
+      die "x86_64 EDK2 firmware not found (install edk2-ovmf or set TOM_EDK2_DIR)"
+    fi
+    play_qemu=$QEMU_X86_64
+    play_machine_args=(-M q35)
+    if [[ -e /dev/kvm && -r /dev/kvm && -w /dev/kvm ]]; then
+      play_accel_args=(-cpu host -accel kvm)
+    else
+      play_accel_args=(-cpu max -accel "tcg,thread=multi")
+    fi
+    play_fw_code=$EDK2_X86_64_CODE
+    play_fw_vars=$EDK2_X86_64_VARS
+    vars_name=edk2-x86_64-vars.fd
+  elif [[ $HOST_ARCH == aarch64 || $HOST_ARCH == arm64 ]]; then
+    [[ -n $QEMU_AARCH64 ]] || die "qemu-system-aarch64 not found"
+    [[ -f $EDK2_AARCH64_CODE && -f $EDK2_AARCH64_VARS ]] || die "aarch64 EDK2 firmware not found"
+    play_qemu=$QEMU_AARCH64
+    play_machine_args=(-M virt)
+    play_accel_args=(-cpu max -accel "tcg,thread=multi")
+    play_fw_code=$EDK2_AARCH64_CODE
+    play_fw_vars=$EDK2_AARCH64_VARS
+    vars_name=edk2-aarch64-vars.fd
+  else
+    die "unsupported Linux architecture for play: $HOST_ARCH (use an x86_64 or aarch64 host)"
+  fi
+
+  local stamp run_dir serial qmp_sock vars disk args_file
+  stamp=$(date +%Y%m%d-%H%M%S)
+  run_dir="$RUNS_DIR/play-$stamp"
+  mkdir -p "$run_dir"
+  serial="$run_dir/serial.log"
+  qmp_sock="$run_dir/qmp.sock"
+  vars="$run_dir/$vars_name"
+  disk="$run_dir/disk0.qcow2"
+  args_file="$run_dir/qemu.args"
+  cp "$play_fw_vars" "$vars"
+  qemu-img create -f qcow2 "$disk" "${TOM_PLAY_DISK_SIZE:-8G}" >/dev/null
+
+  local display_args=()
+  if ((headless)); then
+    display_args=(-display none)
+  elif [[ -n $vnc ]]; then
+    display_args=(-vnc "$vnc")
+  elif [[ $HOST_OS == Darwin ]]; then
+    display_args=(-display cocoa)
+  elif [[ -n ${DISPLAY:-}${WAYLAND_DISPLAY:-} ]]; then
+    display_args=(-display gtk)
+  else
+    die "no graphical display available; use --vnc :1 or --headless"
+  fi
+
+  local qemu_cmd=(
+    "$play_qemu"
+    "${play_machine_args[@]}" "${play_accel_args[@]}" -smp 2 -m 2048
+    -drive "if=pflash,format=raw,unit=0,readonly=on,file=$play_fw_code"
+    -drive "if=pflash,format=raw,unit=1,file=$vars"
+    -drive "if=none,id=cd0,format=raw,media=cdrom,readonly=on,file=$iso"
+    -device "virtio-scsi-pci,id=scsi0"
+    -device "scsi-cd,drive=cd0,bootindex=1"
+    -drive "if=none,id=hd0,format=qcow2,file=$disk"
+    -device "virtio-blk-pci,drive=hd0,bootindex=0"
+    -device virtio-rng-pci
+    -device qemu-xhci -device usb-kbd -device usb-tablet
+    -device virtio-gpu-pci
+    "${display_args[@]}"
+    -serial "file:$serial"
+    -qmp "unix:$qmp_sock,server=on,wait=off"
+    -monitor none
+    -nic none
+  )
+  printf '%s ' "${qemu_cmd[@]}" >"$args_file"
+  printf '\n' >>"$args_file"
+
+  echo "Tom interactive trial VM"
+  echo "  iso:  $iso"
+  echo "  disk: $disk (${TOM_PLAY_DISK_SIZE:-8G} sparse qcow2)"
+  echo "  logs: $run_dir"
+  if ((headless)); then
+    echo "  display: headless"
+  elif [[ -n $vnc ]]; then
+    echo "  display: vnc $vnc"
+  elif [[ $HOST_OS == Darwin ]]; then
+    echo "  display: cocoa window (close the window or press Ctrl+C to stop)"
+  else
+    echo "  display: gtk window (close the window or press Ctrl+C to stop)"
+  fi
+  echo "  network: offline (-nic none)"
+
+  PLAY_QEMU_PID=""
+  PLAY_WATCHDOG_PID=""
+  trap play_cleanup EXIT
+  trap on_play_signal INT TERM HUP
+
+  "${qemu_cmd[@]}" >"$run_dir/qemu.out" 2>"$run_dir/qemu.err" &
+  PLAY_QEMU_PID=$!
+
+  if ((timeout > 0)); then
+    (
+      sleep "$timeout"
+      if kill -0 "$PLAY_QEMU_PID" 2>/dev/null; then
+        : >"$run_dir/timed-out"
+        kill -TERM "$PLAY_QEMU_PID" 2>/dev/null || true
+      fi
+    ) &
+    PLAY_WATCHDOG_PID=$!
+  fi
+
+  local rc=0
+  wait "$PLAY_QEMU_PID" || rc=$?
+  PLAY_QEMU_PID=""
+  if [[ -n $PLAY_WATCHDOG_PID ]] && kill -0 "$PLAY_WATCHDOG_PID" 2>/dev/null; then
+    kill "$PLAY_WATCHDOG_PID" 2>/dev/null || true
+    wait "$PLAY_WATCHDOG_PID" 2>/dev/null || true
+  fi
+  PLAY_WATCHDOG_PID=""
+  if [[ -f "$run_dir/timed-out" ]]; then
+    rc=0
+  fi
+  echo "play: VM stopped; logs in $run_dir"
+  return "$rc"
+}
+
+run_scenario() {
+  local name=$1 file
+  file="$SCENARIOS_DIR/$name.sh"
+  [[ -f $file ]] || die "unknown scenario: $name (see: tom-testbed list)"
+  bash "$file"
+}
+
+cmd_run() {
+  local suite=${1:-fast}
+  case "$suite" in
+    fast)
+      run_scenario s0-static
+      run_scenario s0-zsh
+      run_scenario s0-bash-env
+      run_scenario s0-fish
+      run_scenario s0-region
+      run_scenario s0-displays
+      run_scenario s0-icons
+      run_scenario s0-accent
+      run_scenario s0-cli-router
+      run_scenario s0-module-engine
+      run_scenario s0-module-transactions
+      run_scenario s0-module-materialize
+      run_scenario s0-catalog
+      run_scenario s0-hw-platform
+      run_scenario s0-hw-preflight
+      run_scenario s0-preflight-integration
+      run_scenario s0-hw-predicates
+      run_scenario s0-hw-matrix
+      run_scenario s0-hw-apple
+      run_scenario s0-hw-apple-lifecycle
+      run_scenario s0-macos-installer
+      run_scenario s0-hw-candidates
+      run_scenario s0-hw-leaves
+      run_scenario s0-hw-helpers
+      run_scenario s0-port-helpers
+      run_scenario s0-camera
+      run_scenario s0-dictation
+      run_scenario s0-power-defaults
+      run_scenario s0-lifecycle
+      run_scenario s0-pkg-lists
+      run_scenario s0-pkg-helpers
+      run_scenario s0-online-packages
+      run_scenario s0-backends
+      run_scenario s0-hw-rollcall
+      run_scenario s0-hw-refresh
+      run_scenario s0-hw-provision
+      run_scenario s0-boot-rebuild
+      run_scenario s0-boot-chain
+      run_scenario s0-splash
+      run_scenario s0-root-build
+      run_scenario s0-root-hardening
+      run_scenario s0-first-boot-policy
+      run_scenario s0-target-chroot
+      run_scenario s0-boot-lifecycle
+      run_scenario s0-boot-rollback
+      run_scenario s0-iso-installer
+      run_scenario s0-installer-tui
+      run_scenario s0-iso-live
+      run_scenario s0-x86-64
+      run_scenario t1-install
+      run_scenario t2-modules
+      run_scenario t3-catalog
+      run_scenario t5-update
+      run_scenario t8-devices
+      run_scenario t9-security
+      run_scenario s0-hw-closure
+      run_scenario s0-modules-catalog
+      run_scenario s0-release
+      run_scenario s0-pipeline-e2e
+      run_scenario s0-package-recipes
+      run_scenario s0-package-set
+      run_scenario s0-kdf-meta-recipes
+      run_scenario s0-branding-exports
+      run_scenario s0-install-tree-smoke
+      run_scenario s0-ownership-coverage
+      run_scenario s0-manual-audit
+      run_scenario s0-repo-builder
+      run_scenario s0-repo-catalog-index
+      run_scenario s0-play
+      run_scenario s0-smoke-x86
+      run_scenario s0-theme
+      run_scenario s0-style
+      run_scenario s0-skin
+      run_scenario s0-keyboard
+      run_scenario s0-shell-models
+      run_scenario s0-shell-entries
+      run_scenario s0-shell-qml
+      run_scenario s0-settings-engine
+      run_scenario s0-settings-mimeapps
+      run_scenario s0-settings-models
+      run_scenario s0-settings-qml
+      run_scenario s0-keybindings
+      run_scenario s0-hyprland-config
+      run_scenario s0-titlebars
+      run_scenario s0-greeter
+      run_scenario s0-lock
+      run_scenario s0-pickers
+      run_scenario s0-action-center
+      run_scenario s0-cursors
+      run_scenario s0-shortcut-editor
+      run_scenario s0-shortcut-changes
+      run_scenario s0-update-pipeline
+      run_scenario s0-i18n
+      run_scenario s0-settings-updates
+      run_scenario s0-settings-about
+      run_scenario s0-lock-screens
+      run_scenario s0-welcome
+      run_scenario s0-help
+      run_scenario s0-app-catalog
+      run_scenario s0-modules-ui
+      run_scenario s0-shell-i18n
+      run_scenario s0-shell-modules-platform
+      run_scenario s0-settings-config-ux
+      run_scenario s0-settings-config-helpers
+      run_scenario s0-settings-target-root
+      run_scenario s0-shell-a11y-focus
+      run_scenario s0-shell-state-polish
+      run_scenario s0-shell-i18n-audit
+      run_scenario s0-final-brand
+      ;;
+    all)
+      run_scenario s0-static
+      run_scenario s0-zsh
+      run_scenario s0-bash-env
+      run_scenario s0-fish
+      run_scenario s0-region
+      run_scenario s0-displays
+      run_scenario s0-icons
+      run_scenario s0-accent
+      run_scenario s0-cli-router
+      run_scenario s0-module-engine
+      run_scenario s0-module-transactions
+      run_scenario s0-module-materialize
+      run_scenario s0-catalog
+      run_scenario s0-hw-platform
+      run_scenario s0-hw-preflight
+      run_scenario s0-preflight-integration
+      run_scenario s0-hw-predicates
+      run_scenario s0-hw-matrix
+      run_scenario s0-hw-apple
+      run_scenario s0-hw-apple-lifecycle
+      run_scenario s0-macos-installer
+      run_scenario s0-hw-candidates
+      run_scenario s0-hw-leaves
+      run_scenario s0-hw-helpers
+      run_scenario s0-port-helpers
+      run_scenario s0-camera
+      run_scenario s0-dictation
+      run_scenario s0-lifecycle
+      run_scenario s0-pkg-lists
+      run_scenario s0-pkg-helpers
+      run_scenario s0-online-packages
+      run_scenario s0-backends
+      run_scenario s0-hw-rollcall
+      run_scenario s0-hw-refresh
+      run_scenario s0-hw-provision
+      run_scenario s0-boot-rebuild
+      run_scenario s0-boot-chain
+      run_scenario s0-splash
+      run_scenario s0-root-build
+      run_scenario s0-root-hardening
+      run_scenario s0-first-boot-policy
+      run_scenario s0-target-chroot
+      run_scenario s0-boot-lifecycle
+      run_scenario s0-boot-rollback
+      run_scenario s0-iso-installer
+      run_scenario s0-installer-tui
+      run_scenario s0-iso-live
+      run_scenario s0-x86-64
+      run_scenario t1-install
+      run_scenario t2-modules
+      run_scenario t3-catalog
+      run_scenario t5-update
+      run_scenario t8-devices
+      run_scenario t9-security
+      run_scenario s0-hw-closure
+      run_scenario s0-modules-catalog
+      run_scenario s0-release
+      run_scenario s0-pipeline-e2e
+      run_scenario s0-package-recipes
+      run_scenario s0-package-set
+      run_scenario s0-kdf-meta-recipes
+      run_scenario s0-branding-exports
+      run_scenario s0-install-tree-smoke
+      run_scenario s0-ownership-coverage
+      run_scenario s0-manual-audit
+      run_scenario s0-repo-builder
+      run_scenario s0-repo-catalog-index
+      run_scenario s0-play
+      run_scenario s0-smoke-x86
+      run_scenario s0-theme
+      run_scenario s0-style
+      run_scenario s0-skin
+      run_scenario s0-keyboard
+      run_scenario s0-shell-models
+      run_scenario s0-shell-entries
+      run_scenario s0-shell-qml
+      run_scenario s0-settings-engine
+      run_scenario s0-settings-mimeapps
+      run_scenario s0-settings-models
+      run_scenario s0-settings-qml
+      run_scenario s0-keybindings
+      run_scenario s0-hyprland-config
+      run_scenario s0-titlebars
+      run_scenario s0-greeter
+      run_scenario s0-lock
+      run_scenario s0-pickers
+      run_scenario s0-action-center
+      run_scenario s0-cursors
+      run_scenario s0-shortcut-editor
+      run_scenario s0-shortcut-changes
+      run_scenario s0-update-pipeline
+      run_scenario s0-i18n
+      run_scenario s0-settings-updates
+      run_scenario s0-settings-about
+      run_scenario s0-lock-screens
+      run_scenario s0-welcome
+      run_scenario s0-help
+      run_scenario s0-app-catalog
+      run_scenario s0-modules-ui
+      run_scenario s0-shell-i18n
+      run_scenario s0-shell-modules-platform
+      run_scenario s0-settings-config-ux
+      run_scenario s0-settings-config-helpers
+      run_scenario s0-settings-target-root
+      run_scenario s0-shell-a11y-focus
+      run_scenario s0-shell-state-polish
+      run_scenario s0-shell-i18n-audit
+      run_scenario s0-final-brand
+      echo "note: run 'run preview' for the bootable Tom Preview VM scenario."
+      ;;
+    preview)
+      run_scenario s1-preview
+      ;;
+    *)
+      run_scenario "$suite"
+      ;;
+  esac
+}
+
+cmd_list() {
+  echo "scenarios:"
+  local f
+  for f in "$SCENARIOS_DIR"/*.sh; do
+    [[ -f $f ]] || continue
+    echo "  $(basename "$f" .sh)"
+  done
+  echo
+  echo "runner commands: doctor, fetch-smoke, smoke, fetch-smoke-x86, smoke-x86, play [--vnc|--headless] [iso], run [fast|all|preview|<scenario>], list, clean"
+}
+
+cmd_clean() {
+  mkdir -p "$RUNS_DIR"
+  find "$RUNS_DIR" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+  echo "cleaned runs; kept cache ($CACHE_DIR)"
+}
+
+case "${1:-help}" in
+  doctor) cmd_doctor ;;
+  fetch-smoke) cmd_fetch_smoke ;;
+  smoke) cmd_smoke ;;
+  fetch-smoke-x86) cmd_fetch_smoke_x86 ;;
+  smoke-x86) cmd_smoke_x86 ;;
+  play) shift; cmd_play "$@" ;;
+  run) shift; cmd_run "$@" ;;
+  list) cmd_list ;;
+  clean) cmd_clean ;;
+  help | --help | -h)
+    cat <<'EOF'
+Usage: tom-testbed <command>
+
+  doctor        Check host tools, firmware, disk
+  fetch-smoke   Fetch + verify the pinned Alpine aarch64 smoke ISO into cache
+  smoke         Boot it offline under QEMU HVF and assert serial login
+  fetch-smoke-x86  Fetch + verify the pinned Alpine x86_64 smoke ISO (bounded 180 s)
+  smoke-x86     Boot it offline under QEMU x86_64 TCG; SKIP if ISO/tool missing
+  play          Open an interactive trial VM window (or --vnc/--headless)
+  run [suite]   Run a scenario or suite (fast, all, preview, or a scenario name)
+  list          List scenarios
+  clean         Remove testbed/runs/*
+EOF
+    ;;
+  *)
+    die "unknown command: $1 (run: tom-testbed help)"
+    ;;
+esac

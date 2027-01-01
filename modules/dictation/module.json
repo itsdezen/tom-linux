@@ -1,0 +1,36 @@
+{
+  "id": "dictation",
+  "name": "Dictation",
+  "description": "Speech-to-text dictation with Voxtype or whisper.cpp and Wayland typing tools; online-only setup.",
+  "category": "accessibility",
+  "requires": [
+    "media.codecs"
+  ],
+  "provides": [
+    "dictation.engine"
+  ],
+  "packages": [
+    "voxtype-bin",
+    "whisper-cpp",
+    "nerd-dictation-git",
+    "wtype",
+    "ydotool",
+    "sox",
+    "portaudio"
+  ],
+  "aur": [
+    "voxtype-bin",
+    "nerd-dictation-git"
+  ],
+  "fragments": [
+    "fragments/env.d/60-dictation.conf"
+  ],
+  "services": {
+    "enable": [],
+    "disable": []
+  },
+  "hooks": [],
+  "offline": false,
+  "size": "~350 MB",
+  "recommended": false
+}

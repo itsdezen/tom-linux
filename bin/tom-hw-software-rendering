@@ -1,0 +1,8 @@
+#!/bin/bash
+
+# tom:summary=Detect whether Hyprland renders on the CPU (llvmpipe or softpipe) instead of a GPU.
+# tom:args=[--print]
+# tom:examples=tom hw software-rendering | tom hw software-rendering --print
+
+dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+exec python3 "$dir/../lib/tom/software_rendering.py" "$@"

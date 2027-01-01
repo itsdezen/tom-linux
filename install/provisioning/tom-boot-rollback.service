@@ -1,0 +1,13 @@
+[Unit]
+Description=Remove the system that a rollback replaced
+Documentation=file:///usr/share/tom/docs/architecture.md
+ConditionPathExists=/var/lib/tom/boot/rollback.json
+DefaultDependencies=no
+RequiresMountsFor=/var/lib/tom
+After=local-fs.target
+Before=systemd-tmpfiles-setup.service sysinit.target shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/tom-boot-rollback --finish

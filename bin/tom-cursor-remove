@@ -1,0 +1,40 @@
+#!/bin/bash
+
+# tom:summary=Remove the tom-cursors theme that was installed for this user
+# tom:args=[--dry-run]
+# tom:examples=tom cursor remove | tom cursor remove --dry-run
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/theme-files.sh
+source "$ROOT/lib/tom/theme-files.sh"
+# shellcheck source=../lib/tom/config-edit.sh
+source "$ROOT/lib/tom/config-edit.sh"
+# shellcheck source=../lib/tom/cursor.sh
+source "$ROOT/lib/tom/cursor.sh"
+
+dry_run=0
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run) dry_run=1 ;;
+    *) tom_die "cursor remove: unknown argument: $arg" ;;
+  esac
+done
+
+tom_user_paths_init
+target=$(tom_cursor_user_dir)/tom-cursors
+if [[ ! -e $target && ! -L $target ]]; then
+  echo "no changes"
+  exit 0
+fi
+tom_cursor_owned "$target" || exit 1
+if ((dry_run)); then
+  echo "remove $target"
+  exit 0
+fi
+rm -rf -- "$target" || tom_die "cursor remove: cannot remove $target"
+echo "removed: $target"
+tom_theme_session

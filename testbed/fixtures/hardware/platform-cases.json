@@ -1,0 +1,546 @@
+{
+  "platform_cases": [
+    {
+      "name": "x86-generic",
+      "arch": "x86_64",
+      "expected": "x86"
+    },
+    {
+      "name": "aarch64-acpi-no-tree",
+      "arch": "aarch64",
+      "expected": "aarch64"
+    },
+    {
+      "name": "aarch64-qemu-virt",
+      "proc_compatible": ["linux,dummy-virt"],
+      "expected": "aarch64"
+    },
+    {
+      "name": "aarch64-raspberry-pi-5",
+      "proc_compatible": ["raspberrypi,5-model-b", "brcm,bcm2712"],
+      "expected": "aarch64"
+    },
+    {
+      "name": "aarch64-unknown-vendor",
+      "proc_compatible": ["acme,board-v1", "vendor,arm-platform"],
+      "expected": "aarch64"
+    },
+    {
+      "name": "apple-m1-pro",
+      "proc_compatible": ["apple,j314s", "apple,t6000", "apple,arm-platform"],
+      "expected": "aarch64-apple"
+    },
+    {
+      "name": "apple-m2-max",
+      "proc_compatible": ["apple,j416c", "apple,t6021", "apple,arm-platform"],
+      "expected": "aarch64-apple"
+    },
+    {
+      "name": "apple-m1-mini",
+      "proc_compatible": ["apple,j274", "apple,t8103", "apple,arm-platform"],
+      "expected": "aarch64-apple"
+    },
+    {
+      "name": "apple-sysfs-only",
+      "sys_compatible": ["apple,j314s", "apple,t6000", "apple,arm-platform"],
+      "expected": "aarch64-apple"
+    },
+    {
+      "name": "apple-proc-and-sysfs-agree",
+      "proc_compatible": ["apple,j314s", "apple,t6000", "apple,arm-platform"],
+      "sys_compatible": ["apple,j314s", "apple,t6000", "apple,arm-platform"],
+      "expected": "aarch64-apple"
+    },
+    {
+      "name": "apple-proc-only-fixture",
+      "proc_compatible": ["apple,j274", "apple,t8103", "apple,arm-platform"],
+      "env_unset": ["TOM_SYS_ROOT", "TOM_IMAGE_ROOT"],
+      "expected": "aarch64-apple"
+    },
+    {
+      "name": "qualcomm-yoga-slim7x",
+      "proc_compatible": ["lenovo,yoga-slim7x", "qcom,x1e80100"],
+      "uefi": true,
+      "expected": "aarch64-qualcomm"
+    },
+    {
+      "name": "qualcomm-xps13-9345",
+      "proc_compatible": ["dell,xps13-9345", "qcom,x1e80100"],
+      "uefi": true,
+      "expected": "aarch64-qualcomm"
+    },
+    {
+      "name": "qualcomm-thinkpad-t14s",
+      "proc_compatible": ["lenovo,thinkpad-t14s", "qcom,x1e78100", "qcom,x1e80100"],
+      "uefi": true,
+      "expected": "aarch64-qualcomm"
+    },
+    {
+      "name": "qualcomm-sysfs-only",
+      "sys_compatible": ["lenovo,yoga-slim7x", "qcom,x1e80100"],
+      "uefi": true,
+      "expected": "aarch64-qualcomm"
+    },
+    {
+      "name": "qualcomm-proc-only-no-sysfs",
+      "proc_compatible": ["lenovo,yoga-slim7x", "qcom,x1e80100"],
+      "env_unset": ["TOM_SYS_ROOT", "TOM_IMAGE_ROOT"],
+      "expected": "aarch64-qualcomm"
+    },
+    {
+      "name": "qualcomm-handheld-no-uefi",
+      "proc_compatible": ["ayn,odin2portal", "qcom,qcs8550", "qcom,sm8550"],
+      "expected": "aarch64"
+    },
+    {
+      "name": "qualcomm-phone-no-uefi",
+      "proc_compatible": ["google,sargo", "qcom,sdm670"],
+      "expected": "aarch64"
+    },
+    {
+      "name": "substring-vendor-names",
+      "proc_compatible": ["pineapple,board", "acmeqcom,soc", "vendor,apple,x", "vendor,qcom,y"],
+      "expected": "aarch64"
+    },
+    {
+      "name": "n1x-acpi",
+      "acpi": ["NVDA0200:00"],
+      "expected": "aarch64-n1x"
+    },
+    {
+      "name": "n1x-gpu-2e06",
+      "pci": [{"bdf": "0000:01:00.0", "vendor": "0x10de", "device": "0x2e06", "class": "0x030000"}],
+      "expected": "aarch64-n1x"
+    },
+    {
+      "name": "n1x-gpu-2e03",
+      "pci": [{"bdf": "0000:01:00.0", "vendor": "0x10de", "device": "0x2e03", "class": "0x030000"}],
+      "expected": "aarch64-n1x"
+    },
+    {
+      "name": "n1x-both-signatures",
+      "acpi": ["NVDA0200:00"],
+      "pci": [{"bdf": "0000:01:00.0", "vendor": "0x10de", "device": "0x2e06", "class": "0x030000"}],
+      "expected": "aarch64-n1x"
+    },
+    {
+      "name": "other-nvidia-gpu-not-n1x",
+      "pci": [{"bdf": "0000:01:00.0", "vendor": "0x10de", "device": "0x2b85", "class": "0x030000"}],
+      "expected": "aarch64"
+    },
+    {
+      "name": "gb10-gpu-2e12",
+      "pci": [{"bdf": "0000:01:00.0", "vendor": "0x10de", "device": "0x2e12", "class": "0x030000"}],
+      "expected": "aarch64-gb10"
+    },
+    {
+      "name": "gb10-with-other-nvidia-device",
+      "pci": [
+        {"bdf": "0000:01:00.0", "vendor": "0x10de", "device": "0x2684", "class": "0x030000"},
+        {"bdf": "0000:02:00.0", "vendor": "0x10de", "device": "0x2e12", "class": "0x030000"}
+      ],
+      "expected": "aarch64-gb10"
+    },
+    {
+      "name": "contradiction-apple-and-qcom-tokens",
+      "proc_compatible": ["apple,j314s", "qcom,x1e80100"],
+      "error": "contradictory platform identity"
+    },
+    {
+      "name": "contradiction-proc-apple-sysfs-qcom",
+      "proc_compatible": ["apple,j314s", "apple,t6000", "apple,arm-platform"],
+      "sys_compatible": ["lenovo,yoga-slim7x", "qcom,x1e80100"],
+      "error": "contradictory platform identity"
+    },
+    {
+      "name": "contradiction-proc-apple-sysfs-none",
+      "proc_compatible": ["apple,j314s", "apple,t6000", "apple,arm-platform"],
+      "sys_compatible": ["linux,dummy-virt"],
+      "error": "contradictory platform identity"
+    },
+    {
+      "name": "contradiction-apple-on-x86-cpu",
+      "arch": "x86_64",
+      "proc_compatible": ["apple,j314s", "apple,t6000", "apple,arm-platform"],
+      "error": "contradictory platform identity"
+    },
+    {
+      "name": "contradiction-qualcomm-on-x86-cpu",
+      "arch": "x86_64",
+      "proc_compatible": ["lenovo,yoga-slim7x", "qcom,x1e80100"],
+      "uefi": true,
+      "error": "contradictory platform identity"
+    },
+    {
+      "name": "contradiction-n1x-on-x86-cpu",
+      "arch": "x86_64",
+      "acpi": ["NVDA0200:00"],
+      "error": "contradictory platform identity"
+    },
+    {
+      "name": "contradiction-n1x-with-apple-tree",
+      "acpi": ["NVDA0200:00"],
+      "proc_compatible": ["apple,j314s", "apple,t6000", "apple,arm-platform"],
+      "error": "contradictory platform identity"
+    },
+    {
+      "name": "contradiction-n1x-with-qcom-tree",
+      "acpi": ["NVDA0200:00"],
+      "proc_compatible": ["lenovo,yoga-slim7x", "qcom,x1e80100"],
+      "uefi": true,
+      "error": "contradictory platform identity"
+    },
+    {
+      "name": "contradiction-gb10-on-x86-cpu",
+      "arch": "x86_64",
+      "pci": [{"bdf": "0000:01:00.0", "vendor": "0x10de", "device": "0x2e12", "class": "0x030000"}],
+      "error": "contradictory platform identity"
+    },
+    {
+      "name": "contradiction-gb10-with-apple-tree",
+      "pci": [{"bdf": "0000:01:00.0", "vendor": "0x10de", "device": "0x2e12", "class": "0x030000"}],
+      "proc_compatible": ["apple,j314s", "apple,t6000", "apple,arm-platform"],
+      "error": "contradictory platform identity"
+    },
+    {
+      "name": "contradiction-gb10-with-qcom-tree",
+      "pci": [{"bdf": "0000:01:00.0", "vendor": "0x10de", "device": "0x2e12", "class": "0x030000"}],
+      "proc_compatible": ["lenovo,yoga-slim7x", "qcom,x1e80100"],
+      "uefi": true,
+      "error": "contradictory platform identity"
+    },
+    {
+      "name": "contradiction-gb10-and-n1x-together",
+      "acpi": ["NVDA0200:00"],
+      "pci": [{"bdf": "0000:01:00.0", "vendor": "0x10de", "device": "0x2e12", "class": "0x030000"}],
+      "error": "contradictory platform identity"
+    }
+  ],
+  "image_manifest_cases": [
+    {
+      "name": "x86-host-apple-chroot",
+      "arch": "aarch64",
+      "pid1": "chroot",
+      "manifest": "format=1\nplatform=aarch64-apple\n",
+      "expected": "aarch64-apple"
+    },
+    {
+      "name": "chroot-bound-systemd-run",
+      "arch": "aarch64",
+      "pid1": "chroot",
+      "systemd_run": true,
+      "manifest": "format=1\nplatform=aarch64-apple\n",
+      "expected": "aarch64-apple"
+    },
+    {
+      "name": "arm-host-plain-tree-apple-manifest",
+      "arch": "aarch64",
+      "proc_compatible": ["linux,dummy-virt"],
+      "pid1": "chroot",
+      "manifest": "format=1\nplatform=aarch64-apple\n",
+      "expected": "aarch64-apple"
+    },
+    {
+      "name": "mac-host-plain-aarch64-manifest",
+      "arch": "aarch64",
+      "proc_compatible": ["apple,j416c", "apple,t6021", "apple,arm-platform"],
+      "pid1": "chroot",
+      "manifest": "format=1\nplatform=aarch64\n",
+      "expected": "aarch64"
+    },
+    {
+      "name": "builder-pid-namespace-bash",
+      "arch": "aarch64",
+      "proc_compatible": ["raspberrypi,5-model-b", "brcm,bcm2712"],
+      "pid1": "own",
+      "pid1_comm": "bash",
+      "manifest": "format=1\nplatform=aarch64-apple\n",
+      "expected": "aarch64-apple"
+    },
+    {
+      "name": "builder-pid-namespace-with-systemd-run",
+      "arch": "aarch64",
+      "proc_compatible": ["raspberrypi,5-model-b", "brcm,bcm2712"],
+      "pid1": "own",
+      "pid1_comm": "bash",
+      "systemd_run": true,
+      "manifest": "format=1\nplatform=aarch64-apple\n",
+      "expected": "aarch64-apple"
+    },
+    {
+      "name": "root-without-proc",
+      "arch": "aarch64",
+      "pid1": "none",
+      "manifest": "format=1\nplatform=aarch64-apple\n",
+      "expected": "aarch64-apple"
+    },
+    {
+      "name": "contradictory-host-tree-plain-manifest",
+      "arch": "aarch64",
+      "proc_compatible": ["apple,j416c", "qcom,x1e80100"],
+      "pid1": "chroot",
+      "manifest": "format=1\nplatform=aarch64\n",
+      "expected": "aarch64"
+    },
+    {
+      "name": "legacy-apple-silicon",
+      "arch": "aarch64",
+      "pid1": "chroot",
+      "manifest": "format=1\nplatform=apple-silicon\n",
+      "expected": "aarch64-apple"
+    },
+    {
+      "name": "legacy-generic-aarch64",
+      "arch": "aarch64",
+      "pid1": "chroot",
+      "manifest": "format=1\nplatform=generic-aarch64\n",
+      "expected": "aarch64"
+    },
+    {
+      "name": "legacy-generic-x86",
+      "arch": "x86_64",
+      "pid1": "chroot",
+      "manifest": "format=1\nplatform=generic\n",
+      "expected": "x86"
+    },
+    {
+      "name": "legacy-qualcomm",
+      "arch": "aarch64",
+      "pid1": "chroot",
+      "manifest": "format=1\nplatform=qualcomm\n",
+      "expected": "aarch64-qualcomm"
+    },
+    {
+      "name": "manifest-gb10",
+      "arch": "aarch64",
+      "pid1": "chroot",
+      "manifest": "format=1\nplatform=aarch64-gb10\n",
+      "expected": "aarch64-gb10"
+    },
+    {
+      "name": "manifest-n1x",
+      "arch": "aarch64",
+      "pid1": "chroot",
+      "manifest": "format=1\nplatform=aarch64-n1x\n",
+      "expected": "aarch64-n1x"
+    },
+    {
+      "name": "manifest-qualcomm",
+      "arch": "aarch64",
+      "pid1": "chroot",
+      "manifest": "format=1\nplatform=aarch64-qualcomm\n",
+      "expected": "aarch64-qualcomm"
+    },
+    {
+      "name": "manifest-apple",
+      "arch": "aarch64",
+      "pid1": "chroot",
+      "manifest": "format=1\nplatform=aarch64-apple\n",
+      "expected": "aarch64-apple"
+    },
+    {
+      "name": "manifest-comments-and-unknown-keys",
+      "arch": "aarch64",
+      "pid1": "chroot",
+      "manifest": "# written by the image builder\nformat=1\nbuilder=ci\nplatform=aarch64-apple\n",
+      "expected": "aarch64-apple"
+    },
+    {
+      "name": "cloud-x86-profile-ignored",
+      "arch": "x86_64",
+      "pid1": "chroot",
+      "manifest": "format=1\nplatform=x86\nprofile=cloud\n",
+      "expected": "x86"
+    },
+    {
+      "name": "cloud-aarch64-profile-ignored",
+      "arch": "aarch64",
+      "pid1": "chroot",
+      "manifest": "format=1\nplatform=aarch64\nprofile=cloud\n",
+      "expected": "aarch64"
+    },
+    {
+      "name": "booted-mac-stale-manifest",
+      "arch": "aarch64",
+      "proc_compatible": ["apple,j416c", "apple,t6021", "apple,arm-platform"],
+      "pid1": "own",
+      "systemd_run": true,
+      "manifest": "format=1\nplatform=aarch64\n",
+      "expected": "aarch64-apple"
+    },
+    {
+      "name": "booted-mac-malformed-manifest",
+      "arch": "aarch64",
+      "proc_compatible": ["apple,j416c", "apple,t6021", "apple,arm-platform"],
+      "pid1": "own",
+      "systemd_run": true,
+      "manifest": "not a manifest",
+      "expected": "aarch64-apple"
+    },
+    {
+      "name": "booted-qualcomm-apple-manifest",
+      "arch": "aarch64",
+      "proc_compatible": ["lenovo,yoga-slim7x", "qcom,x1e80100"],
+      "uefi": true,
+      "pid1": "own",
+      "systemd_run": true,
+      "manifest": "format=1\nplatform=aarch64-apple\n",
+      "expected": "aarch64-qualcomm"
+    },
+    {
+      "name": "booted-x86-apple-manifest",
+      "arch": "x86_64",
+      "pid1": "own",
+      "systemd_run": true,
+      "manifest": "format=1\nplatform=aarch64-apple\n",
+      "expected": "x86"
+    },
+    {
+      "name": "booted-vm-apple-manifest",
+      "arch": "aarch64",
+      "proc_compatible": ["linux,dummy-virt"],
+      "pid1": "own",
+      "systemd_run": true,
+      "manifest": "format=1\nplatform=aarch64-apple\n",
+      "expected": "aarch64"
+    },
+    {
+      "name": "user-view-hidden-pid1-root",
+      "arch": "aarch64",
+      "proc_compatible": ["apple,j416c", "apple,t6021", "apple,arm-platform"],
+      "pid1": "hidden",
+      "systemd_run": true,
+      "manifest": "format=1\nplatform=aarch64\n",
+      "expected": "aarch64-apple"
+    },
+    {
+      "name": "hidepid-no-pid1-uses-hardware",
+      "arch": "aarch64",
+      "proc_compatible": ["apple,j416c", "apple,t6021", "apple,arm-platform"],
+      "pid1": "none",
+      "systemd_run": true,
+      "manifest": "not a manifest",
+      "expected": "aarch64-apple"
+    },
+    {
+      "name": "installer-chroot-no-manifest-uses-hardware",
+      "arch": "aarch64",
+      "proc_compatible": ["apple,j314s", "apple,t6000", "apple,arm-platform"],
+      "pid1": "chroot",
+      "expected": "aarch64-apple"
+    },
+    {
+      "name": "retired-manifest-not-read",
+      "arch": "aarch64",
+      "proc_compatible": ["linux,dummy-virt"],
+      "pid1": "chroot",
+      "manifest": "format=1\nplatform=aarch64-apple\n",
+      "manifest_retired": true,
+      "expected": "aarch64"
+    },
+    {
+      "name": "invalid-no-format",
+      "arch": "aarch64",
+      "pid1": "chroot",
+      "manifest": "platform=aarch64-apple\n",
+      "error": "is not format=1"
+    },
+    {
+      "name": "invalid-format-2",
+      "arch": "aarch64",
+      "pid1": "chroot",
+      "manifest": "format=2\nplatform=aarch64-apple\n",
+      "error": "is not format=1"
+    },
+    {
+      "name": "invalid-empty-manifest",
+      "arch": "aarch64",
+      "pid1": "chroot",
+      "manifest": "",
+      "error": "is not format=1"
+    },
+    {
+      "name": "invalid-unknown-platform",
+      "arch": "aarch64",
+      "pid1": "chroot",
+      "manifest": "format=1\nplatform=intel-mac\n",
+      "error": "names no known platform: intel-mac"
+    },
+    {
+      "name": "invalid-no-platform",
+      "arch": "aarch64",
+      "pid1": "chroot",
+      "manifest": "format=1\n",
+      "error": "names no known platform: none"
+    },
+    {
+      "name": "invalid-bare-line",
+      "arch": "aarch64",
+      "pid1": "chroot",
+      "manifest": "format=1\naarch64-apple\n",
+      "error": "is malformed: aarch64-apple"
+    },
+    {
+      "name": "invalid-apple-manifest-on-x86-cpu",
+      "arch": "x86_64",
+      "pid1": "chroot",
+      "manifest": "format=1\nplatform=aarch64-apple\n",
+      "error": "names aarch64-apple hardware but the CPU is x86_64"
+    },
+    {
+      "name": "invalid-x86-manifest-on-aarch64-cpu",
+      "arch": "aarch64",
+      "pid1": "chroot",
+      "manifest": "format=1\nplatform=x86\n",
+      "error": "names x86 hardware but the CPU is aarch64"
+    },
+    {
+      "name": "invalid-symlink-manifest",
+      "arch": "aarch64",
+      "pid1": "chroot",
+      "manifest": "format=1\nplatform=aarch64-apple\n",
+      "manifest_mode": "symlink",
+      "error": "is not a root-owned regular file"
+    },
+    {
+      "name": "invalid-dangling-symlink-manifest",
+      "arch": "aarch64",
+      "pid1": "chroot",
+      "manifest": "format=1\nplatform=aarch64-apple\n",
+      "manifest_mode": "dangling",
+      "error": "is not a root-owned regular file"
+    },
+    {
+      "name": "invalid-directory-manifest",
+      "arch": "aarch64",
+      "pid1": "chroot",
+      "manifest": "format=1\nplatform=aarch64-apple\n",
+      "manifest_mode": "directory",
+      "error": "is not a root-owned regular file"
+    },
+    {
+      "name": "invalid-group-writable-manifest",
+      "arch": "aarch64",
+      "pid1": "chroot",
+      "manifest": "format=1\nplatform=aarch64-apple\n",
+      "manifest_mode_bits": "0664",
+      "error": "is not a root-owned regular file"
+    },
+    {
+      "name": "invalid-world-writable-image-dir",
+      "arch": "aarch64",
+      "pid1": "chroot",
+      "manifest": "format=1\nplatform=aarch64-apple\n",
+      "image_dir_bits": "0777",
+      "error": "is not a root-owned regular file"
+    },
+    {
+      "name": "invalid-manifest-owned-by-another-user",
+      "arch": "aarch64",
+      "pid1": "chroot",
+      "manifest": "format=1\nplatform=aarch64-apple\n",
+      "manifest_stat_override": "0 644",
+      "error": "is not a root-owned regular file"
+    }
+  ]
+}

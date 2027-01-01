@@ -1,0 +1,31 @@
+{
+  "id": "dev",
+  "name": "Development",
+  "description": "Compilers, language runtimes, debuggers and terminal tools for programming.",
+  "category": "development",
+  "provides": [
+    "development.toolchain"
+  ],
+  "packages": [
+    "base-devel",
+    "clang",
+    "llvm",
+    "gdb",
+    "python-pip",
+    "nodejs",
+    "npm",
+    "shfmt",
+    "tmux"
+  ],
+  "fragments": [
+    "fragments/env.d/10-dev.conf"
+  ],
+  "services": {
+    "enable": [],
+    "disable": []
+  },
+  "hooks": [],
+  "offline": true,
+  "size": "~1.2 GB",
+  "recommended": true
+}

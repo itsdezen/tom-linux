@@ -1,0 +1,8 @@
+# NVIDIA GB10 additions, composed after tom-base.packages and
+# tom-aarch64.packages for platform aarch64-gb10 only (DGX Spark, ASUS Ascent
+# GX10 and systems built on the same superchip). NVIDIA GPU driver packages
+# live in the hardware candidate lists and are selected by install/hardware
+# leaves, as on every other NVIDIA machine.
+rdma-core                     # ConnectX-7 RDMA userspace and module loading
+nsight-compute                # NVIDIA GPU compute profiler
+nsight-systems                # NVIDIA system-wide performance profiler

@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tom.example/schemas/theme.schema.json",
+  "title": "Tom theme",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "description", "mode", "colors", "typography", "geometry", "effects", "icons", "cursor", "toolkit"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "maxLength": 64 },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "description": { "type": "string", "minLength": 1, "maxLength": 400 },
+    "mode": { "type": "string", "enum": ["light", "dark"] },
+    "colors": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "background", "foreground", "surface", "surface_raised", "border", "muted",
+        "accent", "accent_foreground", "selection", "selection_foreground", "cursor",
+        "black", "red", "green", "yellow", "blue", "magenta", "cyan", "white",
+        "bright_black", "bright_red", "bright_green", "bright_yellow",
+        "bright_blue", "bright_magenta", "bright_cyan", "bright_white"
+      ],
+      "properties": {
+        "background": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "foreground": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "surface": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "surface_raised": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "border": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "muted": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "accent": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "accent_foreground": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "selection": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "selection_foreground": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "cursor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "black": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "red": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "green": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "yellow": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "blue": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "magenta": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "cyan": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "white": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "bright_black": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "bright_red": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "bright_green": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "bright_yellow": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "bright_blue": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "bright_magenta": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "bright_cyan": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "bright_white": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+      }
+    },
+    "typography": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ui_family", "ui_size", "mono_family", "mono_size"],
+      "properties": {
+        "ui_family": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._-]*$", "maxLength": 80 },
+        "ui_size": { "type": "integer", "description": "Points, 6 to 32." },
+        "mono_family": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._-]*$", "maxLength": 80 },
+        "mono_size": { "type": "integer", "description": "Points, 6 to 32." }
+      }
+    },
+    "geometry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["radius_small", "radius", "radius_large", "border_width", "spacing"],
+      "properties": {
+        "radius_small": { "type": "integer", "description": "Controls, 0 to 40 px." },
+        "radius": { "type": "integer", "description": "Windows and panels, 0 to 40 px." },
+        "radius_large": { "type": "integer", "description": "Large surfaces, 0 to 40 px." },
+        "border_width": { "type": "integer", "description": "0 to 20 px." },
+        "spacing": { "type": "integer", "description": "Base spacing unit, 0 to 64 px." }
+      }
+    },
+    "effects": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["shadow", "blur"],
+      "properties": {
+        "shadow": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["color", "opacity", "range", "offset_y"],
+          "properties": {
+            "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+            "opacity": { "type": "number", "description": "0 to 1." },
+            "range": { "type": "integer", "description": "0 to 100 px." },
+            "offset_y": { "type": "integer", "description": "0 to 100 px." }
+          }
+        },
+        "blur": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["size", "passes"],
+          "properties": {
+            "size": { "type": "integer", "description": "1 to 20." },
+            "passes": { "type": "integer", "description": "1 to 10." }
+          }
+        }
+      }
+    },
+    "icons": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["theme"],
+      "properties": {
+        "theme": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._+-]*$", "maxLength": 80 }
+      }
+    },
+    "cursor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["theme", "size"],
+      "properties": {
+        "theme": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._+-]*$", "maxLength": 80 },
+        "size": { "type": "integer", "description": "16 to 256 px." }
+      }
+    },
+    "toolkit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gtk3_theme", "qt_style"],
+      "properties": {
+        "gtk3_theme": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._+-]*$", "maxLength": 80 },
+        "qt_style": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._+-]*$", "maxLength": 80 }
+      }
+    }
+  }
+}

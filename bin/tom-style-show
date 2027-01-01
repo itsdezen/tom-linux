@@ -1,0 +1,56 @@
+#!/bin/bash
+
+# tom:summary=Show a desktop style, by default the active one
+# tom:args=[--json] [<id>]
+# tom:examples=tom style show | tom style show sleek --json
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/theme-files.sh
+source "$ROOT/lib/tom/theme-files.sh"
+# shellcheck source=../lib/tom/style.sh
+source "$ROOT/lib/tom/style.sh"
+
+json=0
+id=""
+for arg in "$@"; do
+  case "$arg" in
+    --json) json=1 ;;
+    -*)
+      echo "tom: style show: unknown argument: $arg" >&2
+      exit 1
+      ;;
+    *)
+      if [[ -n $id ]]; then
+        echo "tom: usage: tom style show [--json] [<id>]" >&2
+        exit 1
+      fi
+      id=$arg
+      ;;
+  esac
+done
+
+tom_user_paths_init
+if [[ -n $id ]]; then
+  file=$(tom_style_load "$id") || exit 1
+else
+  file=$(tom_style_effective) || exit 1
+fi
+
+if ((json)); then
+  jq . "$file"
+  exit 0
+fi
+jq -r '
+  "id: \(.id)",
+  "name: \(.name)",
+  "description: \(.description)",
+  "bar: \(.layout.bar.position), \(.layout.bar.height)px",
+  "dock: \(if .layout.dock.enabled then .layout.dock.position else "none" end)",
+  "launcher: \(.layout.launcher)",
+  "roundness: \(.tokens.roundness // 100)%",
+  "default theme: \(.defaults.theme)"
+' "$file"

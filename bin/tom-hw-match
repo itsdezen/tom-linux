@@ -1,0 +1,19 @@
+#!/bin/bash
+
+# tom:summary=Match against the computer's DMI product name or product family (case-insensitive).
+# tom:args=<pattern>
+# tom:hidden=true
+
+dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=../lib/tom/hw.sh
+source "$dir/../lib/tom/hw.sh"
+
+(( $# >= 1 )) || exit 2
+
+dmi_dir=$(tom_hw_env_path TOM_DMI_PATH "$(tom_hw_sys_path class/dmi/id)")
+files=()
+for file in "$dmi_dir/product_name" "$dmi_dir/product_family"; do
+  [[ -r $file ]] && files+=("$file")
+done
+(( ${#files[@]} )) || exit 1
+grep -qi -- "$1" "${files[@]}" 2>/dev/null

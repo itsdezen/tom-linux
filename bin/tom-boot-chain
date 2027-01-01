@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# tom:summary=Generate UKI/systemd-boot or Limine boot chain, LUKS2/Btrfs fstab/crypttab and hardware cmdline for a root.
+# tom:args=--root DIR --root-uuid UUID --esp-uuid UUID [--backend systemd-boot|limine] [--encrypt --luks-uuid UUID] [--dry-run] | --root DIR (--refresh|--finalize|--save-previous|--rollback)
+# tom:hidden=true
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+exec python3 "$ROOT/lib/tom/boot_chain.py" "$@"

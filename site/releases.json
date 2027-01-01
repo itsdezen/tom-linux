@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "releases": [
+    {
+      "arch": "x86_64",
+      "label": "x86_64 ISO",
+      "version": "0.1.0-dev",
+      "published": "2026-12-31",
+      "page": "https://github.com/itsdezen/tom-linux/releases/tag/v0.1.0-dev",
+      "iso": {
+        "filename": "tom-x86_64.iso",
+        "url": "https://tom.dezen.me/iso/tom-x86_64",
+        "size": 3604819968,
+        "sha256": "2088a0b39fddb5e5cdf8d7d8f9d60ef75e25bf6aa62dec260ce6d708702da180",
+        "parts": [
+          {
+            "name": "tom-x86_64.iso.part-00",
+            "url": "https://github.com/itsdezen/tom-linux/releases/download/v0.1.0-dev/tom-x86_64.iso.part-00",
+            "size": 1887436800
+          },
+          {
+            "name": "tom-x86_64.iso.part-01",
+            "url": "https://github.com/itsdezen/tom-linux/releases/download/v0.1.0-dev/tom-x86_64.iso.part-01",
+            "size": 1717383168
+          }
+        ]
+      }
+    }
+  ]
+}

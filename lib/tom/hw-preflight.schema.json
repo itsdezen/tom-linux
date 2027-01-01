@@ -1,0 +1,642 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tom.example/schemas/hw-preflight.schema.json",
+  "title": "Tom host preflight report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "host",
+    "virtualization",
+    "container",
+    "arch_tooling",
+    "disk",
+    "cache",
+    "signing",
+    "checks",
+    "blocking",
+    "warnings",
+    "ready",
+    "hints"
+  ],
+  "properties": {
+    "schema": {
+      "type": "integer",
+      "enum": [
+        1
+      ]
+    },
+    "host": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "os",
+        "arch",
+        "platform",
+        "ready"
+      ],
+      "properties": {
+        "os": {
+          "type": "string",
+          "minLength": 1
+        },
+        "arch": {
+          "type": "string",
+          "minLength": 1
+        },
+        "platform": {
+          "type": "string",
+          "enum": [
+            "x86",
+            "aarch64",
+            "aarch64-apple",
+            "aarch64-qualcomm",
+            "aarch64-n1x",
+            "aarch64-gb10",
+            "unknown"
+          ]
+        },
+        "ready": {
+          "type": "boolean"
+        }
+      }
+    },
+    "virtualization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "qemu",
+        "accelerator",
+        "ready"
+      ],
+      "properties": {
+        "qemu": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "aarch64",
+            "x86_64"
+          ],
+          "properties": {
+            "aarch64": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "present",
+                "path",
+                "version"
+              ],
+              "properties": {
+                "present": {
+                  "type": "boolean"
+                },
+                "path": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                }
+              }
+            },
+            "x86_64": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "present",
+                "path",
+                "version"
+              ],
+              "properties": {
+                "present": {
+                  "type": "boolean"
+                },
+                "path": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "accelerator": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "available",
+            "detail"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "hvf",
+                "kvm",
+                "none"
+              ]
+            },
+            "available": {
+              "type": "boolean"
+            },
+            "detail": {
+              "type": "string"
+            }
+          }
+        },
+        "ready": {
+          "type": "boolean"
+        }
+      }
+    },
+    "container": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "docker",
+        "colima",
+        "podman",
+        "backend",
+        "ready"
+      ],
+      "properties": {
+        "docker": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "present",
+            "path",
+            "daemon"
+          ],
+          "properties": {
+            "present": {
+              "type": "boolean"
+            },
+            "path": {
+              "type": "string"
+            },
+            "daemon": {
+              "type": "boolean"
+            }
+          }
+        },
+        "colima": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "present",
+            "path",
+            "running"
+          ],
+          "properties": {
+            "present": {
+              "type": "boolean"
+            },
+            "path": {
+              "type": "string"
+            },
+            "running": {
+              "type": "boolean"
+            }
+          }
+        },
+        "podman": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "present",
+            "path",
+            "ready"
+          ],
+          "properties": {
+            "present": {
+              "type": "boolean"
+            },
+            "path": {
+              "type": "string"
+            },
+            "ready": {
+              "type": "boolean"
+            }
+          }
+        },
+        "backend": {
+          "type": "string",
+          "enum": [
+            "docker",
+            "podman",
+            "none"
+          ]
+        },
+        "ready": {
+          "type": "boolean"
+        }
+      }
+    },
+    "arch_tooling": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tools",
+        "missing",
+        "ready"
+      ],
+      "properties": {
+        "tools": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pacman",
+            "makepkg",
+            "gpg",
+            "mkinitcpio",
+            "ukify",
+            "xorriso",
+            "mformat",
+            "mmd",
+            "mcopy"
+          ],
+          "properties": {
+            "pacman": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "present",
+                "path"
+              ],
+              "properties": {
+                "present": {
+                  "type": "boolean"
+                },
+                "path": {
+                  "type": "string"
+                }
+              }
+            },
+            "makepkg": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "present",
+                "path"
+              ],
+              "properties": {
+                "present": {
+                  "type": "boolean"
+                },
+                "path": {
+                  "type": "string"
+                }
+              }
+            },
+            "gpg": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "present",
+                "path"
+              ],
+              "properties": {
+                "present": {
+                  "type": "boolean"
+                },
+                "path": {
+                  "type": "string"
+                }
+              }
+            },
+            "mkinitcpio": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "present",
+                "path"
+              ],
+              "properties": {
+                "present": {
+                  "type": "boolean"
+                },
+                "path": {
+                  "type": "string"
+                }
+              }
+            },
+            "ukify": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "present",
+                "path"
+              ],
+              "properties": {
+                "present": {
+                  "type": "boolean"
+                },
+                "path": {
+                  "type": "string"
+                }
+              }
+            },
+            "xorriso": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "present",
+                "path"
+              ],
+              "properties": {
+                "present": {
+                  "type": "boolean"
+                },
+                "path": {
+                  "type": "string"
+                }
+              }
+            },
+            "mformat": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "present",
+                "path"
+              ],
+              "properties": {
+                "present": {
+                  "type": "boolean"
+                },
+                "path": {
+                  "type": "string"
+                }
+              }
+            },
+            "mmd": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "present",
+                "path"
+              ],
+              "properties": {
+                "present": {
+                  "type": "boolean"
+                },
+                "path": {
+                  "type": "string"
+                }
+              }
+            },
+            "mcopy": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "present",
+                "path"
+              ],
+              "properties": {
+                "present": {
+                  "type": "boolean"
+                },
+                "path": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "missing": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "ready": {
+          "type": "boolean"
+        }
+      }
+    },
+    "disk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "available_kb",
+        "minimum_kb",
+        "sufficient"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "available_kb": {
+          "type": "integer"
+        },
+        "minimum_kb": {
+          "type": "integer"
+        },
+        "sufficient": {
+          "type": "boolean"
+        }
+      }
+    },
+    "cache": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "directory",
+        "preview_iso"
+      ],
+      "properties": {
+        "directory": {
+          "type": "string"
+        },
+        "preview_iso": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "path",
+            "present",
+            "sidecar_path",
+            "sidecar_present",
+            "expected_sha256",
+            "actual_sha256",
+            "status"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "path": {
+              "type": "string"
+            },
+            "present": {
+              "type": "boolean"
+            },
+            "sidecar_path": {
+              "type": "string"
+            },
+            "sidecar_present": {
+              "type": "boolean"
+            },
+            "expected_sha256": {
+              "type": "string",
+              "pattern": "^$|^[0-9a-f]{64}$"
+            },
+            "actual_sha256": {
+              "type": "string",
+              "pattern": "^$|^[0-9a-f]{64}$"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "ok",
+                "missing",
+                "missing-sidecar",
+                "malformed-sidecar",
+                "checksum-mismatch",
+                "unavailable"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "signing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gpg",
+        "key_configured",
+        "ready"
+      ],
+      "properties": {
+        "gpg": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "present",
+            "path",
+            "version"
+          ],
+          "properties": {
+            "present": {
+              "type": "boolean"
+            },
+            "path": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            }
+          }
+        },
+        "key_configured": {
+          "type": "boolean"
+        },
+        "ready": {
+          "type": "boolean"
+        }
+      }
+    },
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "host",
+        "disk",
+        "virtualization",
+        "arch_tooling",
+        "container",
+        "arch_route",
+        "signing",
+        "preview_iso"
+      ],
+      "properties": {
+        "host": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "fail"
+          ]
+        },
+        "disk": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "fail"
+          ]
+        },
+        "virtualization": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "fail"
+          ]
+        },
+        "arch_tooling": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "fail"
+          ]
+        },
+        "container": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "fail"
+          ]
+        },
+        "arch_route": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "fail"
+          ]
+        },
+        "signing": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "fail"
+          ]
+        },
+        "preview_iso": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "warning",
+            "fail"
+          ]
+        }
+      }
+    },
+    "blocking": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "ready": {
+      "type": "boolean"
+    },
+    "hints": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}

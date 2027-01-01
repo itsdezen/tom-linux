@@ -1,0 +1,29 @@
+{
+  "id": "vm",
+  "name": "Virtual machines",
+  "description": "QEMU native machine emulation, libvirt, virt-manager, swtpm and VM networking tools.",
+  "category": "system",
+  "provides": [
+    "vm.hypervisor"
+  ],
+  "packages": [
+    "qemu-desktop",
+    "libvirt",
+    "virt-manager",
+    "virt-viewer",
+    "dnsmasq",
+    "dmidecode",
+    "swtpm",
+    "openbsd-netcat"
+  ],
+  "services": {
+    "enable": [
+      "libvirtd.service"
+    ],
+    "disable": []
+  },
+  "hooks": [],
+  "offline": true,
+  "size": "~600 MB",
+  "recommended": false
+}

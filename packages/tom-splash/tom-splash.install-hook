@@ -1,0 +1,235 @@
+#!/bin/bash
+# Goes after `plymouth` and `sd-vconsole` in HOOKS: the plymouth hook brings
+# Plymouth (the fallback and shutdown splash), this one builds the Tom QML
+# splash when sway, seatd and Quickshell are installed, and its passphrase
+# keyboard. Without that runtime the Plymouth theme stays in charge.
+# /usr/share/tom/default/splash/LICENSE.MIT).
+
+tom_splash_letters() {
+  local ctype=/usr/lib/locale/C.utf8/LC_CTYPE
+  local translation=/usr/share/locale/nl/LC_MESSAGES/plymouth.mo
+  local dir=$BUILDROOT/etc/systemd/system/plymouth-start.service.d
+
+  # Without a UTF-8 locale every letter outside ASCII is drawn as an empty box.
+  # plymouthd sets a locale only if it finds this one file of its translations,
+  # and gets none at all if one of the categories it asks for is missing.
+  [[ -f $ctype && -f $translation ]] || return 0
+  add_file "$ctype"
+  add_file "$translation"
+  mkdir -p "$dir"
+  printf '[Service]\nEnvironment=LANG=C LC_CTYPE=C.UTF-8\n' >"$dir/tom-splash.conf"
+}
+
+tom_splash_keyboard() {
+  local file=$BUILDROOT/etc/vconsole.conf layout variant
+
+  [[ -f $file ]] || return 0
+  layout=$(sed -n 's/^XKBLAYOUT="\{0,1\}\([a-z]*\).*/\1/p' "$file")
+  variant=$(sed -n 's/^XKBVARIANT="\{0,1\}\([a-z_]*\).*/\1/p' "$file")
+  # The passphrase was chosen with Latin letters. On the console a keymap such as
+  # `ru` starts with those too, but its desktop layout does not, and nothing here
+  # could change it: nobody could type the passphrase.
+  case $layout in
+    rs) [[ $variant != latin* ]] || return 0 ;;
+    am | ara | bg | by | ge | gr | il | ir | kg | kh | kz | la | lk | mk | mn | ru | th | tj | ua) ;;
+    *) return 0 ;;
+  esac
+  sed -i -e 's/^XKBLAYOUT=.*/XKBLAYOUT=us/' -e '/^XKBVARIANT=/d' "$file"
+}
+
+# Bulk-copy a static data directory into $BUILDROOT instead of mkinitcpio's
+# add_full_dir, which forks cp once per file (hundreds of files across xkb,
+# locale and libinput). Named add_* so mkinitcpio's RETURN trap counts any copy
+# error in _builderrors, and points symlinked directories at their resolved
+# target so chained relative symlinks never dangle inside the image.
+tom_splash_add_dir() {
+  local src=$1 real
+
+  [[ -d $src ]] || return 0
+  if [[ -z ${BUILDROOT:-} ]]; then
+    add_full_dir "$src"
+    return
+  fi
+  if [[ -L $src ]]; then
+    real=$(realpath -- "$src") || return
+    add_dir "${src%/*}" || return
+    add_symlink "$src" "$real" || return
+    src=$real
+  fi
+  add_dir "$src" || return
+  if ! command cp -a -- "$src/." "${BUILDROOT}${src}/"; then
+    error "tom-splash: failed to copy '%s'" "$src"
+    false
+    return
+  fi
+}
+
+tom_splash_busybox() {
+  local applet available
+
+  add_binary /usr/lib/initcpio/busybox /bin/busybox
+  add_symlink /bin/sh /bin/busybox
+  # Only link applets this busybox really has, and never replace a real tool
+  # that another hook already put in the image (systemd adds util-linux mount
+  # and umount; a busybox symlink there made them fail with applet not found).
+  if [[ -x /usr/lib/initcpio/busybox ]]; then
+    available=$(/usr/lib/initcpio/busybox --list 2>/dev/null || true)
+  else
+    available='ash sh cat cp dd sed grep sleep mkdir mv rm rmdir touch kill killall pidof readlink realpath mountpoint ln stat chmod wc xxd head tail basename dirname awk cut sort uniq expr seq tee kbd_mode poweroff printf test'
+  fi
+  for applet in ash sh cat cp dd sed grep sleep mkdir mv rm rmdir touch kill killall pidof readlink realpath mountpoint stat chmod ln wc xxd head tail basename dirname awk cut sort uniq expr seq tee kbd_mode poweroff printf test; do
+    [[ " ${available//$'\n'/ } " == *" $applet "* ]] || continue
+    [[ -e ${BUILDROOT:-}/usr/bin/$applet || -L ${BUILDROOT:-}/usr/bin/$applet ]] && continue
+    add_symlink "/usr/bin/$applet" /bin/busybox
+  done
+}
+
+tom_splash_qml_available() {
+  local source=/usr/lib/tom-splash file
+
+  command -v sway >/dev/null 2>&1 && command -v seatd >/dev/null 2>&1 &&
+    command -v quickshell >/dev/null 2>&1 || return 1
+  for file in ui/shell.qml ui/Splash.qml ui/SplashColors.qml ui/Logo.qml \
+    ui/Lock.qml ui/Eye.qml ui/Keyboard.qml ui/Layouts.qml ui/Password.qml \
+    sway.conf session prepare stop ask-password caps-lock late plymouth \
+    answer ui-launch power-button layouts colors logo-accent.png LICENSE.MIT; do
+    [[ -f $source/$file ]] || return 1
+  done
+}
+
+# Captures the texts of the selected Plymouth theme for the QML UI, so the
+# English and Vietnamese splash prompts stay the same.
+tom_splash_texts() {
+  local theme=tom file
+
+  if [[ -r /etc/plymouth/plymouthd.conf ]] &&
+    grep -q '^Theme=tom-vi' /etc/plymouth/plymouthd.conf 2>/dev/null; then
+    theme=tom-vi
+  fi
+  file="/usr/share/plymouth/themes/$theme/$theme.plymouth"
+  if [[ -r $file ]]; then
+    awk '
+      /^\[script-env-vars\]/ { found = 1; next }
+      /^\[/ { found = 0 }
+      found && /^[A-Za-z][A-Za-z0-9_]*=/ { print }
+    ' "$file" | add_file - /usr/lib/tom-splash/texts 644
+  else
+    printf '%s\n' \
+      'TextPassphrase=Enter the passphrase to unlock the disk' \
+      'TextPin=Enter the PIN to unlock the disk' \
+      'TextAgain=That did not work. Please try again.' \
+      'TextCapsLock=Caps Lock is on' |
+      add_file - /usr/lib/tom-splash/texts 644
+  fi
+}
+
+tom_splash_build_qml() {
+  local source=/usr/lib/tom-splash
+  local qt=/usr/lib/qt6 module plugin file keyboard
+  local font=/usr/share/fonts/noto/NotoSansMono-Regular.ttf
+  local arrow=/usr/share/icons/Adwaita/cursors/default
+
+  map add_binary sway seatd seatd-launch quickshell
+
+  # What Qt and Quickshell load at run time, which no ELF dependency names.
+  for plugin in platforms/libqwayland.so wayland-shell-integration/libxdg-shell.so; do
+    add_binary "$qt/plugins/$plugin"
+  done
+  for module in QML QtQml QtQml/Models QtQml/WorkerScript QtQuick QtQuick/Shapes \
+    Quickshell Quickshell/_Window Quickshell/Io Quickshell/I3 Quickshell/I3/_Ipc \
+    Quickshell/Wayland "$qt"/qml/Quickshell/Wayland/_*; do
+    module=${module#"$qt/qml/"}
+    for file in "$qt/qml/$module"/*; do
+      if [[ ! -f $file || $file == *.qmltypes ]]; then
+        continue
+      elif [[ $file == *.so ]]; then
+        add_binary "$file"
+      else
+        add_file "$file"
+      fi
+    done
+  done
+
+  # The keyboard the unlock prompt types with, built from vconsole.conf
+  # rather than carrying it: layouts puts a Latin US among non-Latin layouts.
+  if ! keyboard=$("$source/layouts" /etc/vconsole.conf); then
+    error "tom-splash: cannot read the keyboard layout from /etc/vconsole.conf"
+    return 1
+  fi
+  printf '%s\n' "$keyboard" | add_file - /usr/lib/tom-splash/vconsole.conf 644
+  tom_splash_add_dir /usr/share/X11/xkb
+  tom_splash_add_dir /usr/share/X11/locale
+  tom_splash_add_dir /usr/share/libinput
+  add_udev_rule 60-input-id.rules
+  add_module 'synaptics_usb?'
+  add_checked_modules \
+    '/drivers/(hid/(i2c-hid|intel-thc-hid)/|input/(mouse|rmi4)/|mfd/intel-lpss|dma/idma64|i2c/busses/i2c-(designware|i801|piix4|amd-mp2|qcom-geni)|pinctrl/intel/)'
+
+  if [[ -f $font ]]; then
+    add_file "$font"
+  else
+    warning "tom-splash: $font (noto-fonts) is missing; the unlock prompt cannot show the typed password"
+  fi
+  if [[ -f $arrow ]]; then
+    add_file "$arrow"
+  else
+    warning "tom-splash: $arrow (adwaita-cursors) is missing; the pointer is drawn unscaled"
+  fi
+
+  if [[ -n ${TOM_SPLASH_NO_KMS:-} ]]; then
+    add_file /dev/null /usr/lib/tom-splash/no-kms 644
+  fi
+
+  for file in answer ask-password caps-lock late plymouth power-button prepare session stop ui-launch; do
+    add_file "$source/$file" "/usr/lib/tom-splash/$file" 755
+  done
+  add_symlink /usr/bin/plymouth /usr/lib/tom-splash/plymouth
+  add_file "$source/sway.conf" /usr/lib/tom-splash/sway.conf
+  add_file "$source/colors" /usr/lib/tom-splash/colors
+  add_file "$source/logo-accent.png" /usr/lib/tom-splash/logo-accent.png
+  add_file "$source/LICENSE.MIT" /usr/lib/tom-splash/LICENSE.MIT
+  for file in "$source"/ui/*.qml; do
+    add_file "$file" "/usr/lib/tom-splash/ui/${file##*/}"
+  done
+  tom_splash_texts
+
+  if command -v add_systemd_unit >/dev/null 2>&1; then
+    tom_splash_busybox
+    add_binary /usr/bin/systemctl
+    for file in tom-splash.service tom-splash-late.service tom-splash-plymouth.socket tom-splash-plymouth@.service; do
+      add_file "$source/systemd/$file" "/usr/lib/systemd/system/$file" 644
+    done
+    map add_systemd_unit systemd-ask-password-plymouth.path systemd-ask-password-plymouth.service
+    # The QML splash owns the screen; Plymouth stays installed for shutdown
+    # and for the fallback when the runtime is missing at image build time.
+    add_symlink /etc/systemd/system/plymouth-start.service /dev/null
+    for link in \
+      sysinit.target.wants/tom-splash.service \
+      sysinit.target.wants/tom-splash-plymouth.socket \
+      initrd-switch-root.target.wants/tom-splash.service \
+      initrd-root-fs.target.wants/tom-splash-late.service; do
+      add_symlink "/usr/lib/systemd/system/$link" "/usr/lib/systemd/system/${link##*/}"
+    done
+  else
+    add_runscript
+  fi
+}
+
+build() {
+  tom_splash_letters
+  tom_splash_keyboard
+  if ! tom_splash_qml_available; then
+    warning "tom-splash: sway, seatd or Quickshell is missing; keeping the Plymouth fallback"
+    return 0
+  fi
+  tom_splash_build_qml
+}
+
+help() {
+  cat <<HELPEOF
+Shows Tom's QML boot splash and drive unlock prompt when the 'splash' kernel
+parameter is set and 'plymouth.enable=0' isn't. Needs sway, seatd, Quickshell,
+noto-fonts and adwaita-cursors; without them the configured Plymouth theme
+remains the fallback.
+HELPEOF
+}

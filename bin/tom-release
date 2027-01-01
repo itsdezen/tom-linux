@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# tom:summary=Assemble deterministic offline releases: metadata, checksums, changelog, notes and signing.
+# tom:args=<metadata|env|exec|checksums|verify-checksums|changelog|notes|sign|assemble|gh-metadata> [args...]
+# tom:examples=tom release metadata --out build/release/metadata.json | tom release assemble --out build/release --artifact build/tom.iso
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+exec python3 "$ROOT/lib/tom/release.py" "$@"

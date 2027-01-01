@@ -1,0 +1,52 @@
+#!/bin/bash
+
+# tom:summary=Reconcile selected modules and packages
+# tom:args=[--dry-run]
+# tom:examples=tom module apply --dry-run | tom module apply
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/manifest.sh
+source "$ROOT/lib/tom/manifest.sh"
+# shellcheck source=../lib/tom/state.sh
+source "$ROOT/lib/tom/state.sh"
+# shellcheck source=../lib/tom/backend.sh
+source "$ROOT/lib/tom/backend.sh"
+# shellcheck source=../lib/tom/services.sh
+source "$ROOT/lib/tom/services.sh"
+# shellcheck source=../lib/tom/resolver.sh
+source "$ROOT/lib/tom/resolver.sh"
+# shellcheck source=../lib/tom/materialize.sh
+source "$ROOT/lib/tom/materialize.sh"
+# shellcheck source=../lib/tom/plan.sh
+source "$ROOT/lib/tom/plan.sh"
+
+dry_run=0
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run) dry_run=1 ;;
+    *)
+      echo "tom: module apply: unknown argument: $arg" >&2
+      exit 1
+      ;;
+  esac
+done
+
+if ((dry_run)); then tom_backend_real_system; else tom_backend_real_system change; fi
+tom_catalog_load || exit 1
+explicit=$(tom_state_modules)
+current=$(tom_resolve_add "$explicit" "")
+desired=$(tom_resolve_add "$explicit" "")
+state_packages=$(tom_state_packages)
+state_fragments=$(tom_state_fragments)
+state_services_enabled=$(tom_state_services_enabled)
+state_services_disabled=$(tom_state_services_disabled)
+tom_plan_build "$current" "$desired" "$state_packages" "$explicit" \
+  "$state_fragments" "$state_services_enabled" "$state_services_disabled"
+tom_plan_print
+if ((!dry_run)); then
+  tom_plan_apply
+fi

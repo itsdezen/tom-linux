@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "id": "full",
+  "name": "Full",
+  "description": "All standard offline modules preselected. Never the default.",
+  "module_selection": "all-offline",
+  "exclude": ["vietnamese-telex"],
+  "default": false
+}

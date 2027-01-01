@@ -1,0 +1,14 @@
+# x86_64-only optional module packages carried by the Tom offline mirror.
+# Used only when a module restricts itself to x86_64 (see gaming), or as
+# a choice of the installer that Arch Linux ARM does not have.
+
+steam  # Steam gaming client (x86_64)
+lutris  # game launcher (x86_64)
+mangohud  # Vulkan/OpenGL overlay (x86_64)
+gamemode  # CPU/GPU scheduler hints for games (x86_64)
+wine  # Windows compatibility layer (x86_64)
+winetricks  # Wine helper scripts (x86_64)
+gamescope  # micro-compositor for games (x86_64)
+lib32-mesa  # 32-bit Mesa libraries for Steam (x86_64)
+lib32-vulkan-icd-loader  # 32-bit Vulkan loader for Steam (x86_64)
+protonup-qt  # Proton version manager (x86_64)

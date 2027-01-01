@@ -1,0 +1,77 @@
+#!/bin/bash
+
+# tom:summary=Give an action one or more shortcuts, or none
+# tom:args=[--dry-run] [--replace] [--if-revision <revision>] <action> <shortcut>...|none
+# tom:examples=tom keyboard bind app.find Super+F9 | tom keyboard bind --replace app.find Super+D | tom keyboard bind desktop.show none
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/theme-files.sh
+source "$ROOT/lib/tom/theme-files.sh"
+# shellcheck source=../lib/tom/config-edit.sh
+source "$ROOT/lib/tom/config-edit.sh"
+# shellcheck source=../lib/tom/keyboard.sh
+source "$ROOT/lib/tom/keyboard.sh"
+# shellcheck source=../lib/tom/keybindings.sh
+source "$ROOT/lib/tom/keybindings.sh"
+
+usage="usage: tom keyboard bind [--dry-run] [--replace] [--if-revision <revision>] <action> <shortcut>...|none"
+dry_run=0
+replace=0
+revision=""
+while (($#)); do
+  case "$1" in
+    --dry-run) dry_run=1 ;;
+    --replace) replace=1 ;;
+    --if-revision)
+      (($# > 1)) || tom_die "$usage"
+      revision=$2
+      shift
+      ;;
+    -*) tom_die "keyboard bind: unknown argument: $1" ;;
+    *) break ;;
+  esac
+  shift
+done
+(($# > 1)) || tom_die "$usage"
+target=$1
+shift
+wanted=$*
+# These would end the line or start a comment in the file.
+if [[ $target == *[[:space:]=#]* || $wanted == *[[:cntrl:]#]* ]]; then
+  tom_die "keyboard bind: not an action and shortcuts: $target $wanted"
+fi
+
+tom_user_paths_init
+tom_work_dir_init
+preset=$(tom_preset_configured) || exit 1
+preset=${preset:-$TOM_DEFAULT_PRESET}
+tom_keybindings_load || exit 1
+tom_keybindings_unchanged "$revision" || exit
+
+# The change alone first, so that a mistake in it is named without a file.
+checked=$(tom_keybindings_check "$preset" "$target" "$wanted") || exit 1
+wanted=$checked
+
+if ((replace)); then
+  # Other lines of the user keep what is left of theirs. Defaults give way by
+  # themselves.
+  tom_keybindings_evaluate "$preset" || exit 1
+  while IFS=$'\t' read -r other left; do
+    tom_keybindings_put "$other" "$left" || exit 1
+  done < <(jq -r --arg id "$target" --arg wanted "$wanted" '
+    ($wanted | split(" ")) as $wanted
+    | .actions[] | select(.place and .id != $id) | .id as $other
+    | (.shortcuts | map(.text)) as $has
+    | ($has - $wanted) as $left
+    | select($left != $has)
+    | [$other, ($left | if . == [] then "none" else join(" ") end)] | @tsv' "$REPLY")
+fi
+tom_keybindings_put "$target" "$wanted" || exit 1
+tom_keybindings_commit "$dry_run" "$preset" || exit
+if ((!dry_run)); then
+  echo "$target: $wanted"
+fi

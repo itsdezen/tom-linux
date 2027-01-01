@@ -1,0 +1,18 @@
+#!/bin/bash
+
+# tom:summary=Open the welcome again: Wi-Fi, updates, appearance, keyboard and a short tour
+# tom:args=
+# tom:examples=tom welcome
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+
+(($# == 0)) || tom_die "usage: tom welcome"
+command -v quickshell >/dev/null || tom_die "the desktop shell is not installed (quickshell)"
+if ! step=$(quickshell ipc -p "$ROOT/shell" call shell welcome 2>/dev/null) || [[ -z $step ]]; then
+  tom_die "the desktop shell is not running"
+fi
+echo "welcome: $step"

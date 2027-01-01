@@ -1,0 +1,389 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tom.example/schemas/hw-rollcall.schema.json",
+  "title": "Tom hardware rollcall report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "platform",
+    "virtual_machine",
+    "apple_silicon",
+    "graphics",
+    "network",
+    "audio",
+    "camera",
+    "fingerprint",
+    "tpm2",
+    "power",
+    "storage",
+    "hints"
+  ],
+  "properties": {
+    "schema": {
+      "type": "integer",
+      "enum": [
+        1
+      ]
+    },
+    "platform": {
+      "type": "string",
+      "enum": [
+        "x86",
+        "aarch64",
+        "aarch64-apple",
+        "aarch64-qualcomm",
+        "aarch64-n1x",
+        "aarch64-gb10",
+        "unknown"
+      ]
+    },
+    "virtual_machine": {
+      "type": "boolean"
+    },
+    "graphics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gpus",
+        "vendors",
+        "drm_drivers",
+        "vulkan"
+      ],
+      "properties": {
+        "gpus": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "vendor",
+              "device",
+              "class",
+              "driver"
+            ],
+            "properties": {
+              "vendor": {
+                "type": "string",
+                "minLength": 1
+              },
+              "device": {
+                "type": "string",
+                "minLength": 1
+              },
+              "class": {
+                "type": "string",
+                "minLength": 1
+              },
+              "driver": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "vendors": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "nvidia",
+            "intel",
+            "amd",
+            "apple",
+            "mali"
+          ],
+          "properties": {
+            "nvidia": {
+              "type": "boolean"
+            },
+            "intel": {
+              "type": "boolean"
+            },
+            "amd": {
+              "type": "boolean"
+            },
+            "apple": {
+              "type": "boolean"
+            },
+            "mali": {
+              "type": "boolean"
+            }
+          }
+        },
+        "drm_drivers": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "vulkan": {
+          "type": "boolean"
+        }
+      }
+    },
+    "network": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "interfaces"
+      ],
+      "properties": {
+        "interfaces": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "kind",
+              "driver"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "wifi",
+                  "ethernet",
+                  "other"
+                ]
+              },
+              "driver": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "audio": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cards",
+        "intel_sof"
+      ],
+      "properties": {
+        "cards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "driver"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "driver": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "intel_sof": {
+          "type": "boolean"
+        }
+      }
+    },
+    "camera": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "webcam",
+        "video_nodes"
+      ],
+      "properties": {
+        "webcam": {
+          "type": "boolean"
+        },
+        "video_nodes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "fingerprint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "present"
+      ],
+      "properties": {
+        "present": {
+          "type": "boolean"
+        }
+      }
+    },
+    "tpm2": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "present"
+      ],
+      "properties": {
+        "present": {
+          "type": "boolean"
+        }
+      }
+    },
+    "power": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "battery",
+        "laptop",
+        "supplies"
+      ],
+      "properties": {
+        "battery": {
+          "type": "boolean"
+        },
+        "laptop": {
+          "type": "boolean"
+        },
+        "supplies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "type",
+              "scope"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "type": {
+                "type": "string",
+                "minLength": 1
+              },
+              "scope": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "root_fstype",
+        "filesystems",
+        "block_devices"
+      ],
+      "properties": {
+        "root_fstype": {
+          "type": "string",
+          "minLength": 1
+        },
+        "filesystems": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "block_devices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "size_bytes",
+              "removable",
+              "rotational"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "size_bytes": {
+                "type": "integer"
+              },
+              "removable": {
+                "type": "boolean"
+              },
+              "rotational": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "hints": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "apple_silicon": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "present",
+        "model",
+        "board",
+        "soc",
+        "compatible"
+      ],
+      "properties": {
+        "present": {
+          "type": "boolean"
+        },
+        "model": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "board": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "soc": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "compatible": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

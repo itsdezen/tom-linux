@@ -1,0 +1,102 @@
+#!/usr/bin/ash
+# shellcheck shell=dash disable=SC2034,SC3043
+# Live root of the Tom ISO: squashfs on the medium below a tmpfs overlay.
+
+run_hook() {
+  tom_live="$(getarg tom_live)"
+  [ -n "$tom_live" ] || return 0
+  mount_handler=tom_live_mount
+}
+
+tom_live_fail() {
+  # The splash would hide the message and keep the keyboard.
+  [ ! -x /usr/bin/plymouth ] || plymouth --wait quit
+  err "Tom live: $1"
+  echo "The install medium may be damaged or was removed. Starting a rescue shell."
+  launch_interactive_shell
+}
+
+tom_live_is_medium() {
+  # The volume label of an ISO 9660 image, in a block device or a file.
+  local label
+  label="$(dd if="$1" bs=1 skip=32808 count=32 2>/dev/null)"
+  [ "${label%% *}" = "$tom_live" ]
+}
+
+tom_live_ventoy_partition() {
+  # Ventoy names the disk by 16 bytes of its boot sector, and the partition by number.
+  local param="$1" id number disk part
+  id="$(tail -c +22 "$param" | head -c 16 | hexdump -v -e '1/1 "%02x"')"
+  number="$(tail -c +46 "$param" | head -c 1 | hexdump -v -e '1/1 "%d"')"
+  for disk in /sys/block/*; do
+    [ "$(dd if="/dev/${disk##*/}" bs=1 skip=384 count=16 2>/dev/null | hexdump -v -e '1/1 "%02x"')" = "$id" ] || continue
+    for part in "$disk/${disk##*/}"*; do
+      [ "$(cat "$part/partition" 2>/dev/null)" = "$number" ] || continue
+      echo "/dev/${part##*/}"
+      return 0
+    done
+  done
+  return 1
+}
+
+tom_live_ventoy_file() {
+  # Ventoy shows the image to the firmware only. To Linux it is still a file on
+  # the stick, whose place Ventoy leaves in an EFI variable.
+  local base="$1" efi=/sys/firmware/efi/efivars param part="" file="" candidate
+  param="$efi/VentoyOsParam-77772020-2e77-6576-6e74-6f792e6e6574"
+  [ -e "$param" ] || mount -t efivarfs -o ro efivarfs "$efi" 2>/dev/null
+  if [ -e "$param" ]; then
+    part="$(tom_live_ventoy_partition "$param")"
+    # The shell drops the zero bytes that fill the field.
+    file="$(tail -c +50 "$param" | head -c 384)"
+  fi
+  [ -n "$part" ] || part="$(findfs LABEL=Ventoy 2>/dev/null)"
+  [ -b "$part" ] || return 1
+  mkdir -p "$base/stick"
+  mount -o ro "$part" "$base/stick" 2>/dev/null || return 1
+  for candidate in "$base/stick$file" "$base"/stick/*.iso "$base"/stick/*/*.iso "$base"/stick/*/*/*.iso; do
+    if [ -f "$candidate" ] && tom_live_is_medium "$candidate"; then
+      device="$candidate"
+      return 0
+    fi
+  done
+  umount "$base/stick"
+  return 1
+}
+
+tom_live_mount() {
+  local new_root="$1" base=/run/tom-live device="" waited=0 options=ro
+
+  msg ":: looking for the Tom install medium '$tom_live'"
+  # Slow USB sticks and optical drives show up late.
+  while [ "$waited" -lt 60 ]; do
+    device="$(findfs "LABEL=$tom_live" 2>/dev/null)"
+    [ -b "$device" ] && break
+    device=/dev/mapper/ventoy
+    [ -b "$device" ] && tom_live_is_medium "$device" && break
+    device=""
+    tom_live_ventoy_file "$base" && options=ro,loop && break
+    waited=$((waited + 1))
+    sleep 1
+  done
+  if [ -z "$device" ]; then
+    tom_live_fail "no medium with the label '$tom_live' was found"
+    return 1
+  fi
+
+  mkdir -p "$base/medium" "$base/image" "$base/overlay"
+  modprobe -qa isofs loop squashfs overlay
+  mount -t iso9660 -o "$options" "$device" "$base/medium" ||
+    { tom_live_fail "cannot mount $device"; return 1; }
+  mount -t squashfs -o ro,loop "$base/medium/tom/live/root.sfs" "$base/image" ||
+    { tom_live_fail "cannot mount the live system image"; return 1; }
+  mount -t tmpfs -o mode=0755,size=50% tom-live "$base/overlay" ||
+    { tom_live_fail "cannot create the overlay"; return 1; }
+  mkdir -p "$base/overlay/upper" "$base/overlay/work"
+  mount -t overlay -o "lowerdir=$base/image,upperdir=$base/overlay/upper,workdir=$base/overlay/work" \
+    tom-live "$new_root" || { tom_live_fail "cannot mount the overlay"; return 1; }
+  # The installer, mirror and root archive are used straight from the medium.
+  mkdir -p "$new_root/tom"
+  mount --bind "$base/medium/tom" "$new_root/tom" ||
+    { tom_live_fail "cannot expose the install files"; return 1; }
+}

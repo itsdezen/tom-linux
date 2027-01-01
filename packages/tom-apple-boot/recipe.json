@@ -1,0 +1,25 @@
+{
+  "name": "tom-apple-boot",
+  "pkgrel": 1,
+  "description": "Tom Apple Silicon boot-chain integration entrypoints (m1n1/U-Boot/Limine)",
+  "url": "https://github.com/itsdezen/tom-linux",
+  "arch": [
+    "aarch64"
+  ],
+  "license": [
+    "MIT"
+  ],
+  "depends": [
+    "tom",
+    "tom-hw",
+    "tom-boot",
+    "bash",
+    "util-linux"
+  ],
+  "provides": [
+    "tom-apple-boot-platform"
+  ],
+  "conflicts": [
+    "tom-apple-boot-git"
+  ]
+}

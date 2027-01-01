@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tom — Visual Directions</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: #0d0e11; color: #e9e9ee;
+    font-family: Inter, "Segoe UI", system-ui, sans-serif; }
+  button { font: inherit; }
+
+  .lab { max-width: 1500px; margin: 0 auto; padding: 26px 30px 36px; }
+  .lab-head { display: flex; align-items: flex-end; gap: 24px; flex-wrap: wrap; margin-bottom: 16px; }
+  .lab-head h1 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -0.02em; }
+  .lab-head p { margin: 5px 0 0; font-size: 12.5px; color: #9a9aa7; line-height: 1.45; }
+  .lab-controls { margin-left: auto; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .concepts { display: flex; gap: 4px; padding: 4px; background: #181a20; border: 1px solid #272a33; border-radius: 13px; }
+  .concepts button { border: 0; background: transparent; color: #a8aab5; padding: 8px 12px; border-radius: 9px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  .concepts button:hover { color: #fff; }
+  .concepts button.on { background: #f2f2f5; color: #111; font-weight: 600; }
+  .mode { display: flex; gap: 4px; padding: 4px; background: #181a20; border: 1px solid #272a33; border-radius: 13px; }
+  .mode button { border: 0; background: transparent; color: #a8aab5; padding: 8px 12px; border-radius: 9px; font-size: 12px; cursor: pointer; }
+  .mode button.on { background: #2d3140; color: #fff; font-weight: 600; }
+
+  .stage-wrap { position: relative; }
+  .stage { position: relative; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 22px;
+    border: 1px solid #2b2e38; box-shadow: 0 24px 70px rgba(0,0,0,.5); isolation: isolate;
+    background: var(--bg); color: var(--ink); }
+  .caption { position: absolute; left: 18px; bottom: 16px; z-index: 30; display: flex; align-items: center; gap: 9px;
+    padding: 7px 11px; border-radius: 999px; font-size: 11px; letter-spacing: .02em;
+    background: rgba(10,10,12,.55); color: #fff; backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.16); }
+  .caption b { font-weight: 650; }
+
+  /* ---------- shared surfaces ---------- */
+  .wall { position: absolute; inset: 0; z-index: 0; overflow: hidden; background: var(--wall); }
+  .wall::before, .wall::after { content: ""; position: absolute; pointer-events: none; }
+  .menubar { position: absolute; z-index: 20; top: 0; left: 0; right: 0; height: 3.1%; min-height: 30px;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 12px;
+    background: var(--menubar-bg); color: var(--menubar-ink); border-bottom: 1px solid var(--menubar-border);
+    backdrop-filter: var(--menubar-blur); }
+  .menubar-left, .menubar-right { display: flex; align-items: center; height: 100%; }
+  .menubar-left { gap: 18px; }
+  .menubar-right { gap: 12px; }
+  .tom-menu { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; letter-spacing: -.01em; }
+  .tom-mark { width: 16px; height: 16px; display: inline-grid; place-items: center; }
+  .tom-mark svg { width: 16px; height: 16px; }
+  .app-menus { display: flex; gap: 15px; opacity: .86; }
+  .app-menus span:first-child { font-weight: 600; opacity: 1; }
+  .workspaces { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 999px;
+    background: var(--workspace-track); border: 1px solid var(--workspace-border); }
+  .ws { width: 21px; height: 20px; display: grid; place-items: center; border-radius: 999px; font-size: 10.5px; font-weight: 600;
+    color: var(--icon-muted); }
+  .ws.on { background: var(--accent); color: var(--accent-ink); font-weight: 750; box-shadow: var(--workspace-on-shadow); }
+  .mb-icons { display: inline-flex; align-items: center; gap: 9px; opacity: .9; }
+  .mb-icons svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .clock { font-variant-numeric: tabular-nums; font-size: 11.5px; letter-spacing: .01em; opacity: .92; }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; background: var(--good); }
+
+  .window { position: absolute; z-index: 10; left: 5.4%; top: 10.5%; width: 56%; height: 67%; overflow: hidden;
+    border-radius: var(--radius-window); background: var(--window-bg); border: 1px solid var(--window-border);
+    box-shadow: var(--window-shadow); backdrop-filter: var(--window-blur); color: var(--ink); display: flex; flex-direction: column; }
+  .titlebar { height: 38px; flex: 0 0 38px; display: flex; align-items: center; position: relative; padding: 0 13px;
+    border-bottom: 1px solid var(--divider); background: var(--titlebar-bg); }
+  .lights { display: flex; gap: 7px; align-items: center; }
+  .light { width: 11px; height: 11px; border-radius: 50%; border: 1px solid rgba(0,0,0,.12); }
+  .l-close { background: #ff5f57; } .l-min { background: #febc2e; } .l-max { background: #28c840; }
+  .title { position: absolute; left: 50%; transform: translateX(-50%); font-size: 11.5px; font-weight: 600; opacity: .72; letter-spacing: .01em; }
+  .toolbar-btn { margin-left: auto; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: var(--control-bg); color: var(--icon-muted); border: 1px solid var(--control-border); }
+  .toolbar-btn svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .win-body { flex: 1; display: flex; min-height: 0; }
+  .sidebar { width: 31%; padding: 17px 11px 12px; background: var(--sidebar-bg); border-right: 1px solid var(--divider); display: flex; flex-direction: column; gap: 3px; }
+  .side-search { display: flex; align-items: center; gap: 7px; height: 29px; padding: 0 9px; border-radius: var(--radius-control);
+    background: var(--field-bg); border: 1px solid var(--field-border); color: var(--muted); font-size: 10.5px; margin-bottom: 10px; }
+  .side-search svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+  .side-label { padding: 3px 9px 5px; font-size: 9px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); opacity: .8; }
+  .side-item { display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 9px; border-radius: var(--radius-item); font-size: 11px; color: var(--ink); opacity: .84; }
+  .side-item svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
+  .side-item.on { background: var(--accent); color: var(--accent-ink); opacity: 1; font-weight: 650; }
+  .content { flex: 1; padding: 22px 27px; overflow: hidden; display: flex; flex-direction: column; gap: 17px; min-width: 0; }
+  .content h2 { margin: 0; font-size: 21px; letter-spacing: -.035em; font-weight: 700; }
+  .content .sub { margin: -10px 0 0; font-size: 11px; color: var(--muted); line-height: 1.45; }
+  .seg { display: inline-flex; align-self: flex-start; padding: 3px; gap: 2px; border-radius: var(--radius-control); background: var(--seg-bg); border: 1px solid var(--seg-border); position: relative; }
+  .seg button { border: 0; background: transparent; color: var(--muted); border-radius: calc(var(--radius-control) - 2px); padding: 6px 20px; font-size: 11px; cursor: default; }
+  .seg button.on { background: var(--seg-on); color: var(--seg-on-ink); font-weight: 650; box-shadow: var(--seg-shadow); }
+  .setting-group { border-radius: var(--radius-group); overflow: hidden; background: var(--group-bg); border: 1px solid var(--group-border); box-shadow: var(--group-shadow); }
+  .setting-row { display: flex; align-items: center; gap: 12px; min-height: 47px; padding: 0 13px; color: var(--ink); }
+  .setting-row + .setting-row { border-top: 1px solid var(--divider); }
+  .row-icon { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 7px; background: var(--accent-soft); color: var(--accent); flex: 0 0 24px; }
+  .row-icon svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .row-text { min-width: 0; flex: 1; }
+  .row-title { display: block; font-size: 11px; font-weight: 550; }
+  .row-desc { display: block; margin-top: 2px; font-size: 9.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chip { border: 1px solid var(--control-border); background: var(--control-bg); color: var(--ink); border-radius: 7px; padding: 4px 8px; font-size: 10px; }
+  .switch { width: 30px; height: 17px; border-radius: 99px; background: var(--switch-off); position: relative; flex: 0 0 30px; }
+  .switch i { position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+  .switch.on { background: var(--accent); } .switch.on i { left: 15px; }
+  .slider { width: 116px; height: 4px; border-radius: 99px; background: var(--switch-off); position: relative; flex: 0 0 116px; }
+  .slider::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 62%; border-radius: inherit; background: var(--accent); }
+  .slider i { position: absolute; left: 59%; top: 50%; width: 13px; height: 13px; transform: translateY(-50%); border-radius: 50%; background: var(--knob); border: 1px solid var(--knob-border); box-shadow: 0 1px 3px rgba(0,0,0,.25); z-index: 1; }
+
+  .panel { position: absolute; z-index: 15; right: 1.8%; top: 5.8%; width: 23.5%; border-radius: var(--radius-panel);
+    background: var(--panel-bg); border: 1px solid var(--panel-border); box-shadow: var(--panel-shadow);
+    backdrop-filter: var(--panel-blur); padding: 12px; color: var(--ink); }
+  .panel-title { display: flex; align-items: center; justify-content: space-between; margin: 1px 2px 9px; font-size: 10.5px; color: var(--muted); letter-spacing: .02em; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .tile { border-radius: var(--radius-tile); background: var(--tile-bg); border: 1px solid var(--tile-border); padding: 8px 9px; display: flex; align-items: center; gap: 7px; box-shadow: var(--tile-shadow); }
+  .tile-icon { width: 24px; height: 24px; flex: 0 0 24px; border-radius: 8px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+  .tile-icon svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tile b { display: block; font-size: 10.5px; font-weight: 600; }
+  .tile small { display: block; margin-top: 1px; font-size: 9px; color: var(--muted); }
+  .panel-divider { height: 1px; background: var(--divider); margin: 11px 1px; }
+  .panel-sliders { display: grid; gap: 9px; }
+  .pslider { display: flex; align-items: center; gap: 8px; font-size: 9.5px; color: var(--muted); }
+  .pslider svg { width: 13px; height: 13px; flex: 0 0 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .pslider .slider { flex: 1; width: auto; }
+  .media { display: flex; align-items: center; gap: 9px; padding: 2px 1px 1px; }
+  .album { width: 31px; height: 31px; border-radius: 9px; background: var(--album); flex: 0 0 31px; }
+  .media b { display: block; font-size: 10.5px; } .media small { display: block; margin-top: 1px; font-size: 9px; color: var(--muted); }
+  .media-ctrl { margin-left: auto; display: flex; gap: 5px; }
+  .media-ctrl span { width: 23px; height: 23px; border-radius: 7px; display: grid; place-items: center; background: var(--control-bg); border: 1px solid var(--control-border); }
+  .media-ctrl svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2; }
+
+  .toast { position: absolute; z-index: 14; right: 1.8%; top: 54%; width: 23.5%; display: flex; gap: 9px; padding: 10px;
+    border-radius: var(--radius-toast); background: var(--toast-bg); border: 1px solid var(--toast-border);
+    box-shadow: var(--toast-shadow); backdrop-filter: var(--toast-blur); color: var(--ink); }
+  .toast-icon { width: 27px; height: 27px; border-radius: 9px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: 0 0 27px; }
+  .toast-icon svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .toast b { display: block; font-size: 10.5px; } .toast p { margin: 2px 0 0; font-size: 9.5px; line-height: 1.35; color: var(--muted); }
+
+  .dock { position: absolute; z-index: 20; left: 50%; bottom: 2.6%; transform: translateX(-50%); display: flex; align-items: center; gap: 7px;
+    padding: 9px 10px; border-radius: var(--radius-dock); background: var(--dock-bg); border: 1px solid var(--dock-border);
+    box-shadow: var(--dock-shadow); backdrop-filter: var(--dock-blur); }
+  .dicon { width: 38px; height: 38px; position: relative; display: grid; place-items: center; border-radius: var(--radius-dock-icon); background: var(--dicon-bg); border: 1px solid var(--dicon-border); box-shadow: var(--dicon-shadow); color: var(--icon-ink); }
+  .dicon svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .dicon.accent { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+  .dicon.folder { background: var(--folder-bg); color: var(--folder-ink); }
+  .dicon.ghost { background: var(--ghost-bg); color: var(--ghost-ink); }
+  .dicon.download { background: var(--dicon-bg); color: var(--icon-muted); }
+  .dicon.trash { background: var(--dicon-bg); color: var(--icon-muted); }
+  .dicon .dot { position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+  .dock-sep { width: 1px; height: 25px; background: var(--divider); margin: 0 2px; }
+
+
+  /* ---------- E: Tom default (soft contrast) ---------- */
+  .stage[data-concept="neutral"] { --bg: #eceef1; --ink: #34383e; --muted: #777d86; --good: #5f9c7b;
+    --wall: radial-gradient(85% 90% at 14% 8%, #f5f6f8 0%, transparent 64%), radial-gradient(75% 90% at 92% 88%, #e2e6ea 0%, transparent 66%), linear-gradient(138deg, #eff1f3 0%, #e8ebee 55%, #edeff1 100%);
+    --menubar-bg: rgba(243,245,247,.64); --menubar-ink: #383c42; --menubar-border: transparent; --menubar-blur: blur(28px) saturate(1.08);
+    --window-bg: rgba(246,248,250,.8); --window-border: transparent; --window-shadow: 0 26px 64px rgba(42,50,60,.11), 0 4px 14px rgba(42,50,60,.045), inset 0 1px 0 rgba(255,255,255,.65); --window-blur: blur(32px) saturate(1.08); --titlebar-bg: transparent;
+    --radius-window: 20px; --radius-control: 10px; --radius-item: 8px; --radius-group: 14px; --radius-panel: 20px; --radius-tile: 14px; --radius-toast: 16px; --radius-dock: 24px; --radius-dock-icon: 13px;
+    --divider: rgba(42,50,60,.035); --sidebar-bg: rgba(233,237,241,.36); --field-bg: rgba(255,255,255,.38); --field-border: transparent;
+    --accent: #3478f6; --accent-ink: #ffffff; --accent-soft: rgba(52,120,246,.12);
+    --control-bg: rgba(255,255,255,.36); --control-border: transparent; --seg-bg: rgba(204,213,223,.34); --seg-border: transparent; --seg-on: rgba(255,255,255,.58); --seg-on-ink: #3b4047; --seg-shadow: 0 1px 5px rgba(42,50,60,.08);
+    --group-bg: rgba(255,255,255,.4); --group-border: transparent; --group-shadow: 0 7px 18px rgba(42,50,60,.045), inset 0 1px 0 rgba(255,255,255,.52); --switch-off: rgba(99,110,124,.22); --knob: #fbfcfd; --knob-border: rgba(42,50,60,.08);
+    --panel-bg: rgba(245,247,249,.76); --panel-border: transparent; --panel-shadow: 0 14px 38px rgba(42,50,60,.065), 0 2px 8px rgba(42,50,60,.025), inset 0 1px 0 rgba(255,255,255,.45); --panel-blur: blur(34px) saturate(1.1); --tile-bg: rgba(255,255,255,.24); --tile-border: transparent; --tile-shadow: none;
+    --toast-bg: rgba(247,249,251,.82); --toast-border: transparent; --toast-shadow: 0 12px 30px rgba(42,50,60,.1); --toast-blur: blur(30px) saturate(1.08);
+    --dock-bg: rgba(246,248,250,.72); --dock-border: transparent; --dock-shadow: 0 14px 34px rgba(42,50,60,.12), inset 0 1px 0 rgba(255,255,255,.6); --dock-blur: blur(30px) saturate(1.08);
+    --dicon-bg: rgba(255,255,255,.46); --dicon-border: transparent; --dicon-shadow: 0 4px 12px rgba(42,50,60,.08), inset 0 1px 0 rgba(255,255,255,.55); --icon-ink: #525a66; --icon-muted: #767e8a;
+    --workspace-track: rgba(255,255,255,.34); --workspace-border: transparent; --workspace-on-shadow: 0 3px 8px rgba(34,92,190,.25);
+    --folder-bg: #a9c0df; --folder-ink: #405a7b; --ghost-bg: #3d444d; --ghost-ink: #eef1f4; --album: linear-gradient(135deg, #90a9cd, #c8d4e4); }
+  .stage[data-concept="neutral"][data-mode="dark"] { --bg: #191b1f; --ink: #d9dde3; --muted: #8e959f; --good: #74b392;
+    --wall: radial-gradient(85% 90% at 14% 8%, #25292f 0%, transparent 64%), radial-gradient(75% 90% at 92% 88%, #1e2228 0%, transparent 66%), linear-gradient(138deg, #1e2126 0%, #191b1f 55%, #1d2024 100%);
+    --menubar-bg: rgba(27,30,35,.6); --menubar-ink: #d5d9df; --menubar-border: transparent;
+    --window-bg: rgba(32,36,42,.76); --window-border: transparent; --window-shadow: 0 28px 66px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.08); --titlebar-bg: transparent;
+    --divider: rgba(255,255,255,.035); --sidebar-bg: rgba(18,21,25,.2); --field-bg: rgba(255,255,255,.045); --field-border: transparent;
+    --accent: #5b9bff; --accent-ink: #ffffff; --accent-soft: rgba(91,155,255,.16);
+    --control-bg: rgba(255,255,255,.055); --control-border: transparent; --seg-bg: rgba(0,0,0,.18); --seg-border: transparent; --seg-on: rgba(255,255,255,.1); --seg-on-ink: #d8dce2;
+    --group-bg: rgba(255,255,255,.035); --group-border: transparent; --group-shadow: 0 6px 16px rgba(0,0,0,.12), inset 0 1px 0 rgba(255,255,255,.035); --switch-off: rgba(255,255,255,.14); --knob: #dde2e8;
+    --panel-bg: rgba(32,36,42,.74); --panel-border: transparent; --panel-shadow: 0 16px 40px rgba(0,0,0,.2), 0 2px 8px rgba(0,0,0,.1), inset 0 1px 0 rgba(255,255,255,.045); --tile-bg: rgba(255,255,255,.035); --tile-border: transparent;
+    --toast-bg: rgba(34,38,44,.8); --toast-border: transparent; --toast-shadow: 0 14px 34px rgba(0,0,0,.28);
+    --dock-bg: rgba(30,34,40,.7); --dock-border: transparent; --dock-shadow: 0 16px 38px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.07);
+    --dicon-bg: rgba(255,255,255,.055); --dicon-border: transparent; --dicon-shadow: 0 3px 10px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.055); --icon-ink: #b7bec8; --icon-muted: #8e96a1;
+    --workspace-track: rgba(255,255,255,.045); --workspace-border: transparent; --folder-bg: #6d84a6; --folder-ink: #dfe8f5; --ghost-bg: #d6dbe2; --ghost-ink: #252a31; --album: linear-gradient(135deg, #7e9aca, #4b5569); }
+
+  /* ---------- A: Porcelain Desk ---------- */
+  .stage[data-concept="porcelain"] { --bg: #f3efe7; --ink: #27231d; --muted: #7c7468; --good: #3e8a5f;
+    --wall: radial-gradient(120% 100% at 16% 0%, #fffdf8 0%, transparent 54%), linear-gradient(138deg, #eee6da 0%, #dcd3c4 56%, #e9e1d5 100%);
+    --menubar-bg: rgba(247,243,236,.86); --menubar-ink: #28241e; --menubar-border: rgba(80,64,44,.13); --menubar-blur: blur(14px);
+    --window-bg: #fbf9f5; --window-border: rgba(92,73,48,.18); --window-shadow: 0 26px 60px rgba(67,50,28,.18), 0 2px 5px rgba(67,50,28,.08); --window-blur: none; --titlebar-bg: #f5f1e9;
+    --radius-window: 15px; --radius-control: 9px; --radius-item: 7px; --radius-group: 11px; --radius-panel: 15px; --radius-tile: 10px; --radius-toast: 13px; --radius-dock: 20px; --radius-dock-icon: 11px;
+    --divider: rgba(78,61,39,.10); --sidebar-bg: #f4f0e8; --field-bg: #eae4d9; --field-border: rgba(78,61,39,.12);
+    --accent: #b46a2b; --accent-ink: #fffaf1; --accent-soft: #eedfcd;
+    --control-bg: #fffdf9; --control-border: rgba(80,62,40,.16); --seg-bg: #eae4d9; --seg-border: rgba(80,62,40,.11); --seg-on: #fffdf9; --seg-on-ink: #2a251e; --seg-shadow: 0 1px 3px rgba(76,56,30,.18);
+    --group-bg: #fffdf9; --group-border: rgba(80,62,40,.11); --group-shadow: 0 1px 2px rgba(76,56,30,.05); --switch-off: #d9d0c1; --knob: #fffdf9; --knob-border: rgba(70,50,25,.2);
+    --panel-bg: rgba(252,249,243,.94); --panel-border: rgba(83,65,40,.16); --panel-shadow: 0 18px 40px rgba(68,51,27,.17); --panel-blur: blur(9px); --tile-bg: #f3ede3; --tile-border: rgba(80,62,40,.09); --tile-shadow: none;
+    --toast-bg: rgba(252,249,243,.95); --toast-border: rgba(83,65,40,.15); --toast-shadow: 0 10px 26px rgba(68,51,27,.14); --toast-blur: blur(9px);
+    --dock-bg: rgba(250,247,241,.9); --dock-border: rgba(83,65,40,.18); --dock-shadow: 0 12px 28px rgba(68,51,27,.16); --dock-blur: blur(12px);
+    --dicon-bg: #fffdf9; --dicon-border: rgba(80,62,40,.11); --dicon-shadow: 0 2px 5px rgba(76,56,30,.08); --icon-ink: #52493c; --icon-muted: #776d5e;
+    --workspace-track: rgba(80,62,40,.07); --workspace-border: rgba(80,62,40,.10); --workspace-on-shadow: 0 2px 5px rgba(120,72,30,.25);
+    --folder-bg: #e4c08f; --folder-ink: #704819; --ghost-bg: #2e2a24; --ghost-ink: #f5ead8; --album: linear-gradient(135deg, #b46a2b, #e3b477); }
+  .stage[data-concept="porcelain"][data-mode="dark"] { --bg: #1b1815; --ink: #eee7da; --muted: #a69b8b; --good: #7cc092;
+    --wall: radial-gradient(130% 100% at 10% 0%, #30281f 0%, transparent 58%), linear-gradient(138deg, #211c17 0%, #171411 60%, #28211a 100%);
+    --menubar-bg: rgba(30,26,22,.86); --menubar-ink: #f0e9dc; --menubar-border: rgba(255,235,205,.10);
+    --window-bg: #25211c; --window-border: rgba(255,232,195,.12); --window-shadow: 0 30px 70px rgba(0,0,0,.48); --titlebar-bg: #2b2620;
+    --divider: rgba(255,235,205,.09); --sidebar-bg: #211d18; --field-bg: #312b24; --field-border: rgba(255,235,205,.09);
+    --accent: #e2a05b; --accent-ink: #281b0d; --accent-soft: #443425;
+    --control-bg: #2f2922; --control-border: rgba(255,235,205,.12); --seg-bg: #1d1915; --seg-border: rgba(255,235,205,.09); --seg-on: #4a3b2c; --seg-on-ink: #fff0d9; --seg-shadow: 0 1px 3px rgba(0,0,0,.3);
+    --group-bg: #2b261f; --group-border: rgba(255,235,205,.09); --group-shadow: none; --switch-off: #55493a; --knob: #f4e9d8; --knob-border: rgba(0,0,0,.3);
+    --panel-bg: rgba(38,33,28,.93); --panel-border: rgba(255,235,205,.11); --panel-shadow: 0 22px 48px rgba(0,0,0,.42); --tile-bg: #302a22; --tile-border: rgba(255,235,205,.07);
+    --toast-bg: rgba(42,36,30,.94); --toast-border: rgba(255,235,205,.11); --toast-shadow: 0 12px 30px rgba(0,0,0,.35);
+    --dock-bg: rgba(39,34,28,.93); --dock-border: rgba(255,235,205,.13); --dock-shadow: 0 14px 32px rgba(0,0,0,.4);
+    --dicon-bg: #332c25; --dicon-border: rgba(255,235,205,.09); --dicon-shadow: 0 2px 6px rgba(0,0,0,.25); --icon-ink: #cdbfa9; --icon-muted: #a49785;
+    --workspace-track: rgba(255,235,205,.06); --workspace-border: rgba(255,235,205,.10); --folder-bg: #8d6941; --folder-ink: #ffe3ba; --ghost-bg: #f0e6d5; --ghost-ink: #2a231b; --album: linear-gradient(135deg, #d58c48, #6d4b2d); }
+
+  /* ---------- B: Soft Ceramic Glass ---------- */
+  .stage[data-concept="ceramic"] { --bg: #dfeaec; --ink: #17262b; --muted: #61757b; --good: #42a37a;
+    --wall: radial-gradient(55% 80% at 12% 16%, #f8fbfb 0%, transparent 64%), radial-gradient(65% 90% at 90% 76%, #bdd8d8 0%, transparent 62%), linear-gradient(135deg, #e9f2f2 0%, #d7e6e8 48%, #eef1e7 100%);
+    --menubar-bg: rgba(247,251,251,.52); --menubar-ink: #1a2c31; --menubar-border: rgba(255,255,255,.58); --menubar-blur: blur(26px) saturate(1.35);
+    --window-bg: rgba(251,253,253,.64); --window-border: rgba(255,255,255,.68); --window-shadow: 0 32px 75px rgba(34,70,78,.2), 0 6px 18px rgba(34,70,78,.08), inset 0 1px 0 rgba(255,255,255,.7); --window-blur: blur(30px) saturate(1.35); --titlebar-bg: rgba(255,255,255,.26);
+    --radius-window: 21px; --radius-control: 11px; --radius-item: 9px; --radius-group: 15px; --radius-panel: 21px; --radius-tile: 15px; --radius-toast: 17px; --radius-dock: 25px; --radius-dock-icon: 14px;
+    --divider: rgba(25,52,58,.09); --sidebar-bg: rgba(232,244,244,.38); --field-bg: rgba(255,255,255,.5); --field-border: rgba(255,255,255,.72);
+    --accent: #e16c4d; --accent-ink: #fffaf7; --accent-soft: rgba(225,108,77,.15);
+    --control-bg: rgba(255,255,255,.48); --control-border: rgba(255,255,255,.75); --seg-bg: rgba(195,219,221,.48); --seg-border: rgba(255,255,255,.55); --seg-on: rgba(255,255,255,.85); --seg-on-ink: #1a2c31; --seg-shadow: 0 2px 7px rgba(34,70,78,.14);
+    --group-bg: rgba(255,255,255,.48); --group-border: rgba(255,255,255,.72); --group-shadow: 0 8px 22px rgba(34,70,78,.07), inset 0 1px 0 rgba(255,255,255,.62); --switch-off: rgba(90,124,131,.28); --knob: #fff; --knob-border: rgba(34,70,78,.15);
+    --panel-bg: rgba(247,252,252,.58); --panel-border: rgba(255,255,255,.74); --panel-shadow: 0 24px 55px rgba(34,70,78,.2), inset 0 1px 0 rgba(255,255,255,.78); --panel-blur: blur(32px) saturate(1.4); --tile-bg: rgba(255,255,255,.4); --tile-border: rgba(255,255,255,.66); --tile-shadow: inset 0 1px 0 rgba(255,255,255,.48);
+    --toast-bg: rgba(250,253,253,.68); --toast-border: rgba(255,255,255,.76); --toast-shadow: 0 16px 36px rgba(34,70,78,.18); --toast-blur: blur(28px) saturate(1.35);
+    --dock-bg: rgba(246,251,251,.55); --dock-border: rgba(255,255,255,.7); --dock-shadow: 0 18px 42px rgba(34,70,78,.22), inset 0 1px 0 rgba(255,255,255,.72); --dock-blur: blur(30px) saturate(1.35);
+    --dicon-bg: rgba(255,255,255,.58); --dicon-border: rgba(255,255,255,.72); --dicon-shadow: 0 5px 12px rgba(34,70,78,.12), inset 0 1px 0 rgba(255,255,255,.7); --icon-ink: #315158; --icon-muted: #557278;
+    --workspace-track: rgba(255,255,255,.34); --workspace-border: rgba(255,255,255,.6); --workspace-on-shadow: 0 3px 8px rgba(180,70,45,.28);
+    --folder-bg: rgba(235,188,126,.88); --folder-ink: #6d4513; --ghost-bg: rgba(27,54,61,.88); --ghost-ink: #eff9f8; --album: linear-gradient(135deg, #e16c4d, #f0b78b); }
+  .stage[data-concept="ceramic"][data-mode="dark"] { --bg: #0f1b20; --ink: #edf6f6; --muted: #8ea6ab; --good: #6fd5a8;
+    --wall: radial-gradient(55% 85% at 10% 10%, #244650 0%, transparent 64%), radial-gradient(70% 95% at 92% 80%, #2c3d3c 0%, transparent 62%), linear-gradient(135deg, #102028 0%, #0c161b 56%, #172726 100%);
+    --menubar-bg: rgba(18,33,39,.48); --menubar-ink: #eef7f6; --menubar-border: rgba(255,255,255,.13);
+    --window-bg: rgba(24,41,47,.64); --window-border: rgba(255,255,255,.16); --window-shadow: 0 34px 80px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.18); --titlebar-bg: rgba(255,255,255,.035);
+    --divider: rgba(255,255,255,.09); --sidebar-bg: rgba(11,24,29,.28); --field-bg: rgba(255,255,255,.07); --field-border: rgba(255,255,255,.12);
+    --accent: #ff8a65; --accent-ink: #2a0f07; --accent-soft: rgba(255,138,101,.18);
+    --control-bg: rgba(255,255,255,.08); --control-border: rgba(255,255,255,.15); --seg-bg: rgba(0,0,0,.22); --seg-border: rgba(255,255,255,.09); --seg-on: rgba(255,255,255,.14); --seg-on-ink: #f4fbfa;
+    --group-bg: rgba(255,255,255,.055); --group-border: rgba(255,255,255,.11); --group-shadow: inset 0 1px 0 rgba(255,255,255,.08); --switch-off: rgba(255,255,255,.18); --knob: #eaf4f3;
+    --panel-bg: rgba(23,40,46,.62); --panel-border: rgba(255,255,255,.16); --panel-shadow: 0 26px 60px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.18); --tile-bg: rgba(255,255,255,.06); --tile-border: rgba(255,255,255,.10);
+    --toast-bg: rgba(24,42,48,.7); --toast-border: rgba(255,255,255,.16); --toast-shadow: 0 18px 40px rgba(0,0,0,.45);
+    --dock-bg: rgba(21,37,43,.56); --dock-border: rgba(255,255,255,.16); --dock-shadow: 0 20px 46px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.2);
+    --dicon-bg: rgba(255,255,255,.1); --dicon-border: rgba(255,255,255,.16); --dicon-shadow: 0 5px 14px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.12); --icon-ink: #b9d0d3; --icon-muted: #90a8ad;
+    --workspace-track: rgba(255,255,255,.07); --workspace-border: rgba(255,255,255,.12); --folder-bg: rgba(179,128,73,.75); --folder-ink: #ffe7be; --ghost-bg: rgba(225,240,240,.88); --ghost-ink: #16282d; --album: linear-gradient(135deg, #ff8a65, #7e4e3e); }
+
+  /* ---------- C: Ink & Clay ---------- */
+  .stage[data-concept="ink"] { --bg: #f7f2e8; --ink: #1c1a16; --muted: #756b5e; --good: #3f7a57;
+    --wall: radial-gradient(80% 90% at 86% 8%, #ead9c2 0%, transparent 58%), linear-gradient(150deg, #f8f3e9 0%, #efe6d8 58%, #e6dac8 100%);
+    --menubar-bg: #f8f3e9; --menubar-ink: #1c1a16; --menubar-border: #2a241b; --menubar-blur: none;
+    --window-bg: #fffcf5; --window-border: #2d261c; --window-shadow: 8px 9px 0 rgba(45,38,28,.16); --window-blur: none; --titlebar-bg: #f3ecdf;
+    --radius-window: 8px; --radius-control: 5px; --radius-item: 4px; --radius-group: 6px; --radius-panel: 8px; --radius-tile: 6px; --radius-toast: 8px; --radius-dock: 10px; --radius-dock-icon: 7px;
+    --divider: #ded3c0; --sidebar-bg: #f0e8da; --field-bg: #f7f1e6; --field-border: #c8bba6;
+    --accent: #b54e35; --accent-ink: #fff8ef; --accent-soft: #ecd7cc;
+    --control-bg: #fffaf0; --control-border: #cbbda7; --seg-bg: #e6dccb; --seg-border: #b9aa94; --seg-on: #fffaf0; --seg-on-ink: #1c1a16; --seg-shadow: 1px 1px 0 rgba(45,38,28,.2);
+    --group-bg: #fffaf1; --group-border: #d8ccb8; --group-shadow: 2px 2px 0 rgba(45,38,28,.08); --switch-off: #d2c5b2; --knob: #fffaf0; --knob-border: #6c5e4b;
+    --panel-bg: #fffaf1; --panel-border: #2d261c; --panel-shadow: 7px 8px 0 rgba(45,38,28,.18); --panel-blur: none; --tile-bg: #f4ecdf; --tile-border: #d3c6b2; --tile-shadow: none;
+    --toast-bg: #fffaf1; --toast-border: #2d261c; --toast-shadow: 5px 6px 0 rgba(45,38,28,.16); --toast-blur: none;
+    --dock-bg: #f9f3e8; --dock-border: #2d261c; --dock-shadow: 4px 5px 0 rgba(45,38,28,.18); --dock-blur: none;
+    --dicon-bg: #fffaf1; --dicon-border: #bcae99; --dicon-shadow: 1px 1px 0 rgba(45,38,28,.12); --icon-ink: #4f4538; --icon-muted: #7b6e5c;
+    --workspace-track: #eee6d8; --workspace-border: #c8baa5; --workspace-on-shadow: none;
+    --folder-bg: #d8b07a; --folder-ink: #5b3a13; --ghost-bg: #2b241b; --ghost-ink: #fff4df; --album: linear-gradient(135deg, #b54e35, #deb08a); }
+  .stage[data-concept="ink"][data-mode="dark"] { --bg: #171512; --ink: #f2eadc; --muted: #a39480; --good: #7cb992;
+    --wall: radial-gradient(80% 90% at 86% 8%, #3d2d22 0%, transparent 58%), linear-gradient(150deg, #1b1814 0%, #14120f 58%, #221c16 100%);
+    --menubar-bg: #1d1915; --menubar-ink: #f2eadc; --menubar-border: #6f5e49;
+    --window-bg: #221e19; --window-border: #77654f; --window-shadow: 8px 9px 0 rgba(0,0,0,.35); --titlebar-bg: #2a241e;
+    --divider: #443a2f; --sidebar-bg: #1c1814; --field-bg: #2c251e; --field-border: #594b3b;
+    --accent: #e07a5f; --accent-ink: #24120d; --accent-soft: #4a3027;
+    --control-bg: #2d261f; --control-border: #5c4d3d; --seg-bg: #17130f; --seg-border: #4c3f31; --seg-on: #45362b; --seg-on-ink: #fff2e2; --seg-shadow: 1px 1px 0 rgba(0,0,0,.4);
+    --group-bg: #29231d; --group-border: #493c2f; --group-shadow: 2px 2px 0 rgba(0,0,0,.25); --switch-off: #554839; --knob: #f0e1cc; --knob-border: #1a1510;
+    --panel-bg: #29231d; --panel-border: #7d6952; --panel-shadow: 7px 8px 0 rgba(0,0,0,.4); --tile-bg: #201b16; --tile-border: #4a3d30;
+    --toast-bg: #2b241e; --toast-border: #7d6952; --toast-shadow: 5px 6px 0 rgba(0,0,0,.35);
+    --dock-bg: #24201a; --dock-border: #7a6650; --dock-shadow: 4px 5px 0 rgba(0,0,0,.4);
+    --dicon-bg: #322a22; --dicon-border: #5b4d3d; --dicon-shadow: 1px 1px 0 rgba(0,0,0,.3); --icon-ink: #d6c5ae; --icon-muted: #ac9b84;
+    --workspace-track: #17130f; --workspace-border: #4d3f31; --folder-bg: #9b7445; --folder-ink: #ffdfb1; --ghost-bg: #f0e3cf; --ghost-ink: #231d16; --album: linear-gradient(135deg, #e07a5f, #73523d); }
+
+  /* ---------- D: Enamel Pop ---------- */
+  .stage[data-concept="enamel"] { --bg: #f7f7f2; --ink: #111318; --muted: #646b79; --good: #1f9b78;
+    --wall: radial-gradient(60% 85% at 80% 14%, #f6c453 0%, transparent 46%), radial-gradient(60% 75% at 10% 90%, #9dc2ff 0%, transparent 55%), linear-gradient(135deg, #f8f7ef 0%, #eceee9 100%);
+    --menubar-bg: #fbfbf7; --menubar-ink: #111318; --menubar-border: #111318; --menubar-blur: none;
+    --window-bg: #ffffff; --window-border: #111318; --window-shadow: 7px 8px 0 #111318; --window-blur: none; --titlebar-bg: #ffffff;
+    --radius-window: 13px; --radius-control: 9px; --radius-item: 7px; --radius-group: 10px; --radius-panel: 13px; --radius-tile: 10px; --radius-toast: 13px; --radius-dock: 16px; --radius-dock-icon: 10px;
+    --divider: #dfe3e8; --sidebar-bg: #f4f6f8; --field-bg: #f1f3f6; --field-border: #ccd2da;
+    --accent: #2456e6; --accent-ink: #ffffff; --accent-soft: #e5edff;
+    --control-bg: #ffffff; --control-border: #111318; --seg-bg: #e8ecf2; --seg-border: #111318; --seg-on: #2456e6; --seg-on-ink: #fff; --seg-shadow: 2px 2px 0 #111318;
+    --group-bg: #ffffff; --group-border: #111318; --group-shadow: 3px 3px 0 #111318; --switch-off: #ccd2dc; --knob: #fff; --knob-border: #111318;
+    --panel-bg: #ffffff; --panel-border: #111318; --panel-shadow: 6px 7px 0 #111318; --panel-blur: none; --tile-bg: #f7f8fa; --tile-border: #111318; --tile-shadow: 2px 2px 0 #111318;
+    --toast-bg: #ffffff; --toast-border: #111318; --toast-shadow: 4px 5px 0 #111318; --toast-blur: none;
+    --dock-bg: #ffffff; --dock-border: #111318; --dock-shadow: 4px 5px 0 #111318; --dock-blur: none;
+    --dicon-bg: #f4f6f9; --dicon-border: #111318; --dicon-shadow: 2px 2px 0 #111318; --icon-ink: #19202e; --icon-muted: #4e5768;
+    --workspace-track: #eef1f5; --workspace-border: #111318; --workspace-on-shadow: 1px 1px 0 #111318;
+    --folder-bg: #ffc84a; --folder-ink: #111318; --ghost-bg: #111318; --ghost-ink: #fff6df; --album: linear-gradient(135deg, #2456e6, #ffb12e); }
+  .stage[data-concept="enamel"][data-mode="dark"] { --bg: #11141a; --ink: #f4f6fb; --muted: #9ba6b8; --good: #59d0a8;
+    --wall: radial-gradient(60% 85% at 80% 14%, #3a3a2a 0%, transparent 46%), radial-gradient(60% 75% at 10% 90%, #1d3560 0%, transparent 55%), linear-gradient(135deg, #11151b 0%, #0c0f14 100%);
+    --menubar-bg: #171b22; --menubar-ink: #f4f6fb; --menubar-border: #e9edf5;
+    --window-bg: #1a1f27; --window-border: #e9edf5; --window-shadow: 7px 8px 0 #05070a; --titlebar-bg: #1f252e;
+    --divider: #303845; --sidebar-bg: #151a21; --field-bg: #242b35; --field-border: #465161;
+    --accent: #ffb12e; --accent-ink: #1d1302; --accent-soft: #413420;
+    --control-bg: #222832; --control-border: #d9dfe9; --seg-bg: #0e1217; --seg-border: #d9dfe9; --seg-on: #ffb12e; --seg-on-ink: #1b1202; --seg-shadow: 2px 2px 0 #05070a;
+    --group-bg: #202630; --group-border: #d9dfe9; --group-shadow: 3px 3px 0 #05070a; --switch-off: #4b5564; --knob: #f4f6fb; --knob-border: #0a0c10;
+    --panel-bg: #1b212a; --panel-border: #e9edf5; --panel-shadow: 6px 7px 0 #05070a; --tile-bg: #12171e; --tile-border: #d9dfe9; --tile-shadow: 2px 2px 0 #05070a;
+    --toast-bg: #1d232d; --toast-border: #e9edf5; --toast-shadow: 4px 5px 0 #05070a;
+    --dock-bg: #1a2028; --dock-border: #e9edf5; --dock-shadow: 4px 5px 0 #05070a;
+    --dicon-bg: #242b35; --dicon-border: #d9dfe9; --dicon-shadow: 2px 2px 0 #05070a; --icon-ink: #e0e7f1; --icon-muted: #a5b1c2;
+    --workspace-track: #0e1217; --workspace-border: #d9dfe9; --workspace-on-shadow: 1px 1px 0 #05070a;
+    --folder-bg: #ffc84a; --folder-ink: #111318; --ghost-bg: #f4f6fb; --ghost-ink: #12151a; --album: linear-gradient(135deg, #ffb12e, #5b8cff); }
+
+  .cards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-top: 16px; }
+  .card { background: #14161c; border: 1px solid #262a34; border-radius: 15px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 6px; font-size: 12.5px; font-weight: 650; }
+  .card p { margin: 0; font-size: 11px; color: #9398a7; line-height: 1.5; }
+  .card.chosen { border-color: #6d7385; box-shadow: 0 0 0 1px #6d7385; }
+  @media (max-width: 1100px) { .cards { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 700px) { .lab { padding: 18px 14px; } .cards { grid-template-columns: repeat(2, 1fr); } .caption { display: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3 9.5a14 14 0 0 1 18 0"/><path d="M6.4 13a9 9 0 0 1 11.2 0"/><path d="M9.7 16.4a4.4 4.4 0 0 1 4.6 0"/><circle cx="12" cy="19.4" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-bt" viewBox="0 0 24 24"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9.5a4 4 0 0 1 0 5"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 15.2A8.5 8.5 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2z"/></symbol>
+  <symbol id="i-battery" viewBox="0 0 24 24"><rect x="2.5" y="7" width="17" height="10" rx="2.5"/><path d="M22 10v4"/><rect x="5" y="9.5" width="10" height="5" rx="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h4l2 2h7A2 2 0 0 1 20.5 9.5v7A2 2 0 0 1 18.5 18.5h-13a2 2 0 0 1-2-2v-9z"/></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M7 9l3 3-3 3M13 15h4"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.5 3.6 5.4 3.6 8.5s-1.1 6-3.6 8.5c-2.5-2.5-3.6-5.4-3.6-8.5S9.5 6 12 3.5z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9 7V4.5h6V7M7 7l1 12h8l1-12M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v10M8 10l4 4 4-4M5 19h14"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3l1.4 2.1 2.5-.4.8 2.4 2.3 1-.6 2.4 1.3 2.1-1.9 1.7-.1 2.5-2.5.2-1.5 2-2.4-.9-2.4.9-1.5-2-2.5-.2-.1-2.5-1.9-1.7 1.3-2.1-.6-2.4 2.3-1 .8-2.4 2.5.4L12 3z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 17h12l-1.5-2.5V10a4.5 4.5 0 0 0-9 0v4.5L6 17zM10 20a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7V5z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 6l8 6-8 6V6zM18 6v12"/></symbol>
+  <symbol id="i-paw" viewBox="0 0 24 24"><path d="M12 13.5c3 0 5.5 2.2 5.5 4.3 0 1.3-1.2 2-2.6 1.6-1-.3-1.8-.6-2.9-.6s-1.9.3-2.9.6c-1.4.4-2.6-.3-2.6-1.6 0-2.1 2.5-4.3 5.5-4.3z"/><ellipse cx="6.2" cy="9.2" rx="1.8" ry="2.4" transform="rotate(-25 6.2 9.2)"/><ellipse cx="10" cy="5.8" rx="1.8" ry="2.5" transform="rotate(-8 10 5.8)"/><ellipse cx="14" cy="5.8" rx="1.8" ry="2.5" transform="rotate(8 14 5.8)"/><ellipse cx="17.8" cy="9.2" rx="1.8" ry="2.4" transform="rotate(25 17.8 9.2)"/></symbol>
+</svg>
+
+<main class="lab">
+  <header class="lab-head">
+    <div>
+      <h1>Tom — Visual Directions</h1>
+      <p>Bố cục và hành vi giữ macOS-like; chỉ chất liệu, màu, ánh sáng và nhịp điệu thay đổi. Chỉ có Light / Dark.</p>
+    </div>
+    <div class="lab-controls">
+      <div class="concepts" role="tablist" aria-label="Concept">
+        <button data-concept="porcelain" class="on">A · Porcelain Desk</button>
+        <button data-concept="ceramic">B · Soft Ceramic Glass</button>
+        <button data-concept="ink">C · Ink &amp; Clay</button>
+        <button data-concept="enamel">D · Enamel Pop</button>
+        <button data-concept="neutral">E · Tom Default</button>
+      </div>
+      <div class="mode" role="group" aria-label="Mode">
+        <button data-mode="light" class="on">Light</button>
+        <button data-mode="dark">Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="stage-wrap">
+    <section class="stage" id="stage" data-concept="porcelain" data-mode="light" aria-label="Tom desktop preview">
+      <div class="wall"></div>
+
+      <div class="menubar">
+        <div class="menubar-left">
+          <span class="tom-menu"><span class="tom-mark"><svg viewBox="0 0 24 24" fill="currentColor"><use href="#i-paw"/></svg></span>Tom</span>
+          <div class="app-menus"><span>Appearance</span><span>File</span><span>Edit</span><span>View</span><span>Window</span><span>Help</span></div>
+        </div>
+        <div class="menubar-right">
+          <div class="workspaces" aria-label="Workspaces">
+            <span class="ws on">W</span><span class="ws">E</span><span class="ws">R</span>
+          </div>
+          <div class="mb-icons" aria-hidden="true">
+            <svg><use href="#i-wifi"/></svg>
+            <svg><use href="#i-volume"/></svg>
+            <svg><use href="#i-battery"/></svg>
+          </div>
+          <span class="clock">Thu 14:32</span>
+          <span class="status-dot" aria-hidden="true"></span>
+        </div>
+      </div>
+
+      <article class="window">
+        <div class="win-body">
+          <aside class="sidebar">
+            <div class="side-search"><svg><use href="#i-search"/></svg>Search settings</div>
+            <div class="side-label">System</div>
+            <div class="side-item"><svg><use href="#i-settings"/></svg>General</div>
+            <div class="side-item on"><svg><use href="#i-sun"/></svg>Appearance</div>
+            <div class="side-item"><svg><use href="#i-folder"/></svg>Desktop &amp; Dock</div>
+            <div class="side-item"><svg><use href="#i-globe"/></svg>Displays</div>
+            <div class="side-item"><svg><use href="#i-bell"/></svg>Notifications</div>
+            <div class="side-label" style="margin-top:10px">Input</div>
+            <div class="side-item"><svg><use href="#i-term"/></svg>Keyboard</div>
+            <div class="side-item"><svg><use href="#i-pawn"/></svg>Mouse &amp; Trackpad</div>
+            <div class="side-item"><svg><use href="#i-grid"/></svg>Desktop &amp; Dock</div>
+          </aside>
+          <div class="content">
+            <h2>Appearance</h2>
+            <p class="sub">One fixed Tom design. Only Light and Dark change.</p>
+            <div class="seg"><button>Light</button><button>Dark</button></div>
+            <div class="setting-group">
+              <div class="setting-row">
+                <span class="row-icon"><svg><use href="#i-sun"/></svg></span>
+                <span class="row-text"><span class="row-title">Appearance</span><span class="row-desc">Light or dark across the shell, apps and terminal.</span></span>
+                <span class="chip">Follow system</span>
+              </div>
+              <div class="setting-row">
+                <span class="row-icon"><svg><use href="#i-grid"/></svg></span>
+                <span class="row-text"><span class="row-title">Dock</span><span class="row-desc">Show recent, Downloads and Trash at the end.</span></span>
+                <span class="switch on"><i></i></span>
+              </div>
+              <div class="setting-row">
+                <span class="row-icon"><svg><use href="#i-folder"/></svg></span>
+                <span class="row-text"><span class="row-title">Menu bar</span><span class="row-desc">Workspaces stay at the start of the right side.</span></span>
+                <span class="chip">W E R</span>
+              </div>
+            </div>
+            <div class="setting-group">
+              <div class="setting-row">
+                <span class="row-icon"><svg><use href="#i-volume"/></svg></span>
+                <span class="row-text"><span class="row-title">Sound</span><span class="row-desc">Output volume</span></span>
+                <span class="slider"><i></i></span>
+              </div>
+              <div class="setting-row">
+                <span class="row-icon"><svg><use href="#i-bell"/></svg></span>
+                <span class="row-text"><span class="row-title">Notifications</span><span class="row-desc">Show previews on the lock screen.</span></span>
+                <span class="switch on"><i></i></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <aside class="panel">
+        <div class="panel-title"><span>Control Center</span><span>Tom</span></div>
+        <div class="tiles">
+          <div class="tile"><span class="tile-icon"><svg><use href="#i-wifi"/></svg></span><span><b>Wi-Fi</b><small>Home</small></span></div>
+          <div class="tile"><span class="tile-icon"><svg><use href="#i-bt"/></svg></span><span><b>Bluetooth</b><small>Connected</small></span></div>
+          <div class="tile"><span class="tile-icon"><svg><use href="#i-moon"/></svg></span><span><b>Dark Mode</b><small>Off</small></span></div>
+          <div class="tile"><span class="tile-icon"><svg><use href="#i-battery"/></svg></span><span><b>Battery</b><small>82%</small></span></div>
+        </div>
+        <div class="panel-divider"></div>
+        <div class="panel-sliders">
+          <div class="pslider"><svg><use href="#i-sun"/></svg><span class="slider"><i></i></span></div>
+          <div class="pslider"><svg><use href="#i-volume"/></svg><span class="slider"><i></i></span></div>
+          <div class="pslider"><svg><use href="#i-mic"/></svg><span class="slider"><i></i></span></div>
+        </div>
+        <div class="panel-divider"></div>
+        <div class="media">
+          <span class="album"></span>
+          <span><b>Quiet Hours</b><small>Tom Radio — Night</small></span>
+          <span class="media-ctrl"><span><svg><use href="#i-next"/></svg></span><span><svg><use href="#i-pause"/></svg></span></span>
+        </div>
+      </aside>
+
+      <aside class="toast">
+        <span class="toast-icon"><svg><use href="#i-bell"/></svg></span>
+        <span><b>Downloads</b><p>tom-visual-lab.html was downloaded to Downloads.</p></span>
+      </aside>
+
+      <nav class="dock" aria-label="Dock">
+        <span class="dicon accent"><svg><use href="#i-grid"/></svg></span>
+        <span class="dicon"><svg><use href="#i-folder"/></svg><span class="dot"></span></span>
+        <span class="dicon ghost"><svg><use href="#i-term"/></svg><span class="dot"></span></span>
+        <span class="dicon"><svg><use href="#i-globe"/></svg></span>
+        <span class="dock-sep"></span>
+        <span class="dicon download"><svg><use href="#i-download"/></svg></span>
+        <span class="dicon trash"><svg><use href="#i-trash"/></svg></span>
+      </nav>
+
+      <div class="caption"><b id="cap-name">A · Porcelain Desk</b><span id="cap-mode">Light</span></div>
+    </section>
+  </div>
+
+  <section class="cards">
+    <div class="card" data-card="porcelain"><h3>A · Porcelain Desk</h3><p>Ấm, sạch, matte như giấy và sứ. Blur rất nhẹ, viền mảnh, bóng mềm; cảm giác điềm tĩnh và bền.</p></div>
+    <div class="card" data-card="ceramic"><h3>B · Soft Ceramic Glass</h3><p>Sương trong, nhiều lớp, viền sáng và bóng sâu. Gần kỳ vọng macOS nhất nhưng chất liệu riêng của Tom.</p></div>
+    <div class="card" data-card="ink"><h3>C · Ink &amp; Clay</h3><p>Giấy ấm, nét mực rõ, đất nung làm nhấn. Gần như không blur; cá tính, dễ đọc, nhẹ máy.</p></div>
+    <div class="card" data-card="enamel"><h3>D · Enamel Pop</h3><p>Men bóng, viền đậm, màu cobalt/cam và bóng đổ cứng. Rõ ràng, vui, khác biệt mạnh nhất.</p></div>
+    <div class="card" data-card="neutral"><h3>E · Tom Default</h3><p>Apple-like về triết lý: trung tính, ít màu, lớp kính dịu và tương phản chính xác. Màu xanh chỉ dành cho chức năng.</p></div>
+  </section>
+</main>
+
+<script>
+  const stage = document.getElementById('stage');
+  const capName = document.getElementById('cap-name');
+  const capMode = document.getElementById('cap-mode');
+  const names = { porcelain: 'A · Porcelain Desk', ceramic: 'B · Soft Ceramic Glass', ink: 'C · Ink & Clay', enamel: 'D · Enamel Pop', neutral: 'E · Tom Default' };
+  function setConcept(id) {
+    stage.dataset.concept = id;
+    document.querySelectorAll('.concepts button').forEach(b => b.classList.toggle('on', b.dataset.concept === id));
+    document.querySelectorAll('.card').forEach(c => c.classList.toggle('chosen', c.dataset.card === id));
+    capName.textContent = names[id];
+    const seg = document.querySelectorAll('.seg button');
+    const dark = stage.dataset.mode === 'dark';
+    seg[0].classList.toggle('on', !dark); seg[1].classList.toggle('on', dark);
+    document.querySelectorAll('.tile')[2].querySelector('small').textContent = dark ? 'On' : 'Off';
+  }
+  function setMode(mode) {
+    stage.dataset.mode = mode;
+    document.querySelectorAll('.mode button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+    capMode.textContent = mode === 'dark' ? 'Dark' : 'Light';
+    setConcept(stage.dataset.concept);
+  }
+  document.querySelectorAll('.concepts button').forEach(b => b.addEventListener('click', () => setConcept(b.dataset.concept)));
+  document.querySelectorAll('.mode button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  document.querySelectorAll('.card').forEach(c => c.addEventListener('click', () => setConcept(c.dataset.card)));
+  const params = new URLSearchParams(location.search);
+  setConcept(params.get('concept') || 'porcelain'); setMode(params.get('mode') === 'dark' ? 'dark' : 'light');
+</script>
+</body>
+</html>

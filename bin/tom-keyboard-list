@@ -1,0 +1,41 @@
+#!/bin/bash
+
+# tom:summary=List every action with its shortcuts, defaults and conflicts
+# tom:args=[--json]
+# tom:examples=tom keyboard list | tom keyboard list --json
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/theme-files.sh
+source "$ROOT/lib/tom/theme-files.sh"
+# shellcheck source=../lib/tom/config-edit.sh
+source "$ROOT/lib/tom/config-edit.sh"
+# shellcheck source=../lib/tom/keyboard.sh
+source "$ROOT/lib/tom/keyboard.sh"
+# shellcheck source=../lib/tom/keybindings.sh
+source "$ROOT/lib/tom/keybindings.sh"
+
+json=0
+for arg in "$@"; do
+  case "$arg" in
+    --json) json=1 ;;
+    *) tom_die "keyboard list: unknown argument: $arg" ;;
+  esac
+done
+
+tom_user_paths_init
+tom_work_dir_init
+preset=$(tom_preset_configured) || exit 1
+tom_keybindings_load || exit 1
+tom_keybindings_evaluate "${preset:-$TOM_DEFAULT_PRESET}" || exit 1
+state=$REPLY
+if ((json)); then
+  # Mistakes in the files are part of the answer, so that they can be shown.
+  tom_keybindings_json "$state"
+  exit 0
+fi
+tom_keybindings_report "$state" || exit 1
+tom_cheatsheet_actions "$state"

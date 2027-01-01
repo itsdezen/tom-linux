@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Belongs in /usr/share/polkit-1/actions. Without it, pkexec asks in its own
+     words. -->
+<policyconfig>
+  <vendor>Tom</vendor>
+  <action id="org.tom.region.timezone">
+    <description>Change the time zone</description>
+    <message>Changing the time zone needs an administrator.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/share/tom/bin/tom-region-timezone</annotate>
+  </action>
+  <action id="org.tom.region.locale">
+    <description>Change the language and region of the system</description>
+    <message>Changing the language and region of the system needs an administrator.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/share/tom/bin/tom-region-locale</annotate>
+  </action>
+  <action id="org.tom.autologin">
+    <description>Change whether the login asks for the password</description>
+    <message>Changing the login needs an administrator.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/share/tom/bin/tom-autologin</annotate>
+  </action>
+</policyconfig>

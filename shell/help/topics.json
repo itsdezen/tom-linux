@@ -1,0 +1,417 @@
+{
+  "topics": [
+    {
+      "id": "start",
+      "title": "Getting started",
+      "glyph": "tom",
+      "summary": "The desktop in two minutes.",
+      "keywords": ["new", "begin", "tour", "welcome", "basics"],
+      "sections": [
+        {
+          "id": "open",
+          "title": "Open an app",
+          "keywords": ["launch", "start", "program"],
+          "blocks": [
+            "Press {shell.search}, type a few letters of the name and press Enter. The same field does sums, finds settings and runs actions such as Lock.",
+            "Only apps that are installed appear. If something is missing, it is not on this computer."
+          ]
+        },
+        {
+          "id": "menu",
+          "title": "The system menu",
+          "keywords": ["shut down", "restart", "log out"],
+          "blocks": [
+            "Choose the Tom mark at the left end of the bar, or press {shell.menu}. Settings, Help, Lock and Shut Down are there.",
+            "The arrow keys and Enter work in every menu. Escape closes it."
+          ]
+        },
+        {
+          "id": "controls",
+          "title": "Wi-Fi, sound and brightness",
+          "keywords": ["action center", "volume", "notifications", "bluetooth"],
+          "blocks": [
+            "They are in the Action Center: choose the switches beside the clock, or press {shell.action-center}. The clock opens the calendar and the notifications you missed.",
+            { "go": { "surface": "action-center" }, "label": "Open the Action Center" }
+          ]
+        },
+        {
+          "id": "again",
+          "title": "See the welcome again",
+          "blocks": [
+            "It covers Wi-Fi, updates, the look, the keyboard and a short tour.",
+            { "go": { "welcome": true }, "label": "Open the welcome" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shortcuts",
+      "title": "Keyboard shortcuts",
+      "glyph": "keyboard",
+      "summary": "The keys to know, also if you come from a Mac or Windows.",
+      "keywords": ["keys", "bindings", "hotkeys", "cheat sheet", "mac", "windows", "command", "super"],
+      "sections": [
+        {
+          "id": "all",
+          "title": "All shortcuts",
+          "blocks": [
+            "{shell.shortcuts} shows every shortcut, with your own changes.",
+            { "go": { "surface": "shortcuts" }, "label": "Show all shortcuts" },
+            { "go": { "settings": "shortcuts" }, "label": "Change shortcuts" }
+          ]
+        },
+        {
+          "id": "super",
+          "title": "The Super key",
+          "keywords": ["command", "windows key", "swap", "alt"],
+          "blocks": [
+            "Super is the key left of the space bar: Alt on a PC keyboard, Command on a Mac keyboard. Most shortcuts use it, and Ctrl keeps its meaning in terminals.",
+            "The key with the Windows logo works as Alt instead. If you would rather have Super there, choose the other position.",
+            { "go": { "settings": "keyboard.super-position" }, "label": "Choose the position" }
+          ]
+        },
+        {
+          "id": "compare",
+          "title": "If you come from a Mac or Windows",
+          "keywords": ["switch", "macos", "equivalent"],
+          "blocks": [
+            {
+              "compare": [
+                { "title": "Search", "mac": "Command+Space", "windows": "Win+S", "action": "shell.search" },
+                { "title": "Copy", "mac": "Command+C", "windows": "Ctrl+C", "action": "app.copy" },
+                { "title": "Paste", "mac": "Command+V", "windows": "Ctrl+V", "action": "app.paste" },
+                { "title": "Undo", "mac": "Command+Z", "windows": "Ctrl+Z", "action": "app.undo" },
+                { "title": "Close window", "mac": "Shift+Command+W", "windows": "Alt+F4", "action": "window.close" },
+                { "title": "Quit app", "mac": "Command+Q", "windows": "Alt+F4", "action": "app.quit" },
+                { "title": "Switch window", "mac": "Command+Tab", "windows": "Alt+Tab", "action": "window.next" },
+                { "title": "Minimize", "mac": "Command+M", "windows": "Win+Down", "action": "window.minimize" },
+                { "title": "Settings", "mac": "Command+,", "windows": "Win+I", "action": "shell.settings" },
+                { "title": "Part of the screen", "mac": "Shift+Command+4", "windows": "Win+Shift+S", "action": "screenshot.region" },
+                { "title": "Lock", "mac": "Ctrl+Command+Q", "windows": "Win+L", "action": "session.lock" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "windows",
+      "title": "Windows and workspaces",
+      "glyph": "layout",
+      "summary": "Arrange windows and use several desktops.",
+      "keywords": ["tile", "split", "desktop", "arrange"],
+      "sections": [
+        {
+          "id": "tiling",
+          "title": "Windows arrange themselves",
+          "keywords": ["tiling", "float", "side by side"],
+          "blocks": [
+            "A new window shares the screen with the others, so nothing is hidden behind it. To move a window freely, let it float with {window.float}.",
+            { "points": ["Drag with {window.drag} to move a window from anywhere in it.", "Drag with {window.drag-size} to change its size."] }
+          ]
+        },
+        {
+          "id": "keys",
+          "title": "Keys for windows",
+          "keywords": ["maximize", "minimize", "close", "switch"],
+          "blocks": [
+            { "keys": ["window.next", "window.close", "window.minimize", "window.restore", "window.maximize", "window.fullscreen", "desktop.show"] }
+          ]
+        },
+        {
+          "id": "workspaces",
+          "title": "Workspaces",
+          "keywords": ["virtual desktop", "spaces"],
+          "blocks": [
+            "A workspace is a desktop of its own. Use one for each thing you are doing.",
+            { "keys": ["workspace.show.work", "workspace.show.entertain", "workspace.show.random", "workspace.send.work", "workspace.send.entertain", "workspace.send.random", "workspace.next", "workspace.previous"] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "apps",
+      "title": "Apps",
+      "glyph": "grid",
+      "summary": "Install, remove and find them.",
+      "keywords": ["software", "store", "install", "remove", "package", "program"],
+      "sections": [
+        {
+          "id": "install",
+          "title": "Install an app",
+          "keywords": ["download", "catalog", "pacman"],
+          "blocks": [
+            { "steps": ["Open Install Software, also in the Tom menu.", "Find an app by its name, or by what it is for, and choose Install.", "Read what changes, then give the password of an administrator."] },
+            { "go": { "catalog": "" }, "label": "Open Install Software" },
+            "The app appears in the launcher at once. You may close the window meanwhile."
+          ]
+        },
+        {
+          "id": "remove",
+          "title": "Remove an app",
+          "keywords": ["uninstall", "delete"],
+          "blocks": [
+            "In Install Software, look under Installed, open the app and choose Remove. This also removes what only this app needed. Your documents stay.",
+            { "go": { "catalog": "" }, "label": "Open Install Software" }
+          ]
+        },
+        {
+          "id": "modules",
+          "title": "Add everything for one purpose",
+          "keywords": ["module", "set", "bundle", "group"],
+          "blocks": [
+            "A module brings programs, settings and services that belong together. In Install Software, look under Modules. Before anything changes, Tom lists all of it.",
+            { "points": ["What a module needs comes along, and leaves with it if nothing else needs it.", "Services of a module start the next time the computer starts.", "If part of a module goes missing, choose Repair."] },
+            { "go": { "modules": "" }, "label": "Open Modules" }
+          ]
+        },
+        {
+          "id": "terminal",
+          "title": "Find more apps in a terminal",
+          "keywords": ["pacman", "command", "arch", "package"],
+          "blocks": [
+            "The catalog is small so far. All packages of Arch Linux can be installed in a terminal ({open.terminal}). Search them, then install one by its name:",
+            { "command": "pacman -Ss drawing" },
+            { "command": "sudo pacman -S inkscape" },
+            "And to remove it again:",
+            { "command": "sudo pacman -Rs inkscape" }
+          ]
+        },
+        {
+          "id": "missing",
+          "title": "An app is not in the launcher",
+          "keywords": ["hidden", "not found"],
+          "blocks": [
+            { "points": ["Tom lists an app only if its program is installed.", "Programs without a window of their own, such as command-line tools, are not listed.", "You may have hidden it: see Hidden apps in Settings."] },
+            { "go": { "settings": "apps" }, "label": "Open Applications" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "appearance",
+      "title": "Appearance",
+      "glyph": "palette",
+      "summary": "Light, dark and colors.",
+      "keywords": ["theme", "dark mode", "accent", "dock", "look", "wallpaper"],
+      "sections": [
+        {
+          "id": "look",
+          "title": "Tom's default look",
+          "keywords": ["look", "desktop", "bar", "dock"],
+          "blocks": [
+            "Tom has one default desktop: a top bar with the menu and status items, a dock, an app grid and standalone windows. Light or dark and the accent color change how it looks; the arrangement stays the same."
+          ]
+        },
+        {
+          "id": "colors",
+          "title": "Light, dark and accent",
+          "keywords": ["color", "night"],
+          "blocks": [
+            "A theme sets the colors, also for the terminal and most apps. The accent color is that of the theme until you choose one, which then stays with every theme.",
+            { "go": { "settings": "appearance.mode" }, "label": "Choose colors" }
+          ]
+        },
+        {
+          "id": "size",
+          "title": "Make everything larger",
+          "keywords": ["scale", "zoom", "text size", "small", "read"],
+          "blocks": [
+            { "go": { "settings": "displays" }, "label": "Change the size" },
+            "In one app, {zoom.in} and {zoom.out} change the size."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "devices",
+      "title": "Wi-Fi and devices",
+      "glyph": "wifi",
+      "summary": "Wi-Fi, Bluetooth and sound, and what to try if they fail.",
+      "keywords": ["wifi", "internet", "network", "wireless", "headphones", "speaker", "microphone"],
+      "sections": [
+        {
+          "id": "wifi",
+          "title": "Join a Wi-Fi network",
+          "keywords": ["wifi", "password", "hidden network"],
+          "blocks": [
+            { "steps": ["Open the Wi-Fi list.", "Choose the network and enter its password.", "For a network that hides its name, choose Join a hidden network."] },
+            { "go": { "surface": "wifi" }, "label": "Open the Wi-Fi list" },
+            "Networks that need a user name or a certificate, as in many offices, cannot be joined here yet. In a terminal, use nmtui."
+          ]
+        },
+        {
+          "id": "no-wifi",
+          "title": "No networks are shown",
+          "keywords": ["wifi", "not working", "adapter", "offline"],
+          "blocks": [
+            { "steps": ["Check that Wi-Fi is on and Airplane Mode is off.", "Move closer to the router, and wait half a minute.", "If Tom finds no Wi-Fi adapter, connect with a cable or a phone and look at the hardware notes in Get Help."] },
+            { "go": { "help": "diagnostics" }, "label": "Get Help" }
+          ]
+        },
+        {
+          "id": "bluetooth",
+          "title": "Pair a Bluetooth device",
+          "keywords": ["mouse", "keyboard", "earbuds"],
+          "blocks": [
+            { "steps": ["Put the device in pairing mode. Often you hold a button until a light blinks.", "Open the Bluetooth list and choose the device.", "If a code appears, compare it on both."] },
+            { "go": { "surface": "bluetooth" }, "label": "Open the Bluetooth list" }
+          ]
+        },
+        {
+          "id": "sound",
+          "title": "There is no sound",
+          "keywords": ["mute", "volume", "output"],
+          "blocks": [
+            { "steps": ["Check the volume and that it is not muted.", "Choose the right output: a screen or headset may have taken over.", "Close the app and open it again."] },
+            { "go": { "surface": "sound" }, "label": "Choose the output" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "updates",
+      "title": "Updates and recovery",
+      "glyph": "restart",
+      "summary": "Keep the system current, and go back if needed.",
+      "keywords": ["upgrade", "snapshot", "rollback", "restore", "backup"],
+      "sections": [
+        {
+          "id": "check",
+          "title": "Check for updates",
+          "blocks": [
+            "Tom asks the package servers only when you tell it to, and installs nothing by itself.",
+            { "go": { "settings": "updates" }, "label": "Open Updates" }
+          ]
+        },
+        {
+          "id": "install",
+          "title": "Install updates",
+          "keywords": ["pacman", "upgrade"],
+          "blocks": [
+            "Tom cannot install them from Settings yet. In a terminal, tom update apply takes a snapshot first, installs all of them, runs migrations and says whether to restart.",
+            { "command": "tom update apply" },
+            "Install all updates together. Updating a single package can break others. Restart afterwards if the kernel was among them."
+          ]
+        },
+        {
+          "id": "back",
+          "title": "Go back after a bad update",
+          "keywords": ["snapshot", "undo", "broken"],
+          "blocks": [
+            "If snapshots are set up, Settings lists them and shows what going back would change. In a terminal, tom update rollback --yes <snapshot> restores one; restoring from Settings is not built yet.",
+            "A single package can go back to the version still on this computer. The older versions are in this folder:",
+            { "command": "ls /var/cache/pacman/pkg" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "privacy",
+      "title": "Privacy",
+      "glyph": "lock",
+      "summary": "What stays on this computer, and what does not.",
+      "keywords": ["telemetry", "data", "tracking", "security", "account"],
+      "sections": [
+        {
+          "id": "sent",
+          "title": "What Tom sends",
+          "keywords": ["internet", "servers"],
+          "blocks": [
+            "Nothing about you. Tom has no telemetry, no account and no advertising.",
+            { "points": ["Checking for updates asks the package servers, when you choose to.", "The network service may ask a server of Arch Linux whether the internet can be reached.", "Apps you install follow their own rules."] }
+          ]
+        },
+        {
+          "id": "diagnostics",
+          "title": "Diagnostics",
+          "keywords": ["report", "support"],
+          "blocks": [
+            "The report in Get Help is made on this computer and goes nowhere until you paste it somewhere. It leaves out your name, the names of this computer and your networks, serial numbers and addresses. You can read all of it before you copy it.",
+            { "go": { "help": "diagnostics" }, "label": "See the report" }
+          ]
+        },
+        {
+          "id": "lock",
+          "title": "Lock the screen",
+          "keywords": ["password", "away"],
+          "blocks": [
+            "Press {session.lock} when you walk away. Tom also locks by itself after some minutes without input, and before sleep.",
+            { "go": { "settings": "power.lock-after" }, "label": "Choose when" }
+          ]
+        },
+        {
+          "id": "files",
+          "title": "Where your settings are",
+          "keywords": ["config", "dotfiles", "backup"],
+          "blocks": [
+            "In plain files under ~/.config/tom and ~/.config/hypr. You can read, copy and version them. Settings edits the same files."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "trouble",
+      "title": "Troubleshooting",
+      "glyph": "gauge",
+      "summary": "First steps when something does not work.",
+      "keywords": ["problem", "broken", "error", "fix", "crash", "frozen", "stuck"],
+      "sections": [
+        {
+          "id": "app",
+          "title": "An app does not respond",
+          "keywords": ["frozen", "hang", "kill"],
+          "blocks": [
+            "Close it with {window.close}. If that does nothing, end it in a terminal by its program name:",
+            { "command": "pkill firefox" }
+          ]
+        },
+        {
+          "id": "shell",
+          "title": "The bar or dock is gone",
+          "keywords": ["panel", "shell", "quickshell"],
+          "blocks": [
+            "It normally comes back within seconds. If not, open a terminal with {open.terminal} and start it by hand; the reason is in what it prints.",
+            { "command": "quickshell -p /usr/share/tom/shell" }
+          ]
+        },
+        {
+          "id": "keys",
+          "title": "Keys type the wrong characters",
+          "keywords": ["layout", "language", "qwerty"],
+          "blocks": [
+            "The keyboard layout does not match the keyboard.",
+            { "go": { "settings": "keyboard.layout" }, "label": "Choose the layout" }
+          ]
+        },
+        {
+          "id": "setting",
+          "title": "A setting has no effect",
+          "keywords": ["config", "hyprland", "typo"],
+          "blocks": [
+            "Your own files in ~/.config/hypr win over Settings. Look there for a line about the same thing.",
+            "If a file in ~/.config/tom has a typo, Settings says so on the page and leaves the file alone."
+          ]
+        },
+        {
+          "id": "console",
+          "title": "The screen is black or stuck",
+          "keywords": ["console", "tty", "freeze", "display"],
+          "blocks": [
+            { "steps": ["Press Ctrl+Alt+F3 for a text console and log in. Ctrl+Alt+F1 or F2 leads back.", "If you can log in there, restart with the command below.", "If nothing reacts, hold the power button for ten seconds."] },
+            { "command": "systemctl reboot" }
+          ]
+        },
+        {
+          "id": "ask",
+          "title": "Ask for help",
+          "keywords": ["support", "report", "diagnostics", "bug"],
+          "blocks": [
+            "Say what you did, what you expected and what happened instead, and add the diagnostics.",
+            { "go": { "help": "diagnostics" }, "label": "Get Help" }
+          ]
+        }
+      ]
+    }
+  ]
+}

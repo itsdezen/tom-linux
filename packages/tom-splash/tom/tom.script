@@ -1,0 +1,275 @@
+# The Tom boot splash: the logo in the middle, and below it either a progress bar
+# or the field for the passphrase or PIN of an encrypted disk.
+# The texts come from [script-env-vars] in the .plymouth file of each language.
+
+# BEGIN generated theme colors
+# Colors of the tom-dark theme; generated from themes/tom-dark/theme.json.
+# Change the theme, then run packages/tom-splash/render-assets.py.
+Window.SetBackgroundTopColor(0.098039, 0.105882, 0.121569);
+Window.SetBackgroundBottomColor(0.098039, 0.105882, 0.121569);
+global.text_red = 0.850980; global.text_green = 0.866667; global.text_blue = 0.890196;
+global.muted_red = 0.556863; global.muted_green = 0.584314; global.muted_blue = 0.623529;
+global.accent_red = 0.356863; global.accent_green = 0.607843; global.accent_blue = 1.000000;
+# END generated theme colors
+
+MAX_BULLETS = 20;
+# How far the bar goes by itself, and in how many seconds: before the system is
+# running, Plymouth knows no progress. Real progress can move it further ahead
+# at any time, and the bar never goes backwards.
+WAIT_LIMIT = 0.9;
+WAIT_SECONDS = 4;
+
+global.asking = 0;       # a question is on the screen
+global.answered = 0;     # an answer was given, and nothing asked since
+global.last_prompt = "";
+global.bullets = 0;
+global.answer_text = "";
+global.frame = 0;
+global.progress = 0;
+global.width = 0;
+global.height = 0;
+
+# --- pictures -------------------------------------------------------------------
+logo.picture = Image("logo.png");
+logo.sprite = Sprite();
+progress_box.picture = Image("progress-box.png");
+progress_box.sprite = Sprite();
+progress_box.sprite.SetOpacity(0);
+progress_bar.picture = Image("progress-bar.png");
+progress_bar.sprite = Sprite();
+progress_bar.sprite.SetOpacity(0);
+lock.picture = Image("lock.png");
+lock.sprite = Sprite();
+lock.sprite.SetOpacity(0);
+entry.picture = Image("entry.png");
+entry.sprite = Sprite();
+entry.sprite.SetOpacity(0);
+bullet.picture = Image("bullet.png");
+for (index = 0; index < MAX_BULLETS; index++) {
+  bullet[index].sprite = Sprite();
+  bullet[index].sprite.SetOpacity(0);
+}
+prompt.sprite = Sprite();
+note.sprite = Sprite();
+answer.sprite = Sprite();
+message.sprite = Sprite();
+message.text = "";
+
+fun place_text(sprite, text, red, green, blue, y, size) {
+  picture = Image.Text(text, red, green, blue, 1, "Adwaita Sans " + size);
+  sprite.SetImage(picture);
+  sprite.SetPosition(Math.Int((global.width - picture.GetWidth()) / 2), y, 100);
+}
+
+fun scaled(picture, unit) {
+  # The pictures are drawn at twice their size.
+  return picture.Scale(Math.Int(picture.GetWidth() * unit / 2), Math.Int(picture.GetHeight() * unit / 2));
+}
+
+# --- layout -----------------------------------------------------------------------
+fun has_text(text, wanted) {
+  size = String(wanted).Length();
+  for (start = 0; start + size <= String(text).Length(); start++) {
+    if (String(text).SubString(start, start + size) == wanted) return 1;
+  }
+  return 0;
+}
+
+fun layout() {
+  global.width = Window.GetWidth();
+  global.height = Window.GetHeight();
+  global.unit = global.height / 900;
+  if (global.unit < 0.75) global.unit = 0.75;
+  if (global.unit > 2) global.unit = 2;
+  unit = global.unit;
+
+  logo.image = scaled(logo.picture, unit);
+  logo.sprite.SetImage(logo.image);
+  logo.y = Math.Int((global.height - logo.image.GetHeight()) / 2);
+  logo.sprite.SetPosition(Math.Int((global.width - logo.image.GetWidth()) / 2), logo.y, 10);
+
+  entry.image = scaled(entry.picture, unit);
+  entry.sprite.SetImage(entry.image);
+  entry.x = Math.Int((global.width - entry.image.GetWidth()) / 2);
+  entry.y = Math.Int(logo.y + logo.image.GetHeight() + 40 * unit);
+  entry.sprite.SetPosition(entry.x, entry.y, 50);
+  middle = entry.y + entry.image.GetHeight() / 2;
+  lock.image = scaled(lock.picture, unit);
+  lock.sprite.SetImage(lock.image);
+  lock.sprite.SetPosition(Math.Int(entry.x - lock.image.GetWidth() - 15 * unit), Math.Int(middle - lock.image.GetHeight() / 2), 50);
+
+  progress_box.image = scaled(progress_box.picture, unit);
+  progress_box.sprite.SetImage(progress_box.image);
+  progress_box.x = Math.Int((global.width - progress_box.image.GetWidth()) / 2);
+  progress_box.y = Math.Int(middle - progress_box.image.GetHeight() / 2);
+  progress_box.sprite.SetPosition(progress_box.x, progress_box.y, 20);
+  progress_bar.sprite.SetPosition(progress_box.x, progress_box.y, 21);
+  draw_progress();
+
+  bullet.image = scaled(bullet.picture, unit);
+  for (index = 0; index < MAX_BULLETS; index++) bullet[index].sprite.SetImage(bullet.image);
+  if (global.asking) draw_question();
+  if (message.text) show_message(message.text);
+}
+
+# --- the progress bar -----------------------------------------------------------------
+fun draw_progress() {
+  # Not `width`: a bare name here would replace global.width, which the texts
+  # use to centre themselves and the layout check to notice a new screen size.
+  bar_width = Math.Int(progress_box.image.GetWidth() * global.progress);
+  if (bar_width < 1) bar_width = 1;
+  progress_bar.image = progress_bar.picture.Scale(bar_width, progress_box.image.GetHeight());
+  progress_bar.sprite.SetImage(progress_bar.image);
+}
+
+fun show_progress(shown) {
+  mode = Plymouth.GetMode();
+  if (mode != "boot" && mode != "resume") shown = 0;
+  progress_box.sprite.SetOpacity(shown);
+  progress_bar.sprite.SetOpacity(shown);
+}
+
+fun advance(progress) {
+  # It never goes back.
+  if (progress > 1) progress = 1;
+  if (progress <= global.progress) return;
+  global.progress = progress;
+  draw_progress();
+}
+
+fun refresh() {
+  # A screen may be found, or change its size, after the splash has started.
+  if (Window.GetWidth() != global.width || Window.GetHeight() != global.height) layout();
+  global.frame++;
+  if (global.asking) {
+    if (global.caps != Plymouth.GetCapslockState()) draw_question();
+    return;
+  }
+  show_progress(1);
+  time = global.frame / 50 / WAIT_SECONDS;
+  if (time > 1) time = 1;
+  advance(WAIT_LIMIT * (1 - (1 - time) * (1 - time)));
+}
+
+fun progress_callback(duration, progress) {
+  # Trust real progress as it arrives, even while the bar is still easing in or
+  # a question hides it; advance() keeps it from moving backwards.
+  advance(progress);
+}
+
+fun quit_callback() {
+  advance(1);
+}
+
+# --- questions ------------------------------------------------------------------------
+fun hide_question() {
+  entry.sprite.SetOpacity(0);
+  lock.sprite.SetOpacity(0);
+  prompt.sprite.SetOpacity(0);
+  note.sprite.SetOpacity(0);
+  answer.sprite.SetOpacity(0);
+  for (index = 0; index < MAX_BULLETS; index++) bullet[index].sprite.SetOpacity(0);
+}
+
+fun draw_question() {
+  unit = global.unit;
+  size = Math.Int(12 * unit + 0.5);
+  entry.sprite.SetOpacity(1);
+  lock.sprite.SetOpacity(1);
+
+  under = entry.y + entry.image.GetHeight();
+  place_text(prompt.sprite, global.question, global.muted_red, global.muted_green, global.muted_blue,
+             Math.Int(under + 16 * unit), size);
+  prompt.sprite.SetOpacity(1);
+
+  shown = global.bullets;
+  if (shown > MAX_BULLETS) shown = MAX_BULLETS;
+  gap = 12 * unit;
+  left = entry.x + 20 * unit;
+  y = entry.y + (entry.image.GetHeight() - bullet.image.GetHeight()) / 2;
+  for (index = 0; index < MAX_BULLETS; index++) {
+    if (index < shown) {
+      bullet[index].sprite.SetPosition(Math.Int(left + index * gap), Math.Int(y), 60);
+      bullet[index].sprite.SetOpacity(1);
+    } else {
+      bullet[index].sprite.SetOpacity(0);
+    }
+  }
+  if (global.answer_text != "") {
+    place_text(answer.sprite, global.answer_text, global.text_red, global.text_green, global.text_blue,
+               Math.Int(entry.y + entry.image.GetHeight() / 2 - 9 * unit), size);
+    answer.sprite.SetOpacity(1);
+  } else {
+    answer.sprite.SetOpacity(0);
+  }
+
+  global.caps = Plymouth.GetCapslockState();
+  text = "";
+  if (global.repeated) text = global.TextAgain;
+  if (global.caps) text = global.TextCapsLock;
+  if (text != "") {
+    place_text(note.sprite, text, global.accent_red, global.accent_green, global.accent_blue,
+               Math.Int(under + 44 * unit), size);
+    note.sprite.SetOpacity(1);
+  } else {
+    note.sprite.SetOpacity(0);
+  }
+}
+
+fun ask(text, bullets, typed) {
+  if (!global.asking) {
+    show_progress(0);
+    # The same question right after an answer: the answer was wrong.
+    global.repeated = global.answered && text == global.last_prompt;
+    global.answered = 0;
+    global.last_prompt = text;
+    global.asking = 1;
+  }
+  # systemd names the disk in a technical way; Tom has one, so the texts are its own.
+  global.question = text;
+  if (has_text(text, "passphrase")) global.question = global.TextPassphrase;
+  if (has_text(text, "PIN")) global.question = global.TextPin;
+  global.bullets = bullets;
+  global.answer_text = typed;
+  draw_question();
+}
+
+fun password_callback(text, bullets) {
+  ask(text, bullets, "");
+}
+
+fun question_callback(text, typed) {
+  ask(text, 0, typed);
+}
+
+fun normal_callback() {
+  if (global.asking) {
+    global.asking = 0;
+    global.answered = 1;
+    global.frame = 0;
+    hide_question();
+  }
+}
+
+# --- messages -------------------------------------------------------------------------
+fun show_message(text) {
+  message.text = text;
+  place_text(message.sprite, text, global.muted_red, global.muted_green, global.muted_blue,
+             Math.Int(global.height - 64 * global.unit), Math.Int(11 * global.unit + 0.5));
+  message.sprite.SetOpacity(1);
+}
+
+fun hide_message(text) {
+  message.text = "";
+  message.sprite.SetOpacity(0);
+}
+
+layout();
+Plymouth.SetRefreshFunction(refresh);
+Plymouth.SetDisplayPasswordFunction(password_callback);
+Plymouth.SetDisplayQuestionFunction(question_callback);
+Plymouth.SetDisplayNormalFunction(normal_callback);
+Plymouth.SetDisplayMessageFunction(show_message);
+Plymouth.SetHideMessageFunction(hide_message);
+Plymouth.SetBootProgressFunction(progress_callback);
+Plymouth.SetQuitFunction(quit_callback);

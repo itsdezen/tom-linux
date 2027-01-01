@@ -1,0 +1,1206 @@
+{
+  "modules": [
+    {
+      "apps": [],
+      "category": "development",
+      "conflicts": [],
+      "description": "Local model runners and command line coding agents; online-only (opencode, gemini-cli and others are installed after boot)",
+      "hidden": false,
+      "id": "ai-agents",
+      "name": "AI agents",
+      "offline": false,
+      "package_availability": [
+        {
+          "architectures": [],
+          "package": "aider-chat",
+          "versions": {}
+        },
+        {
+          "architectures": [],
+          "package": "gemini-cli",
+          "versions": {}
+        },
+        {
+          "architectures": [],
+          "package": "llama-cpp",
+          "versions": {}
+        },
+        {
+          "architectures": [],
+          "package": "ollama",
+          "versions": {}
+        },
+        {
+          "architectures": [],
+          "package": "opencode",
+          "versions": {}
+        },
+        {
+          "architectures": [],
+          "package": "python-anthropic",
+          "versions": {}
+        },
+        {
+          "architectures": [],
+          "package": "python-openai",
+          "versions": {}
+        }
+      ],
+      "packages": [
+        "ollama",
+        "llama-cpp",
+        "aider-chat",
+        "python-openai",
+        "python-anthropic",
+        "opencode",
+        "gemini-cli"
+      ],
+      "provides": [
+        "ai.agents"
+      ],
+      "recommended": false,
+      "requires": [],
+      "size": "~2.5 GB"
+    },
+    {
+      "apps": [],
+      "category": "language",
+      "conflicts": [],
+      "description": "Noto CJK. Without it, Chinese, Japanese and Korean text shows as empty boxes.",
+      "hidden": false,
+      "id": "cjk-fonts",
+      "name": "Chinese, Japanese and Korean fonts",
+      "offline": true,
+      "package_availability": [
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "noto-fonts-cjk",
+          "versions": {}
+        }
+      ],
+      "packages": [
+        "noto-fonts-cjk"
+      ],
+      "provides": [
+        "fonts.cjk"
+      ],
+      "recommended": false,
+      "requires": [],
+      "size": "~300 MB"
+    },
+    {
+      "apps": [],
+      "category": "system",
+      "conflicts": [
+        "containers-podman"
+      ],
+      "description": "Docker Engine, Compose and BuildKit for running and building containers.",
+      "hidden": false,
+      "id": "containers",
+      "name": "Containers (Docker)",
+      "offline": true,
+      "package_availability": [
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "docker",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "docker-buildx",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "docker-compose",
+          "versions": {}
+        }
+      ],
+      "packages": [
+        "docker",
+        "docker-compose",
+        "docker-buildx"
+      ],
+      "provides": [
+        "containers.engine"
+      ],
+      "recommended": true,
+      "requires": [],
+      "size": "~450 MB"
+    },
+    {
+      "apps": [],
+      "category": "system",
+      "conflicts": [
+        "containers"
+      ],
+      "description": "Rootless Podman, Buildah and Skopeo as an online-only alternative to Docker.",
+      "hidden": false,
+      "id": "containers-podman",
+      "name": "Containers (Podman)",
+      "offline": false,
+      "package_availability": [
+        {
+          "architectures": [],
+          "package": "buildah",
+          "versions": {}
+        },
+        {
+          "architectures": [],
+          "package": "fuse-overlayfs",
+          "versions": {}
+        },
+        {
+          "architectures": [],
+          "package": "passt",
+          "versions": {}
+        },
+        {
+          "architectures": [],
+          "package": "podman",
+          "versions": {}
+        },
+        {
+          "architectures": [],
+          "package": "podman-compose",
+          "versions": {}
+        },
+        {
+          "architectures": [],
+          "package": "skopeo",
+          "versions": {}
+        },
+        {
+          "architectures": [],
+          "package": "slirp4netns",
+          "versions": {}
+        }
+      ],
+      "packages": [
+        "podman",
+        "podman-compose",
+        "buildah",
+        "skopeo",
+        "slirp4netns",
+        "fuse-overlayfs",
+        "passt"
+      ],
+      "provides": [
+        "containers.engine"
+      ],
+      "recommended": false,
+      "requires": [],
+      "size": "~350 MB"
+    },
+    {
+      "apps": [],
+      "category": "development",
+      "conflicts": [],
+      "description": "Compilers, language runtimes, debuggers and terminal tools for programming.",
+      "hidden": false,
+      "id": "dev",
+      "name": "Development",
+      "offline": true,
+      "package_availability": [
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "base-devel",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "clang",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "gdb",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "llvm",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "nodejs",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "npm",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "python-pip",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "shfmt",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "tmux",
+          "versions": {}
+        }
+      ],
+      "packages": [
+        "base-devel",
+        "clang",
+        "llvm",
+        "gdb",
+        "python-pip",
+        "nodejs",
+        "npm",
+        "shfmt",
+        "tmux"
+      ],
+      "provides": [
+        "development.toolchain"
+      ],
+      "recommended": true,
+      "requires": [],
+      "size": "~1.2 GB"
+    },
+    {
+      "apps": [],
+      "category": "accessibility",
+      "conflicts": [],
+      "description": "Speech-to-text dictation with Voxtype or whisper.cpp and Wayland typing tools; online-only setup.",
+      "hidden": false,
+      "id": "dictation",
+      "name": "Dictation",
+      "offline": false,
+      "package_availability": [
+        {
+          "architectures": [],
+          "package": "nerd-dictation-git",
+          "versions": {}
+        },
+        {
+          "architectures": [],
+          "package": "portaudio",
+          "versions": {}
+        },
+        {
+          "architectures": [],
+          "package": "sox",
+          "versions": {}
+        },
+        {
+          "architectures": [],
+          "package": "voxtype-bin",
+          "versions": {}
+        },
+        {
+          "architectures": [],
+          "package": "whisper-cpp",
+          "versions": {}
+        },
+        {
+          "architectures": [],
+          "package": "wtype",
+          "versions": {}
+        },
+        {
+          "architectures": [],
+          "package": "ydotool",
+          "versions": {}
+        }
+      ],
+      "packages": [
+        "voxtype-bin",
+        "whisper-cpp",
+        "nerd-dictation-git",
+        "wtype",
+        "ydotool",
+        "sox",
+        "portaudio"
+      ],
+      "provides": [
+        "dictation.engine"
+      ],
+      "recommended": false,
+      "requires": [
+        "media.codecs"
+      ],
+      "size": "~350 MB"
+    },
+    {
+      "apps": [],
+      "architectures": [
+        "x86_64"
+      ],
+      "category": "gaming",
+      "conflicts": [],
+      "description": "Steam, Lutris, Wine, Gamescope and MangoHud for x86_64 gaming.",
+      "hidden": false,
+      "id": "gaming",
+      "name": "Gaming",
+      "offline": true,
+      "package_availability": [
+        {
+          "architectures": [
+            "x86_64"
+          ],
+          "package": "gamemode",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "x86_64"
+          ],
+          "package": "gamescope",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "x86_64"
+          ],
+          "package": "lib32-mesa",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "x86_64"
+          ],
+          "package": "lib32-vulkan-icd-loader",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "x86_64"
+          ],
+          "package": "lutris",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "x86_64"
+          ],
+          "package": "mangohud",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "x86_64"
+          ],
+          "package": "protonup-qt",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "x86_64"
+          ],
+          "package": "steam",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "x86_64"
+          ],
+          "package": "wine",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "x86_64"
+          ],
+          "package": "winetricks",
+          "versions": {}
+        }
+      ],
+      "packages": [
+        "steam",
+        "lutris",
+        "mangohud",
+        "gamemode",
+        "wine",
+        "winetricks",
+        "gamescope",
+        "lib32-mesa",
+        "lib32-vulkan-icd-loader",
+        "protonup-qt"
+      ],
+      "provides": [
+        "gaming.stack"
+      ],
+      "recommended": false,
+      "requires": [
+        "media.codecs"
+      ],
+      "size": "~4.5 GB"
+    },
+    {
+      "apps": [],
+      "category": "language",
+      "conflicts": [],
+      "description": "Fcitx5 input method framework with Chinese, Korean, m17n and Vietnamese layouts.",
+      "hidden": false,
+      "id": "input-methods",
+      "name": "Input methods",
+      "offline": true,
+      "package_availability": [
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "fcitx5",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "fcitx5-chinese-addons",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "fcitx5-configtool",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "fcitx5-gtk",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "fcitx5-hangul",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "fcitx5-m17n",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "fcitx5-qt",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "fcitx5-unikey",
+          "versions": {}
+        }
+      ],
+      "packages": [
+        "fcitx5",
+        "fcitx5-configtool",
+        "fcitx5-gtk",
+        "fcitx5-qt",
+        "fcitx5-chinese-addons",
+        "fcitx5-hangul",
+        "fcitx5-m17n",
+        "fcitx5-unikey"
+      ],
+      "provides": [
+        "input.method"
+      ],
+      "recommended": false,
+      "requires": [
+        "fonts.cjk"
+      ],
+      "size": "~150 MB"
+    },
+    {
+      "apps": [],
+      "category": "multimedia",
+      "conflicts": [],
+      "description": "FFmpeg, GStreamer codecs, VLC, mpv, yt-dlp, ImageMagick, video thumbnails and GNOME Camera.",
+      "hidden": false,
+      "id": "media",
+      "name": "Media",
+      "offline": true,
+      "package_availability": [
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "ffmpeg",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "ffmpegthumbnailer",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "gst-libav",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "gst-plugins-bad",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "gst-plugins-base",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "gst-plugins-good",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "gst-plugins-ugly",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "gstreamer",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "imagemagick",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "mpv",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "snapshot",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "vlc",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "yt-dlp",
+          "versions": {}
+        }
+      ],
+      "packages": [
+        "ffmpeg",
+        "ffmpegthumbnailer",
+        "gstreamer",
+        "gst-plugins-base",
+        "gst-libav",
+        "gst-plugins-good",
+        "gst-plugins-bad",
+        "gst-plugins-ugly",
+        "snapshot",
+        "vlc",
+        "mpv",
+        "yt-dlp",
+        "imagemagick"
+      ],
+      "provides": [
+        "media.playback",
+        "media.codecs"
+      ],
+      "recommended": true,
+      "requires": [],
+      "size": "~600 MB"
+    },
+    {
+      "apps": [],
+      "category": "work",
+      "conflicts": [],
+      "description": "LibreOffice, spell checking, PDF tools and document utilities.",
+      "hidden": false,
+      "id": "office",
+      "name": "Office",
+      "offline": true,
+      "package_availability": [
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "hunspell",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "hunspell-en_us",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "hyphen-en",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "libreoffice-fresh",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "mythes-en",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "poppler",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "qpdf",
+          "versions": {}
+        }
+      ],
+      "packages": [
+        "libreoffice-fresh",
+        "hunspell",
+        "hunspell-en_us",
+        "hyphen-en",
+        "mythes-en",
+        "poppler",
+        "qpdf"
+      ],
+      "provides": [
+        "office.docs"
+      ],
+      "recommended": true,
+      "requires": [],
+      "size": "~900 MB"
+    },
+    {
+      "apps": [],
+      "category": "desktop",
+      "conflicts": [],
+      "description": "Community Hyprland plugins for window title bars, extra borders and focus effects; online-only.",
+      "hidden": false,
+      "id": "plugins",
+      "name": "Hyprland plugins",
+      "offline": false,
+      "package_availability": [
+        {
+          "architectures": [],
+          "package": "hyprland-plugin-borders-plus-plus",
+          "versions": {}
+        },
+        {
+          "architectures": [],
+          "package": "hyprland-plugin-hyprbars",
+          "versions": {}
+        },
+        {
+          "architectures": [],
+          "package": "hyprland-plugin-hyprfocus",
+          "versions": {}
+        }
+      ],
+      "packages": [
+        "hyprland-plugin-borders-plus-plus",
+        "hyprland-plugin-hyprbars",
+        "hyprland-plugin-hyprfocus"
+      ],
+      "provides": [
+        "desktop.plugins"
+      ],
+      "recommended": false,
+      "requires": [],
+      "size": "~20 MB"
+    },
+    {
+      "apps": [],
+      "category": "system",
+      "conflicts": [],
+      "description": "CUPS printing stack, PDF printer, scanners and common printer drivers.",
+      "hidden": false,
+      "id": "printing",
+      "name": "Printing",
+      "offline": true,
+      "package_availability": [
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "cups",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "cups-filters",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "cups-pdf",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "ghostscript",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "gutenprint",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "hplip",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "sane",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "system-config-printer",
+          "versions": {}
+        }
+      ],
+      "packages": [
+        "cups",
+        "cups-filters",
+        "cups-pdf",
+        "system-config-printer",
+        "ghostscript",
+        "gutenprint",
+        "sane",
+        "hplip"
+      ],
+      "provides": [
+        "printing.cups"
+      ],
+      "recommended": false,
+      "requires": [],
+      "size": "~250 MB"
+    },
+    {
+      "apps": [],
+      "category": "multimedia",
+      "conflicts": [],
+      "description": "Record the screen or a part of it as a video, with Screenshot in the system menu.",
+      "hidden": false,
+      "id": "screen-recording",
+      "name": "Screen recording",
+      "offline": true,
+      "package_availability": [
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "wf-recorder",
+          "versions": {}
+        }
+      ],
+      "packages": [
+        "wf-recorder"
+      ],
+      "provides": [
+        "capture.video"
+      ],
+      "recommended": false,
+      "requires": [],
+      "size": "~1 MB"
+    },
+    {
+      "apps": [],
+      "category": "accessibility",
+      "conflicts": [],
+      "description": "Copy English and Vietnamese text out of a picture on the screen, with Screenshot in the system menu.",
+      "hidden": false,
+      "id": "text-recognition",
+      "name": "Text recognition",
+      "offline": true,
+      "package_availability": [
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "tesseract",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "tesseract-data-eng",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "tesseract-data-vie",
+          "versions": {}
+        }
+      ],
+      "packages": [
+        "tesseract",
+        "tesseract-data-eng",
+        "tesseract-data-vie"
+      ],
+      "provides": [
+        "capture.text"
+      ],
+      "recommended": false,
+      "requires": [],
+      "size": "~45 MB"
+    },
+    {
+      "apps": [],
+      "category": "desktop",
+      "conflicts": [],
+      "description": "Kvantum, nwg-look and the Papirus icon theme beyond Tom core.",
+      "hidden": false,
+      "id": "themes",
+      "name": "Extra themes and icons",
+      "offline": true,
+      "package_availability": [
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "kvantum",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "nwg-look",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "papirus-icon-theme",
+          "versions": {}
+        }
+      ],
+      "packages": [
+        "kvantum",
+        "nwg-look",
+        "papirus-icon-theme"
+      ],
+      "provides": [
+        "desktop.themes"
+      ],
+      "recommended": false,
+      "requires": [],
+      "size": "~250 MB"
+    },
+    {
+      "apps": [],
+      "category": "language",
+      "conflicts": [],
+      "description": "Type Vietnamese with Telex. Ctrl+Space turns it on and off, and nothing has to be set up.",
+      "hidden": false,
+      "id": "vietnamese-telex",
+      "name": "Vietnamese typing (Telex)",
+      "offline": true,
+      "package_availability": [
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "fcitx5",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "fcitx5-unikey",
+          "versions": {}
+        }
+      ],
+      "packages": [
+        "fcitx5",
+        "fcitx5-unikey"
+      ],
+      "provides": [
+        "input.vietnamese"
+      ],
+      "recommended": false,
+      "requires": [],
+      "size": "~15 MB"
+    },
+    {
+      "apps": [],
+      "category": "system",
+      "conflicts": [],
+      "description": "QEMU native machine emulation, libvirt, virt-manager, swtpm and VM networking tools.",
+      "hidden": false,
+      "id": "vm",
+      "name": "Virtual machines",
+      "offline": true,
+      "package_availability": [
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "dmidecode",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "dnsmasq",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "libvirt",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "openbsd-netcat",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "qemu-desktop",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "swtpm",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "virt-manager",
+          "versions": {}
+        },
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "virt-viewer",
+          "versions": {}
+        }
+      ],
+      "packages": [
+        "qemu-desktop",
+        "libvirt",
+        "virt-manager",
+        "virt-viewer",
+        "dnsmasq",
+        "dmidecode",
+        "swtpm",
+        "openbsd-netcat"
+      ],
+      "provides": [
+        "vm.hypervisor"
+      ],
+      "recommended": false,
+      "requires": [],
+      "size": "~600 MB"
+    },
+    {
+      "apps": [],
+      "category": "network",
+      "conflicts": [],
+      "description": "Web App Manager with Firefox for installing sites as standalone web apps.",
+      "hidden": false,
+      "id": "webapps",
+      "name": "Web apps",
+      "offline": true,
+      "package_availability": [
+        {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "package": "webapp-manager",
+          "versions": {}
+        }
+      ],
+      "packages": [
+        "webapp-manager"
+      ],
+      "provides": [
+        "webapps.runtime"
+      ],
+      "recommended": false,
+      "requires": [],
+      "size": "~50 MB"
+    }
+  ],
+  "version": 1
+}

@@ -1,0 +1,14 @@
+# Apply the matching laptop camera tuning at login. The relay and guard units
+# are user units rendered by tom-camera-tuning on; running that idempotent
+# command here makes a fresh account set them up without a manual step.
+[Unit]
+Description=Apply Tom webcam relay and image tuning
+Documentation=file:///usr/share/tom/docs/architecture.md
+ConditionPathExists=!%E/tom/camera-tuning.off
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/tom camera tuning on
+
+[Install]
+WantedBy=graphical-session.target

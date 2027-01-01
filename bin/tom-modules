@@ -1,0 +1,25 @@
+#!/bin/bash
+
+# tom:summary=Open the modules in Install Software, optionally at one
+# tom:args=[<id>]
+# tom:examples=tom modules | tom modules dev
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/manifest.sh
+source "$ROOT/lib/tom/manifest.sh"
+
+(($# <= 1)) || tom_die "usage: tom modules [<id>]"
+id=${1:-}
+if [[ -n $id ]]; then
+  tom_catalog_load
+  tom_catalog_has "$id" || tom_die "there is no module '$id' (run: tom modules list)"
+fi
+command -v quickshell >/dev/null || tom_die "the desktop shell is not installed (quickshell)"
+if ! place=$(quickshell ipc -p "$ROOT/shell" call shell modules "$id" 2>/dev/null) || [[ -z $place ]]; then
+  tom_die "the desktop shell is not running"
+fi
+echo "modules: $place"

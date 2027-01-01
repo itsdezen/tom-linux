@@ -1,0 +1,29 @@
+{
+  "id": "office",
+  "name": "Office",
+  "description": "LibreOffice, spell checking, PDF tools and document utilities.",
+  "category": "work",
+  "provides": [
+    "office.docs"
+  ],
+  "packages": [
+    "libreoffice-fresh",
+    "hunspell",
+    "hunspell-en_us",
+    "hyphen-en",
+    "mythes-en",
+    "poppler",
+    "qpdf"
+  ],
+  "fragments": [
+    "fragments/env.d/30-office.conf"
+  ],
+  "services": {
+    "enable": [],
+    "disable": []
+  },
+  "hooks": [],
+  "offline": true,
+  "size": "~900 MB",
+  "recommended": true
+}

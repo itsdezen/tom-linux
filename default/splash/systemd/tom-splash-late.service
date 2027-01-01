@@ -1,0 +1,12 @@
+[Unit]
+Description=Prepare the Tom splash handoff in the real root
+Documentation=file:///usr/share/tom/docs/architecture.md
+DefaultDependencies=no
+ConditionPathExists=/etc/initrd-release
+After=initrd-root-fs.target initrd-fs.target
+Before=initrd-switch-root.service initrd-cleanup.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/tom-splash/late
+TimeoutStartSec=15

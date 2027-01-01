@@ -1,0 +1,5 @@
+# Additions for every aarch64 platform, composed after tom-base.packages by
+# bin/tom-pkg-defaults (base + aarch64, then the platform family list).
+#
+# Currently empty: every default package exists for both architectures and is in
+# tom-base.packages. foot is the default terminal on every architecture.

@@ -1,0 +1,29 @@
+.DS_Store
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+build/
+out/
+*.log
+*.tmp
+*.swp
+*.swo
+*~
+
+# testbed runtime state and cached artifacts
+testbed/cache/*
+!testbed/cache/.gitkeep
+testbed/runs/
+testbed/work/
+*.qcow2
+*.iso
+*.img
+*.raw
+
+# Wrangler / Cloudflare Pages local state
+.wrangler/

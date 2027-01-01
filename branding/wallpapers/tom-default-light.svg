@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1600" viewBox="0 0 2560 1600">
+  <title>Tom default wallpaper - Light</title>
+  <desc>Tom's soft default wallpaper for light mode: two radial glows over a 138 degree linear gradient.</desc>
+  <defs>
+    <linearGradient id="base" gradientUnits="userSpaceOnUse" x1="309.0895" y1="-278.3054" x2="2250.9105" y2="1878.3054">
+      <stop offset="0" stop-color="#eff1f3"/>
+      <stop offset="0.55" stop-color="#e8ebee"/>
+      <stop offset="1" stop-color="#edeff1"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(2355.2 1408) scale(1920 1440)">
+      <stop offset="0" stop-color="#e2e6ea" stop-opacity="1"/>
+      <stop offset="0.66" stop-color="#e2e6ea" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(358.4 128) scale(2176 1440)">
+      <stop offset="0" stop-color="#f5f6f8" stop-opacity="1"/>
+      <stop offset="0.64" stop-color="#f5f6f8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="2560" height="1600" fill="url(#base)"/>
+  <rect width="2560" height="1600" fill="url(#glow)"/>
+  <rect width="2560" height="1600" fill="url(#glow)"/>
+</svg>

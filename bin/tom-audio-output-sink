@@ -1,0 +1,34 @@
+#!/bin/bash
+
+# tom:summary=Print the sound output that a virtual one, such as the speaker tuning, plays through
+# tom:args=[<sink>]
+# tom:hidden=true
+
+# Without a name it is the default sink. A filter chain is a sink and an output
+# stream that share node.link-group; the links of that stream lead on. Prints
+# nothing and fails when the sink is absent or its output is not linked.
+
+set -euo pipefail
+
+(($# <= 1)) || { echo "usage: tom-audio-output-sink [<sink>]" >&2; exit 2; }
+sink=${1:-$(pactl get-default-sink 2>/dev/null)} || sink=""
+[[ -n $sink ]] || exit 1
+
+found=$(pw-dump 2>/dev/null | jq -r --arg sink "$sink" '
+  [.[] | select(.type == "PipeWire:Interface:Node") | { id, props: (.info.props // {}) }] as $nodes
+  | [.[] | select(.type == "PipeWire:Interface:Link") | { from: .info["output-node-id"], to: .info["input-node-id"] }] as $links
+  | def follow($seen):
+      . as $node
+      | if any($seen[]; . == $node.id) then empty
+        elif $node.props["node.link-group"] == null then $node.props["node.name"]
+        else
+          $nodes[]
+          | select(.props["node.link-group"] == $node.props["node.link-group"]
+              and ((.props["media.class"] // "") | startswith("Stream/Output")))
+          | .id as $stream
+          | $links[] | select(.from == $stream) | .to as $to
+          | $nodes[] | select(.id == $to) | follow($seen + [$node.id])
+        end;
+  [$nodes[] | select(.props["node.name"] == $sink and .props["media.class"] == "Audio/Sink") | follow([])][0] // empty')
+[[ -n $found ]] || exit 1
+printf '%s\n' "$found"

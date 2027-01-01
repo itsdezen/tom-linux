@@ -1,0 +1,47 @@
+#!/bin/bash
+
+# tom:summary=Detect whether the machine is a laptop (has a lid or laptop chassis).
+# tom:args=
+# tom:hidden=true
+
+dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=../lib/tom/hw.sh
+source "$dir/../lib/tom/hw.sh"
+
+acpi_lid=$(tom_hw_env_path TOM_ACPI_LID_PATH "$(tom_hw_proc_path acpi/button/lid)")
+input_class=$(tom_hw_env_path TOM_INPUT_CLASS_PATH "$(tom_hw_sys_path class/input)")
+dmi_chassis=$(tom_hw_env_path TOM_DMI_CHASSIS_TYPE_PATH "$(tom_hw_sys_path class/dmi/id/chassis_type)")
+
+shopt -s nullglob
+acpi_states=("$acpi_lid"/*/state)
+input_switches=("$input_class"/*/capabilities/sw)
+shopt -u nullglob
+
+# A lid switch is the definitive signal for clamshell-capable hardware.
+for state in "${acpi_states[@]}"; do
+  [[ -e $state ]] && exit 0
+done
+
+# Without an ACPI lid (Apple Silicon, for one), any input device that reports a
+# lid switch (SW_LID, bit 0 of its switch capabilities, the last word of the
+# bitmap) counts.
+for switches in "${input_switches[@]}"; do
+  [[ -r $switches ]] || continue
+  words=()
+  read -r -a words <"$switches" || true
+  (( ${#words[@]} )) || continue
+  word=${words[${#words[@]}-1]}
+  [[ $word =~ ^[0-9a-fA-F]+$ ]] || continue
+  (( 16#$word & 1 )) && exit 0
+done
+
+# Fall back to the DMI chassis type for laptops that don't expose an ACPI lid
+# button. 8=Portable 9=Laptop 10=Notebook 14=Sub Notebook 30=Tablet
+# 31=Convertible 32=Detachable.
+chassis_type=""
+read -r chassis_type <"$dmi_chassis" 2>/dev/null || true
+case $chassis_type in
+  8 | 9 | 10 | 14 | 30 | 31 | 32) exit 0 ;;
+esac
+
+exit 1

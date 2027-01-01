@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# tom:summary=Terminal installer for Tom: profile selection, LUKS2+Btrfs planning and Arch install execution.
+# tom:args=[--config FILE] [--plan|--preflight|--execute] [--json] [--profile ID] [--module ID] [--encrypt|--no-encrypt] [--luks-passphrase-file FILE] [--boot BACKEND]
+# tom:hidden=true
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+PYTHONDONTWRITEBYTECODE=1 exec python3 "$ROOT/lib/tom/installer.py" "$@"

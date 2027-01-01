@@ -1,0 +1,62 @@
+#!/bin/bash
+
+# tom:summary=Show a theme, by default the active one
+# tom:args=[--json] [<id>]
+# tom:examples=tom theme show | tom theme show tom-light --json
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/theme-files.sh
+source "$ROOT/lib/tom/theme-files.sh"
+# shellcheck source=../lib/tom/theme.sh
+source "$ROOT/lib/tom/theme.sh"
+# shellcheck source=../lib/tom/style.sh
+source "$ROOT/lib/tom/style.sh"
+
+json=0
+id=""
+for arg in "$@"; do
+  case "$arg" in
+    --json) json=1 ;;
+    -*)
+      echo "tom: theme show: unknown argument: $arg" >&2
+      exit 1
+      ;;
+    *)
+      if [[ -n $id ]]; then
+        echo "tom: usage: tom theme show [--json] [<id>]" >&2
+        exit 1
+      fi
+      id=$arg
+      ;;
+  esac
+done
+
+tom_user_paths_init
+if [[ -n $id ]]; then
+  file=$(tom_theme_load "$id") || exit 1
+else
+  style_file=$(tom_style_effective) || exit 1
+  file=$(tom_theme_effective "$style_file") || exit 1
+fi
+
+if ((json)); then
+  jq . "$file"
+  exit 0
+fi
+jq -r --arg source "$(tom_theme_source "$file")" '
+  "id: \(.id)",
+  "name: \(.name)",
+  "description: \(.description)",
+  "mode: \(.mode)",
+  "source: \($source)",
+  "ui font: \(.typography.ui_family) \(.typography.ui_size)",
+  "mono font: \(.typography.mono_family) \(.typography.mono_size)",
+  "icons: \(.icons.theme)",
+  "cursor: \(.cursor.theme) \(.cursor.size)",
+  "colors:",
+  (.colors | to_entries[] | "  \(.key): \(.value)")
+' "$file"

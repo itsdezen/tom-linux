@@ -1,0 +1,31 @@
+#!/bin/bash
+
+# tom:summary=Add, remove or repair modules as root
+# tom:args=<add|remove> <id> | apply
+# tom:examples=pkexec tom-modules-transact add dev
+# tom:hidden=true
+
+set -euo pipefail
+
+# The one part of `tom modules` that runs as root. It takes nothing from its
+# caller but these words: the environment is dropped, and the module must be one
+# of this copy of Tom.
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+
+if ((EUID != 0)); then
+  echo "tom: modules transact: only root can do this (use: tom modules add <id>)" >&2
+  exit 1
+fi
+case "${1:-}:$#" in
+  add:2 | remove:2) [[ $2 =~ ^[a-z0-9][a-z0-9.-]*$ ]] || { echo "tom: invalid module id" >&2; exit 1; } ;;
+  apply:1) ;;
+  *)
+    echo "tom: usage: tom-modules-transact <add|remove> <id> | apply" >&2
+    exit 1
+    ;;
+esac
+
+# Lines as they come: pacman holds them back unless it writes to a terminal.
+exec /usr/bin/env -i PATH=/usr/bin LC_ALL=C HOME=/root TOM_PACKAGE_BACKEND=pacman TOM_SERVICE_BACKEND=systemctl \
+  /usr/bin/stdbuf -oL "$ROOT/bin/tom-module-$1" "${@:2}"

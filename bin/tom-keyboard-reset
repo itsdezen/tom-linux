@@ -1,0 +1,84 @@
+#!/bin/bash
+
+# tom:summary=Give actions their default shortcuts back
+# tom:args=[--dry-run] [--if-revision <revision>] <action>... | [--dry-run] [--yes] --all
+# tom:examples=tom keyboard reset app.find | tom keyboard reset --all
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/theme-files.sh
+source "$ROOT/lib/tom/theme-files.sh"
+# shellcheck source=../lib/tom/config-edit.sh
+source "$ROOT/lib/tom/config-edit.sh"
+# shellcheck source=../lib/tom/keyboard.sh
+source "$ROOT/lib/tom/keyboard.sh"
+# shellcheck source=../lib/tom/keybindings.sh
+source "$ROOT/lib/tom/keybindings.sh"
+
+usage="usage: tom keyboard reset [--dry-run] [--if-revision <revision>] <action>... | [--dry-run] [--yes] --all"
+dry_run=0
+yes=0
+all=0
+revision=""
+while (($#)); do
+  case "$1" in
+    --dry-run) dry_run=1 ;;
+    --yes) yes=1 ;;
+    --all) all=1 ;;
+    --if-revision)
+      (($# > 1)) || tom_die "$usage"
+      revision=$2
+      shift
+      ;;
+    -*) tom_die "keyboard reset: unknown argument: $1" ;;
+    *) break ;;
+  esac
+  shift
+done
+((all ? $# == 0 : $# > 0)) || tom_die "$usage"
+
+tom_user_paths_init
+tom_work_dir_init
+preset=$(tom_preset_configured) || exit 1
+preset=${preset:-$TOM_DEFAULT_PRESET}
+tom_keybindings_load || exit 1
+tom_keybindings_unchanged "$revision" || exit
+
+if ((!all)); then
+  tom_keybindings_evaluate "$preset" || exit 1
+  for action in "$@"; do
+    jq -e --arg id "$action" 'any(.actions[]; .id == $id)' "$REPLY" >/dev/null ||
+      tom_die "unknown action: $action (run: tom keyboard list)"
+  done
+  tom_keybindings_drop "$@" || exit 1
+  tom_keybindings_commit "$dry_run" "$preset" || exit
+  ((dry_run)) || printf '%s: default\n' "$@"
+  exit 0
+fi
+
+# Everything but comments goes, also lines with mistakes.
+found=""
+for i in ${TOM_KEYBINDINGS_PATHS[@]+"${!TOM_KEYBINDINGS_PATHS[@]}"}; do
+  lines=$(grep -vE '^[[:space:]]*(#.*)?$' "${TOM_KEYBINDINGS_COPIES[i]}" || true)
+  [[ -n $lines ]] || continue
+  found+="${TOM_KEYBINDINGS_PATHS[i]}"$'\n'"$(sed 's/^/  /' <<<"$lines")"$'\n'
+  tom_work_file
+  grep -E '^[[:space:]]*(#.*)?$' "${TOM_KEYBINDINGS_COPIES[i]}" >"$REPLY" || true
+  TOM_KEYBINDINGS_COPIES[i]=$REPLY
+done
+if [[ -z $found ]]; then
+  echo "no changes"
+  exit 0
+fi
+if ((!dry_run)); then
+  printf '%s' "$found"
+  if ((!yes)); then
+    [[ -t 0 ]] || tom_die "not reset; add --yes to confirm"
+    read -r -p "Remove these lines? A backup is kept. [y/N] " answer
+    [[ $answer == [yY]* ]] || tom_die "not reset"
+  fi
+fi
+tom_keybindings_commit "$dry_run" "$preset" ".bak.$(date +%Y%m%d-%H%M%S)" || exit

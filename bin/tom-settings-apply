@@ -1,0 +1,36 @@
+#!/bin/bash
+
+# tom:summary=Regenerate everything that follows from hand-edited settings files
+# tom:args=[--dry-run]
+# tom:examples=tom settings apply | tom settings apply --dry-run
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/settings.sh
+source "$ROOT/lib/tom/settings.sh"
+
+dry_run=0
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run) dry_run=1 ;;
+    *) tom_die "settings apply: unknown argument: $arg" ;;
+  esac
+done
+
+tom_settings_init
+tom_settings_load || exit 1
+tom_settings_stage_fragment strict || exit 1
+
+# One broken file must not keep the others from being applied.
+status=0
+for part in theme keyboard; do
+  if ((dry_run)); then
+    "$ROOT/bin/tom-$part-apply" --dry-run || status=1
+  else
+    "$ROOT/bin/tom-$part-apply" >/dev/null || status=1
+  fi
+done
+tom_staged_commit "$dry_run" || status=1
+((status || dry_run)) || echo "settings applied"
+exit "$status"

@@ -1,0 +1,5 @@
+# Installed per-user (configure.py), as fcitx5's own file has this name, so D-Bus activation uses the supervised Tom unit.
+[D-BUS Service]
+Name=org.fcitx.Fcitx5
+Exec=/usr/bin/fcitx5
+SystemdService=tom-fcitx5.service

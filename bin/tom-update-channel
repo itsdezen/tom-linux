@@ -1,0 +1,42 @@
+#!/bin/bash
+
+# tom:summary=Show or choose the update channel (stable, edge or dev)
+# tom:args=[--json] [stable|edge|dev]
+# tom:examples=tom update channel | tom update channel edge
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/update.sh
+source "$ROOT/lib/tom/update.sh"
+
+json=0 channel=""
+for arg in "$@"; do
+  case "$arg" in
+    --json) json=1 ;;
+    -*) tom_die "update channel: unknown argument: $arg" ;;
+    *)
+      [[ -z $channel ]] || tom_die "usage: tom update channel [--json] [stable|edge|dev]"
+      channel=$arg
+      ;;
+  esac
+done
+
+tom_update_init
+if [[ -z $channel ]]; then
+  current=$(tom_update_channel_get)
+  if ((json)); then
+    jq -nc --arg channel "$current" --argjson used "$(tom_update_channel_used && echo true || echo false)" \
+      '{channel: $channel, choices: ["stable", "edge", "dev"], channel_used: $used}'
+  else
+    tom_i18n_t update.channel.current channel="$current"
+  fi
+  exit 0
+fi
+tom_update_channel_set "$channel" || exit 1
+if ((json)); then
+  jq -nc --arg channel "$channel" --argjson used "$(tom_update_channel_used && echo true || echo false)" \
+    '{channel: $channel, set: true, channel_used: $used}'
+else
+  tom_i18n_t update.channel.set channel="$channel"
+fi

@@ -1,0 +1,236 @@
+{
+  "browser": {
+    "default": "firefox",
+    "options": [
+      {
+        "id": "firefox",
+        "name": "Firefox",
+        "packages": [
+          "firefox"
+        ],
+        "desktop": "firefox.desktop"
+      }
+    ]
+  },
+  "terminal": {
+    "default": "foot",
+    "options": [
+      {
+        "id": "foot",
+        "name": "foot",
+        "packages": [
+          "foot"
+        ],
+        "desktop": "foot.desktop"
+      }
+    ]
+  },
+  "font": {
+    "default": "fantasque-sans-mono",
+    "options": [
+      {
+        "id": "jetbrains-mono",
+        "name": "Inter + JetBrains Mono",
+        "packages": [
+          "ttf-jetbrains-mono"
+        ],
+        "mono": "JetBrains Mono"
+      },
+      {
+        "id": "maple-mono",
+        "name": "Inter + Maple Mono",
+        "packages": [
+          "tom-font-maple-mono"
+        ],
+        "mono": "Maple Mono"
+      },
+      {
+        "id": "fantasque-sans-mono",
+        "name": "Inter + Fantasque Nerd Font",
+        "packages": [
+          "ttf-fantasque-nerd"
+        ],
+        "mono": "FantasqueSansM Nerd Font Mono"
+      }
+    ]
+  },
+  "shell": {
+    "default": "zsh",
+    "options": [
+      {
+        "id": "zsh",
+        "name": "zsh",
+        "packages": [
+          "zsh"
+        ],
+        "path": "/usr/bin/zsh"
+      },
+      {
+        "id": "bash",
+        "name": "bash",
+        "packages": [],
+        "path": "/bin/bash"
+      },
+      {
+        "id": "fish",
+        "name": "fish",
+        "packages": [
+          "fish"
+        ],
+        "path": "/usr/bin/fish"
+      }
+    ]
+  },
+  "tools": {
+    "default": [],
+    "options": [
+      {
+        "id": "starship",
+        "name": "starship",
+        "packages": [
+          "starship"
+        ],
+        "init": {
+          "zsh": "starship init zsh",
+          "bash": "starship init bash",
+          "fish": "starship init fish"
+        }
+      },
+      {
+        "id": "oh-my-zsh",
+        "name": "Oh My Zsh",
+        "packages": [
+          "tom-oh-my-zsh",
+          "zsh-autosuggestions",
+          "zsh-syntax-highlighting"
+        ],
+        "shells": [
+          "zsh"
+        ]
+      },
+      {
+        "id": "fzf",
+        "name": "fzf",
+        "packages": [
+          "fzf"
+        ],
+        "init": {
+          "zsh": "fzf --zsh",
+          "bash": "fzf --bash",
+          "fish": "fzf --fish"
+        }
+      },
+      {
+        "id": "zoxide",
+        "name": "zoxide",
+        "packages": [
+          "zoxide"
+        ],
+        "init": {
+          "zsh": "zoxide init zsh",
+          "bash": "zoxide init bash",
+          "fish": "zoxide init fish"
+        }
+      },
+      {
+        "id": "fastfetch",
+        "name": "fastfetch",
+        "packages": [
+          "fastfetch"
+        ]
+      },
+      {
+        "id": "btop",
+        "name": "btop",
+        "packages": [
+          "btop"
+        ]
+      },
+      {
+        "id": "tmux",
+        "name": "tmux",
+        "packages": [
+          "tmux"
+        ]
+      },
+      {
+        "id": "lazygit",
+        "name": "lazygit",
+        "packages": [
+          "lazygit"
+        ]
+      },
+      {
+        "id": "superfile",
+        "name": "superfile",
+        "packages": [
+          "superfile"
+        ]
+      },
+      {
+        "id": "eza",
+        "name": "eza",
+        "packages": [
+          "eza"
+        ]
+      }
+    ]
+  },
+  "preset": {
+    "default": "none",
+    "options": [
+      {
+        "id": "none",
+        "name": "None - plain shell",
+        "tools": []
+      },
+      {
+        "id": "modern-shell",
+        "name": "Modern shell",
+        "tools": [
+          "starship",
+          "fzf",
+          "zoxide",
+          "eza",
+          "fastfetch"
+        ]
+      },
+      {
+        "id": "oh-my-zsh",
+        "name": "Oh My Zsh",
+        "shells": [
+          "zsh"
+        ],
+        "tools": [
+          "oh-my-zsh"
+        ]
+      },
+      {
+        "id": "terminal-essentials",
+        "name": "Terminal essentials",
+        "tools": [
+          "starship",
+          "fzf",
+          "zoxide",
+          "fastfetch",
+          "btop",
+          "tmux",
+          "lazygit"
+        ]
+      }
+    ]
+  },
+  "workspace": {
+    "default": "letters",
+    "options": [
+      {
+        "id": "letters",
+        "name": "Letter workspaces: work, entertain, random"
+      },
+      {
+        "id": "numbers",
+        "name": "Numbered workspaces: 1-9"
+      }
+    ]
+  }
+}

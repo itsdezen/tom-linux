@@ -1,0 +1,26 @@
+#!/bin/bash
+
+# tom:summary=Describe this system for a request for help; sends nothing
+# tom:args=[--json]
+# tom:examples=tom-help-diagnostics | tom-help-diagnostics --json
+# tom:hidden=true
+
+# Hidden from the root `tom help` list for the same reason as tom-help-show;
+# `tom help help` lists it. The report names no person, computer, network,
+# serial number or address.
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/help.sh
+source "$ROOT/lib/tom/help.sh"
+
+json=0
+for arg in "$@"; do
+  case "$arg" in
+    --json) json=1 ;;
+    *) tom_die "diagnostics: unknown argument: $arg" ;;
+  esac
+done
+report=$(tom_help_report) || tom_die "the report could not be made"
+if ((json)); then printf '%s\n' "$report"; else jq -rj .text <<<"$report"; fi

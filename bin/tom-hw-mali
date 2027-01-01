@@ -1,0 +1,33 @@
+#!/bin/bash
+
+# tom:summary=Detect a Mali GPU driven by panthor/panfrost or an enabled CIXH5000 ACPI device.
+# tom:args=
+# tom:hidden=true
+
+dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=../lib/tom/hw.sh
+source "$dir/../lib/tom/hw.sh"
+
+# Mali GPUs (panthor/panfrost) are platform or ACPI devices, not PCI devices.
+"$dir/tom-hw-aarch64" || exit 1
+
+drm_path=$(tom_hw_env_path TOM_DRM_PATH "$(tom_hw_sys_path class/drm)")
+shopt -s nullglob
+for drm_driver in "$drm_path"/*/device/driver; do
+  [[ -L $drm_driver ]] || continue
+  case $(readlink "$drm_driver") in
+    */panthor | */panfrost) exit 0 ;;
+  esac
+done
+
+acpi_path=$(tom_hw_env_path TOM_ACPI_DEVICES_PATH "$(tom_hw_sys_path bus/acpi/devices)")
+for acpi_gpu in "$acpi_path"/CIXH5000:*; do
+  [[ -e $acpi_gpu ]] || continue
+  acpi_status=15
+  [[ -r $acpi_gpu/status ]] && acpi_status=$(<"$acpi_gpu/status")
+  if [[ $acpi_status =~ ^[0-9]+$ ]] && (( (acpi_status & 3) == 3 )); then
+    exit 0
+  fi
+done
+
+exit 1

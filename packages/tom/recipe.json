@@ -1,0 +1,26 @@
+{
+  "name": "tom",
+  "pkgrel": 1,
+  "description": "Tom runtime: command router, module engine, package helpers, catalog, release and build tools",
+  "url": "https://github.com/itsdezen/tom-linux",
+  "arch": [
+    "any"
+  ],
+  "license": [
+    "MIT"
+  ],
+  "depends": [
+    "bash",
+    "jq",
+    "pacman"
+  ],
+  "provides": [
+    "tom-runtime"
+  ],
+  "conflicts": [
+    "tom-git"
+  ],
+  "optdepends": [
+    "python: tom repository and mirror builders, fixture mode"
+  ]
+}

@@ -1,0 +1,15 @@
+# Packages of the live installer system, on top of the base image. They come
+# from the same offline mirror as the installed system. This is not the list of
+# what gets installed: see tom-base.packages for that.
+python                        # runs the Tom installer and root builder
+kmscon                        # terminal of the installer, with full Unicode fonts
+gum                           # lists, fields and confirmations of the installer
+plymouth                      # boot splash until the installer starts
+tom-splash                    # Tom theme of the boot splash
+ttf-fantasque-nerd            # the mono font the installer and desktop use
+cryptsetup                    # LUKS2 for the target disk
+btrfs-progs                   # Btrfs filesystem and subvolumes of the target disk
+dosfstools                    # FAT filesystem of the EFI system partition
+gptfdisk                      # sgdisk, partition table of the target disk
+jq                            # JSON query tool for the installer preflight
+tpm2-tss                      # TPM2 of the machine, to unlock the new disk with it

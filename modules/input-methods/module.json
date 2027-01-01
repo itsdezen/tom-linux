@@ -1,0 +1,33 @@
+{
+  "id": "input-methods",
+  "name": "Input methods",
+  "description": "Fcitx5 input method framework with Chinese, Korean, m17n and Vietnamese layouts.",
+  "category": "language",
+  "provides": [
+    "input.method"
+  ],
+  "requires": [
+    "fonts.cjk"
+  ],
+  "packages": [
+    "fcitx5",
+    "fcitx5-configtool",
+    "fcitx5-gtk",
+    "fcitx5-qt",
+    "fcitx5-chinese-addons",
+    "fcitx5-hangul",
+    "fcitx5-m17n",
+    "fcitx5-unikey"
+  ],
+  "fragments": [
+    "fragments/env.d/50-input-methods.conf"
+  ],
+  "services": {
+    "enable": [],
+    "disable": []
+  },
+  "hooks": [],
+  "offline": true,
+  "size": "~150 MB",
+  "recommended": false
+}

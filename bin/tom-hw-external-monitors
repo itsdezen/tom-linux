@@ -1,0 +1,21 @@
+#!/bin/bash
+
+# tom:summary=Returns true when an external monitor is physically connected.
+# tom:args=
+# tom:hidden=true
+
+dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=../lib/tom/hw.sh
+source "$dir/../lib/tom/hw.sh"
+
+drm_path=$(tom_hw_env_path TOM_DRM_PATH "$(tom_hw_sys_path class/drm)")
+shopt -s nullglob
+statuses=("$drm_path"/card*-*/status)
+shopt -u nullglob
+
+for status in "${statuses[@]}"; do
+  [[ -r $status ]] || continue
+  [[ $status =~ -(eDP|LVDS|DSI)-[^/]+/status$ ]] && continue
+  [[ $(<"$status") == "connected" ]] && exit 0
+done
+exit 1

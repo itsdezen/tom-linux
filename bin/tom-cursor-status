@@ -1,0 +1,64 @@
+#!/bin/bash
+
+# tom:summary=Show the chosen pointer theme and whether it is installed
+# tom:args=[--json]
+# tom:examples=tom cursor status | tom cursor status --json
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/theme-files.sh
+source "$ROOT/lib/tom/theme-files.sh"
+# shellcheck source=../lib/tom/config-edit.sh
+source "$ROOT/lib/tom/config-edit.sh"
+# shellcheck source=../lib/tom/theme.sh
+source "$ROOT/lib/tom/theme.sh"
+# shellcheck source=../lib/tom/style.sh
+source "$ROOT/lib/tom/style.sh"
+# shellcheck source=../lib/tom/cursor.sh
+source "$ROOT/lib/tom/cursor.sh"
+
+json=0
+for arg in "$@"; do
+  case "$arg" in
+    --json) json=1 ;;
+    *) tom_die "cursor status: unknown argument: $arg" ;;
+  esac
+done
+
+tom_user_paths_init
+style_file=$(tom_style_effective) || exit 1
+theme_file=$(tom_theme_effective "$style_file") || exit 1
+name=$(jq -r .cursor.theme "$theme_file")
+tom_cursor_find "$name"
+record=null
+if [[ -f $REPLY/$TOM_CURSOR_RECORD ]]; then
+  record=$(jq -c . "$REPLY/$TOM_CURSOR_RECORD" 2>/dev/null) || record=null
+fi
+# "current" compares with the drawings, which only a source checkout has.
+status=$(jq -n --slurpfile theme "$theme_file" --arg path "$REPLY" --argjson record "$record" --arg source "$(tom_cursor_source_id)" \
+  --argjson hyprcursor "$([[ -d $REPLY/hyprcursors ]] && echo true || echo false)" \
+  --argjson xcursor "$([[ -d $REPLY/cursors ]] && echo true || echo false)" '
+  {
+    theme: $theme[0].cursor.theme, size: $theme[0].cursor.size,
+    installed: ($path != ""), path: (if $path == "" then null else $path end),
+    hyprcursor: $hyprcursor, xcursor: $xcursor,
+    version: ($record.version? // null),
+    current: (if $record == null or $source == "" then null else $record.source == $source end)
+  }')
+if ((json)); then
+  printf '%s\n' "$status"
+  exit 0
+fi
+jq -r '
+  "theme: \(.theme)", "size: \(.size)",
+  if .installed then
+    "installed: \(.path)",
+    "formats: \([if .hyprcursor then "Hyprcursor" else empty end, if .xcursor then "XCursor" else empty end] | join(", "))",
+    (if .version then "version: \(.version)" else empty end),
+    (if .current == false then "current: no, the drawings differ (run: tom cursor build && tom cursor install)" else empty end)
+  elif .theme == "tom-cursors" then "installed: no, the system uses its own pointer (run: tom cursor build && tom cursor install)"
+  else "installed: no, the system uses its own pointer" end
+' <<<"$status"

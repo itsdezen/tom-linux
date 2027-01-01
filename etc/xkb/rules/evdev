@@ -1,0 +1,6 @@
+// Tom's own XKB option. libxkbcommon reads /etc/xkb before the system
+// rules, which supply everything else.
+! include %S/evdev
+
+! option = symbols
+  tom:shift_caps_compose = +tom(shift_caps_compose)

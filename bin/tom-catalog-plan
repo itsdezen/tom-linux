@@ -1,0 +1,29 @@
+#!/bin/bash
+
+# tom:summary=Show what installing or removing an app would change
+# tom:args=<install|remove> <id> [--json]
+# tom:examples=tom catalog plan install inkscape | tom catalog plan remove inkscape --json
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/catalog-jobs.sh
+source "$ROOT/lib/tom/catalog-jobs.sh"
+
+json=0
+words=()
+for arg in "$@"; do
+  case "$arg" in
+    --json) json=1 ;;
+    -*) tom_die "catalog plan: unknown argument: $arg" ;;
+    *) words+=("$arg") ;;
+  esac
+done
+if ((${#words[@]} != 2)) || [[ ${words[0]} != install && ${words[0]} != remove ]]; then
+  tom_die "usage: tom catalog plan <install|remove> <id> [--json]"
+fi
+
+tom_catalog_init
+tom_app_catalog_load
+plan=$(tom_catalog_plan "${words[@]}") || exit 1
+if ((json)); then printf '%s\n' "$plan"; else tom_catalog_describe <<<"$plan"; fi

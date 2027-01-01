@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 256" role="img" aria-label="Tom archived logo concept lockup with lowercase tom wordmark">
+  <title>Tom archived logo concept lockup — concept-sitting — archived, not selected</title>
+  <g transform="translate(16 28) scale(0.8)">
+    <g fill="#111111">
+    <path fill-rule="evenodd" d="M128 128c-29 0-51-17-51-43 0-10 3-19 8-26L81 36c-1-5 4-8 8-6l31 19c5-2 11-3 16-3s11 1 16 3l31-19c4-2 9 1 8 6l-4 23c5 7 8 16 8 26 0 26-22 43-51 43Z M100 92c6-9 20-10 28-2-6 10-20 11-28 2Z M156 92c-6-9-20-10-28-2 6 10 20 11 28 2Z"/>
+    <path d="M128 116c-19 0-35 8-45 22-12 18-19 44-19 66 0 15 11 26 26 26h76c15 0 26-11 26-26 0-22-7-48-19-66-10-14-26-22-45-22Z"/>
+    <path d="M186 228c25 0 44-15 44-38 0-17-11-30-26-37-7-3-14 1-14 8 0 5 3 8 7 10 9 4 15 10 15 19 0 11-10 19-26 19h-2c-6 0-10 4-10 10s4 9 12 9Z"/>
+  </g>
+  </g>
+  <g fill="none" stroke="#111111" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M272 54V148C272 170 286 182 310 182"/>
+    <path d="M236 94H306"/>
+    <circle cx="378" cy="138" r="46"/>
+    <path d="M466 92V186"/>
+    <path d="M466 126C466 104 496 94 514 104C526 111 530 124 530 138V186"/>
+    <path d="M530 126C530 104 560 94 578 104C590 111 594 124 594 138V186"/>
+  </g>
+</svg>

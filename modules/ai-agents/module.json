@@ -1,0 +1,34 @@
+{
+  "id": "ai-agents",
+  "name": "AI agents",
+  "description": "Local model runners and command line coding agents; online-only (opencode, gemini-cli and others are installed after boot)",
+  "category": "development",
+  "provides": [
+    "ai.agents"
+  ],
+  "packages": [
+    "ollama",
+    "llama-cpp",
+    "aider-chat",
+    "python-openai",
+    "python-anthropic",
+    "opencode",
+    "gemini-cli"
+  ],
+  "aur": [
+    "aider-chat"
+  ],
+  "fragments": [
+    "fragments/env.d/70-ai-agents.conf"
+  ],
+  "services": {
+    "enable": [
+      "ollama.service"
+    ],
+    "disable": []
+  },
+  "hooks": [],
+  "offline": false,
+  "size": "~2.5 GB",
+  "recommended": false
+}

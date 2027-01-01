@@ -1,0 +1,85 @@
+#!/bin/bash
+
+# tom:summary=Succeed when every swap that a hibernation image can go to is encrypted
+# tom:args=
+# tom:hidden=true
+
+# default/uwsm/default asks this to choose SECURE_KEY_CONTAINER_BACKEND. The
+# swaps are the active ones and those of /etc/fstab, also when they are off
+# until the machine hibernates (noauto). Memory-backed zram cannot hold an
+# image. Without any other swap there is no hibernation to prepare for, so the
+# answer is no, as it is for anything that cannot be read.
+
+set -uo pipefail
+
+dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=../lib/tom/hw.sh
+source "$dir/../lib/tom/hw.sh"
+
+block=$(tom_hw_sys_path class/block)
+
+# A device is encrypted when it is a dm-crypt mapping, or when everything
+# below it (LVM, RAID) is. dm-verity and dm-integrity do not encrypt.
+encrypted() {
+  local name=$1 uuid="" below found=1
+  [[ -n $name && -d $block/$name ]] || return 1
+  [[ ! -r $block/$name/dm/uuid ]] || uuid=$(<"$block/$name/dm/uuid")
+  [[ ! $uuid =~ ^CRYPT-(LUKS[12]|PLAIN|TCRYPT|BITLK|FVAULT2)- ]] || return 0
+  for below in "$block/$name"/slaves/*; do
+    [[ -e $below ]] || continue
+    encrypted "${below##*/}" || return 1
+    found=0
+  done
+  return "$found"
+}
+
+device_encrypted() {
+  local device=$1
+  device=$(readlink -f -- "$device") || return 1
+  encrypted "${device##*/}"
+}
+
+# A swapfile is as encrypted as every device of its filesystem.
+file_encrypted() {
+  local path=$1 type uuid source members member
+  # The folder of the swapfile can be closed to other users; it is on the same
+  # filesystem as the closest one that can be read, or on one mounted there.
+  while ! read -r type uuid source < <(findmnt -nro FSTYPE,UUID,SOURCE -T "$path" 2>/dev/null); do
+    [[ $path == /?* ]] || return 1
+    path=${path%/*}
+    path=${path:-/}
+  done
+  if [[ $type == btrfs ]]; then
+    members=("$(tom_hw_sys_path fs/btrfs)/$uuid"/devices/*)
+    [[ -e ${members[0]} ]] || return 1
+    for member in "${members[@]}"; do encrypted "${member##*/}" || return 1; done
+  else
+    device_encrypted "$source"
+  fi
+}
+
+swaps() {
+  local swap type rest
+  while read -r swap rest; do
+    [[ $swap != /* ]] || printf '%b\n' "$swap"
+  done <"$(tom_hw_proc_path swaps)"
+  while read -r swap _ type rest; do
+    [[ $swap != "#"* && $type == swap ]] || continue
+    case $swap in
+      UUID=* | LABEL=* | PARTUUID=* | PARTLABEL=*)
+        type=${swap%%=*} swap=${swap#*=}
+        swap=/dev/disk/by-${type,,}/${swap//\"/}
+        ;;
+    esac
+    printf '%b\n' "$swap"
+  done <"$(tom_hw_env_path TOM_FSTAB_PATH /etc/fstab)"
+}
+
+list=$(swaps) || exit 1
+count=0
+while IFS= read -r swap; do
+  [[ -n $swap && $swap != /dev/zram* ]] || continue
+  if [[ $swap == /dev/* ]]; then device_encrypted "$swap" || exit 1; else file_encrypted "$swap" || exit 1; fi
+  count=$((count + 1))
+done <<<"$list"
+((count > 0))

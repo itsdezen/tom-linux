@@ -1,0 +1,5 @@
+#!/bin/bash
+# tom-apple-boot lifecycle entrypoint: provision-commit (see docs/architecture.md).
+set -euo pipefail
+dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+exec "$dir/_dispatch.sh" provision-commit "$@"

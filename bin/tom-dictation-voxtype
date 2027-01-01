@@ -1,0 +1,26 @@
+#!/bin/bash
+
+# tom:summary=Record dictation using Voxtype
+# tom:args=<start|stop|toggle>
+# tom:hidden=true
+
+# Adapter for the Voxtype backend. The dispatcher runs it through the
+# tom-dictation-<backend> naming convention.
+
+case "${1:-}" in
+  start | toggle) voxtype record "$1" ;;
+  stop)
+    if ! command -v voxtype >/dev/null 2>&1; then
+      exit 0
+    fi
+    status=$(voxtype status 2>/dev/null || true)
+    if [[ $status == "stopped" ]]; then
+      exit 0
+    fi
+    voxtype record stop
+    ;;
+  *)
+    echo "Usage: tom dictation voxtype <start|stop|toggle>" >&2
+    exit 1
+    ;;
+esac

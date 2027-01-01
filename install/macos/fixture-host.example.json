@@ -1,0 +1,41 @@
+{
+  "host": {
+    "system": "Darwin",
+    "machine": "arm64",
+    "model": "Mac16,10",
+    "chip": "Apple M4",
+    "os_version": "15.2",
+    "hv_support": true,
+    "apple_silicon": true
+  },
+  "disks": [
+    {
+      "identifier": "disk0",
+      "internal": true,
+      "whole_disk": true,
+      "system": true,
+      "removable": false,
+      "external": false,
+      "size_bytes": 1000204886016
+    },
+    {
+      "identifier": "disk9",
+      "internal": false,
+      "whole_disk": true,
+      "system": false,
+      "removable": true,
+      "external": true,
+      "size_bytes": 64000000000,
+      "mount_point": null
+    },
+    {
+      "identifier": "disk9s1",
+      "internal": false,
+      "whole_disk": false,
+      "system": false,
+      "removable": true,
+      "external": true,
+      "size_bytes": 63999934464
+    }
+  ]
+}

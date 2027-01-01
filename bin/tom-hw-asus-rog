@@ -1,0 +1,12 @@
+#!/bin/bash
+
+# tom:summary=Detect whether the computer is an ASUS ROG machine.
+# tom:args=
+# tom:hidden=true
+
+dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=../lib/tom/hw.sh
+source "$dir/../lib/tom/hw.sh"
+dmi_dir=$(tom_hw_env_path TOM_DMI_PATH "$(tom_hw_sys_path class/dmi/id)")
+[[ -r $dmi_dir/sys_vendor && $(<"$dmi_dir/sys_vendor") == "ASUSTeK COMPUTER INC." ]] || exit 1
+[[ -r $dmi_dir/product_family ]] && grep -q "ROG" "$dmi_dir/product_family" 2>/dev/null

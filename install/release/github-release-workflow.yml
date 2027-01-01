@@ -1,0 +1,98 @@
+# Tom release workflow template (not active until copied to .github/workflows/release.yml).
+#
+# This workflow is a template: it is not executed by the test suite and no
+# signing key or token belongs in the repository. Before copying it:
+# - Replace the step "Build artifacts", which stops the workflow. A hosted
+#   runner has a disk of 14 GB and the ISO alone needs about 5 GB, so building
+#   it needs a self-hosted runner, or finished files fetched from elsewhere.
+# - Set the secret TOM_SIGNING_KEY (ASCII-armored release private key; gpg runs
+#   without a terminal, so a subkey without passphrase) and the variable
+#   TOM_SIGN_KEY_ID (its fingerprint).
+# Releasing by hand is described in docs/development.md.
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check that the tag is the version
+        run: test "$GITHUB_REF_NAME" = "v$(cat VERSION)"
+
+      - name: Derive deterministic build environment
+        run: |
+          eval "$(bin/tom-release env --source-date-epoch "$(git show -s --format=%ct HEAD)")"
+          {
+            echo "SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH"
+            echo "TOM_RELEASE_EPOCH=$TOM_RELEASE_EPOCH"
+            echo "TZ=$TZ"
+            echo "LC_ALL=$LC_ALL"
+            echo "LANG=$LANG"
+            echo "PYTHONHASHSEED=$PYTHONHASHSEED"
+          } >> "$GITHUB_ENV"
+
+      - name: Build artifacts
+        run: |
+          # Replace with the real Arch/tooling build steps: packages, local
+          # signed repository/mirror, root image, catalog metadata and ISO.
+          # Every builder inherits SOURCE_DATE_EPOCH, TZ=UTC, LC_ALL=C and
+          # PYTHONHASHSEED=0; pass-through is available via:
+          #   bin/tom-release exec -- bin/tom-iso-build ...
+          # Put tom-<version>-<arch>.iso and its .sha256 into build/artifacts.
+          mkdir -p build/artifacts
+          echo "no build steps yet: see the top of this file" >&2
+          exit 1
+
+      - name: Import signing key
+        env:
+          TOM_SIGNING_KEY: ${{ secrets.TOM_SIGNING_KEY }}
+        run: |
+          test -n "$TOM_SIGNING_KEY"
+          printf '%s' "$TOM_SIGNING_KEY" | gpg --batch --import
+
+      - name: Assemble release directory
+        env:
+          TOM_SIGN_KEY_ID: ${{ vars.TOM_SIGN_KEY_ID }}
+        run: |
+          test -n "$TOM_SIGN_KEY_ID"
+          artifacts=()
+          while IFS= read -r -d '' path; do
+            artifacts+=(--artifact "$path")
+          done < <(find build/artifacts -mindepth 1 -maxdepth 1 -type f -print0)
+          range=HEAD
+          if previous=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null); then
+            range="$previous..HEAD"
+          fi
+          bin/tom-release assemble --out build/release \
+            --commit "$(git rev-parse HEAD)" \
+            --source-date-epoch "$SOURCE_DATE_EPOCH" \
+            --range "$range" \
+            --split-size 1900M \
+            "${artifacts[@]}" \
+            --sign-key "$TOM_SIGN_KEY_ID"
+          gpg --verify build/release/SHA256SUMS.sig build/release/SHA256SUMS
+          bin/tom-release verify-checksums build/release/SHA256SUMS
+          bin/tom-release gh-metadata --release-dir build/release \
+            --out build/github-release.json
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Network upload happens only here, after offline assembly/verification.
+          # A version such as 0.1.0-dev is a prerelease, 0.1.0 is not.
+          gh release create "$GITHUB_REF_NAME" build/release/* --verify-tag \
+            --title "Tom ${GITHUB_REF_NAME#v}" \
+            --notes-file build/release/RELEASE-NOTES.md \
+            --prerelease="$(jq -r .prerelease build/github-release.json)"

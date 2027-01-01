@@ -1,0 +1,783 @@
+{
+  "layouts": [
+    {
+      "label": "English (US)",
+      "keymap": "us",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "English (UK)",
+      "keymap": "uk",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "English (US, Dvorak)",
+      "keymap": "dvorak",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "English (US, Colemak)",
+      "keymap": "colemak",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Belarusian",
+      "keymap": "by",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Belgian",
+      "keymap": "be-latin1",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Bulgarian",
+      "keymap": "bg-cp1251",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Chinese (Simplified, Pinyin)",
+      "keymap": "us",
+      "input_method": "pinyin",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Croatian",
+      "keymap": "croat",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Czech",
+      "keymap": "cz",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Danish",
+      "keymap": "dk-latin1",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Dutch",
+      "keymap": "nl",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Estonian",
+      "keymap": "et",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Finnish",
+      "keymap": "fi",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "French",
+      "keymap": "fr-latin1",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "French (Canada)",
+      "keymap": "cf",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "French (Switzerland)",
+      "keymap": "fr_CH-latin1",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Georgian",
+      "keymap": "ge",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "German",
+      "keymap": "de-latin1",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "German (Switzerland)",
+      "keymap": "de_CH-latin1",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Greek",
+      "keymap": "gr",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Hebrew",
+      "keymap": "il",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Hong Kong (Cangjie)",
+      "keymap": "us",
+      "input_method": "cangjie5",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Hungarian",
+      "keymap": "hu",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Icelandic",
+      "keymap": "is-latin1",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Irish",
+      "keymap": "ie",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Italian",
+      "keymap": "it",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Japanese",
+      "keymap": "jp106",
+      "input_method": "mozc",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Japanese (US keyboard)",
+      "keymap": "us",
+      "input_method": "mozc",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Kazakh",
+      "keymap": "kazakh",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Korean",
+      "keymap": "us",
+      "input_method": "hangul",
+      "xkb_layout": "kr",
+      "xkb_variant": "kr104"
+    },
+    {
+      "label": "Kyrgyz",
+      "keymap": "kyrgyz",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Lao",
+      "keymap": "us",
+      "input_method": "none",
+      "xkb_layout": "la",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Latvian",
+      "keymap": "lv",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Lithuanian",
+      "keymap": "lt",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Macedonian",
+      "keymap": "mk-utf",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Norwegian",
+      "keymap": "no-latin1",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Polish",
+      "keymap": "pl",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Portuguese",
+      "keymap": "pt-latin1",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Portuguese (Brazil)",
+      "keymap": "br-abnt2",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Romanian",
+      "keymap": "ro",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Russian",
+      "keymap": "ru",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Serbian",
+      "keymap": "sr-latin",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Slovak",
+      "keymap": "sk-qwertz",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Slovenian",
+      "keymap": "slovene",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Spanish",
+      "keymap": "es",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Spanish (Latin American)",
+      "keymap": "la-latin1",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Swedish",
+      "keymap": "sv-latin1",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Taiwan (Zhuyin)",
+      "keymap": "us",
+      "input_method": "chewing",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Tajik",
+      "keymap": "tj_alt-UTF8",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Turkish",
+      "keymap": "trq",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    },
+    {
+      "label": "Ukrainian",
+      "keymap": "ua",
+      "input_method": "none",
+      "xkb_layout": "",
+      "xkb_variant": ""
+    }
+  ],
+  "keymap_xkb": {
+    "colemak": {
+      "layout": "us",
+      "variant": "colemak",
+      "options": ""
+    },
+    "bg-cp1251": {
+      "layout": "bg,us",
+      "variant": "phonetic,",
+      "options": "grp:shifts_toggle,grp_led:scroll"
+    },
+    "cz": {
+      "layout": "cz,us",
+      "variant": "qwerty,",
+      "options": "grp:shifts_toggle,grp_led:scroll"
+    },
+    "de_CH-latin1": {
+      "layout": "ch",
+      "variant": "",
+      "options": ""
+    },
+    "kyrgyz": {
+      "layout": "kg,us",
+      "variant": "",
+      "options": "grp:shifts_toggle,grp_led:scroll"
+    },
+    "no-latin1": {
+      "layout": "no",
+      "variant": "",
+      "options": ""
+    },
+    "pl": {
+      "layout": "pl",
+      "variant": "",
+      "options": ""
+    },
+    "ua": {
+      "layout": "ua,us",
+      "variant": "",
+      "options": "grp:shifts_toggle,grp_led:scroll"
+    }
+  },
+  "non_latin_layouts": [
+    "af",
+    "am",
+    "ara",
+    "bd",
+    "bg",
+    "by",
+    "et",
+    "ge",
+    "gr",
+    "il",
+    "in",
+    "iq",
+    "ir",
+    "kg",
+    "kh",
+    "kz",
+    "la",
+    "lk",
+    "mk",
+    "mm",
+    "mn",
+    "mv",
+    "np",
+    "rs",
+    "ru",
+    "sy",
+    "th",
+    "tj",
+    "ua"
+  ],
+  "tom_layouts": [
+    {
+      "label": "English (US)",
+      "layout": "us"
+    },
+    {
+      "label": "Albanian",
+      "layout": "al"
+    },
+    {
+      "label": "Amharic",
+      "layout": "et"
+    },
+    {
+      "label": "Arabic",
+      "layout": "ara"
+    },
+    {
+      "label": "Arabic (Egypt)",
+      "layout": "eg"
+    },
+    {
+      "label": "Arabic (Iraq)",
+      "layout": "iq"
+    },
+    {
+      "label": "Arabic (Morocco)",
+      "layout": "ma"
+    },
+    {
+      "label": "Arabic (Syria)",
+      "layout": "sy"
+    },
+    {
+      "label": "Armenian",
+      "layout": "am"
+    },
+    {
+      "label": "Azerbaijani",
+      "layout": "az"
+    },
+    {
+      "label": "Bangla",
+      "layout": "bd"
+    },
+    {
+      "label": "Belarusian",
+      "layout": "by"
+    },
+    {
+      "label": "Belgian",
+      "layout": "be"
+    },
+    {
+      "label": "Bosnian",
+      "layout": "ba"
+    },
+    {
+      "label": "Bulgarian",
+      "layout": "bg"
+    },
+    {
+      "label": "Burmese",
+      "layout": "mm"
+    },
+    {
+      "label": "Chinese",
+      "layout": "cn"
+    },
+    {
+      "label": "Croatian",
+      "layout": "hr"
+    },
+    {
+      "label": "Czech",
+      "layout": "cz"
+    },
+    {
+      "label": "Danish",
+      "layout": "dk"
+    },
+    {
+      "label": "Dari",
+      "layout": "af"
+    },
+    {
+      "label": "Dhivehi",
+      "layout": "mv"
+    },
+    {
+      "label": "Dutch",
+      "layout": "nl"
+    },
+    {
+      "label": "Dzongkha",
+      "layout": "bt"
+    },
+    {
+      "label": "English (Australia)",
+      "layout": "au"
+    },
+    {
+      "label": "English (New Zealand)",
+      "layout": "nz"
+    },
+    {
+      "label": "English (Nigeria)",
+      "layout": "ng"
+    },
+    {
+      "label": "English (South Africa)",
+      "layout": "za"
+    },
+    {
+      "label": "English (UK)",
+      "layout": "gb"
+    },
+    {
+      "label": "Estonian",
+      "layout": "ee"
+    },
+    {
+      "label": "Filipino",
+      "layout": "ph"
+    },
+    {
+      "label": "Finnish",
+      "layout": "fi"
+    },
+    {
+      "label": "French",
+      "layout": "fr"
+    },
+    {
+      "label": "French (Canada)",
+      "layout": "ca"
+    },
+    {
+      "label": "Georgian",
+      "layout": "ge"
+    },
+    {
+      "label": "German",
+      "layout": "de"
+    },
+    {
+      "label": "German (Austria)",
+      "layout": "at"
+    },
+    {
+      "label": "Greek",
+      "layout": "gr"
+    },
+    {
+      "label": "Hebrew",
+      "layout": "il"
+    },
+    {
+      "label": "Hungarian",
+      "layout": "hu"
+    },
+    {
+      "label": "Icelandic",
+      "layout": "is"
+    },
+    {
+      "label": "Indian (Devanagari)",
+      "layout": "in"
+    },
+    {
+      "label": "Indonesian",
+      "layout": "id"
+    },
+    {
+      "label": "Irish",
+      "layout": "ie"
+    },
+    {
+      "label": "Italian",
+      "layout": "it"
+    },
+    {
+      "label": "Japanese",
+      "layout": "jp"
+    },
+    {
+      "label": "Kazakh",
+      "layout": "kz"
+    },
+    {
+      "label": "Khmer (Cambodia)",
+      "layout": "kh"
+    },
+    {
+      "label": "Korean",
+      "layout": "kr"
+    },
+    {
+      "label": "Kyrgyz",
+      "layout": "kg"
+    },
+    {
+      "label": "Lao",
+      "layout": "la"
+    },
+    {
+      "label": "Latvian",
+      "layout": "lv"
+    },
+    {
+      "label": "Lithuanian",
+      "layout": "lt"
+    },
+    {
+      "label": "Macedonian",
+      "layout": "mk"
+    },
+    {
+      "label": "Malay (Jawi)",
+      "layout": "my"
+    },
+    {
+      "label": "Maltese",
+      "layout": "mt"
+    },
+    {
+      "label": "Moldovan",
+      "layout": "md"
+    },
+    {
+      "label": "Mongolian",
+      "layout": "mn"
+    },
+    {
+      "label": "Montenegrin",
+      "layout": "me"
+    },
+    {
+      "label": "Nepali",
+      "layout": "np"
+    },
+    {
+      "label": "Norwegian",
+      "layout": "no"
+    },
+    {
+      "label": "Persian",
+      "layout": "ir"
+    },
+    {
+      "label": "Polish",
+      "layout": "pl"
+    },
+    {
+      "label": "Portuguese",
+      "layout": "pt"
+    },
+    {
+      "label": "Portuguese (Brazil)",
+      "layout": "br"
+    },
+    {
+      "label": "Romanian",
+      "layout": "ro"
+    },
+    {
+      "label": "Russian",
+      "layout": "ru"
+    },
+    {
+      "label": "Serbian (Cyrillic)",
+      "layout": "rs"
+    },
+    {
+      "label": "Sinhala (phonetic)",
+      "layout": "lk"
+    },
+    {
+      "label": "Slovak",
+      "layout": "sk"
+    },
+    {
+      "label": "Slovenian",
+      "layout": "si"
+    },
+    {
+      "label": "Spanish",
+      "layout": "es"
+    },
+    {
+      "label": "Spanish (Latin American)",
+      "layout": "latam"
+    },
+    {
+      "label": "Swahili (Kenya)",
+      "layout": "ke"
+    },
+    {
+      "label": "Swahili (Tanzania)",
+      "layout": "tz"
+    },
+    {
+      "label": "Swedish",
+      "layout": "se"
+    },
+    {
+      "label": "Swiss",
+      "layout": "ch"
+    },
+    {
+      "label": "Taiwanese",
+      "layout": "tw"
+    },
+    {
+      "label": "Tajik",
+      "layout": "tj"
+    },
+    {
+      "label": "Thai",
+      "layout": "th"
+    },
+    {
+      "label": "Turkish",
+      "layout": "tr"
+    },
+    {
+      "label": "Ukrainian",
+      "layout": "ua"
+    },
+    {
+      "label": "Urdu (Pakistan)",
+      "layout": "pk"
+    },
+    {
+      "label": "Uzbek",
+      "layout": "uz"
+    },
+    {
+      "label": "Vietnamese",
+      "layout": "vn"
+    }
+  ]
+}

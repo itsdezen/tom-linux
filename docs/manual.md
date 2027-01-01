@@ -1,0 +1,126 @@
+# Tom user manual
+
+Tom is a minimal, modular Linux desktop built on Arch Linux, Hyprland and Quickshell. This manual covers daily use and the `tom` command reference. Architecture details are in [architecture.md](architecture.md); current gaps are in [Known limitations and real blockers](#known-limitations-and-real-blockers).
+
+## What Tom is
+
+- Minimal core: one terminal, one file manager, one browser, settings, and the default desktop.
+- Modules add optional capabilities; catalog apps install on demand and never appear before installation.
+- Universal hardware: the install media carries all drivers and firmware, while only matched packages install.
+- One unnamed default desktop interface with Light/Dark and an accent color; Hyprland remains the window manager.
+
+## Trying the preview
+
+The early preview is an Alpine-derived bootable image for trying the installer and desktop shape; it is not yet the final Arch/Hyprland desktop.
+
+```bash
+testbed/bin/tom-build-preview
+testbed/bin/tom-testbed play
+testbed/bin/tom-testbed run preview
+```
+
+Check host readiness on Linux with `tom hw preflight --json`.
+
+## Installing Tom
+
+The terminal installer (`tom installer`) offers Recommended, Custom and Full profiles. Interactive installs use LUKS2 encryption, Btrfs subvolumes, a user account and either systemd-boot/UKI or Limine. Automation uses `tom installer --config FILE [--plan|--execute]`.
+
+Apple Silicon preparation can plan or write a target with `tom macos installer --target vm|disk-image|usb [--execute --disk PATH]`. Destructive actions require explicit confirmation; secrets are never stored in plans.
+
+## First login and Welcome
+
+Welcome opens on first login and can be reopened with `tom welcome` or `tom welcome record`. It guides region, network, keyboard, Super-key position, updates, appearance and a short tour. State is stored in `~/.local/state/tom/welcome.json`.
+
+## Shell, styles and themes
+
+Tom has one fixed default desktop interface over Hyprland and Quickshell; there is no style picker. Light/Dark and accent can change live. `tom style ...` remains as a compatibility CLI for legacy config values.
+
+### Themes and cursor
+
+`tom theme list|show|set|apply` inspects and regenerates themes from shared color tokens. `tom cursor build|install|remove|status` manages `tom-cursors`. `tom theme set tom-light` or `tom theme set tom-dark` switches appearance.
+
+## Apps, catalog and modules
+
+- **No ghost apps**: launchers show only real installed `.desktop` entries.
+- `tom catalog`, `tom app search`, `tom catalog install|remove`, `tom catalog plan` and `tom catalog status` manage optional apps from `catalog/index.json`.
+- `tom modules list|plan|add|remove|apply` manages the 18 optional modules (for example `containers-podman`, `gaming`); unsupported architectures show as Unavailable.
+- Module engine commands: `tom module list|show|plan|add|remove|apply`. Changes requiring admin use polkit; destructive actions confirm and list what changes.
+
+## Settings, configuration and dotfiles
+
+Settings are plain files under `~/.config/tom`, `~/.config/hypr` and standard app paths. The Settings window and CLI share one engine and two-way sync; symlinks are preserved for dotfiles workflows.
+
+```bash
+tom settings list|get|set|reset|apply|show
+tom settings path|edit|diff|refresh
+```
+
+`tom config` aliases are not used; use `tom settings`. `tom settings diff` returns status 0 when identical, 1 when different, 2 on error. `refresh` backs up changed files as `.bak.<timestamp>`. `TOM_TARGET_ROOT` and `TOM_CONFIG_DEFAULTS_DIR` redirect writes/defaults in staging and tests. Default Hyprland config is seeded from `/etc/skel/.config/hypr`; user files live in `~/.config/hypr`.
+
+## Keyboard and shortcuts
+
+Super behaves like the primary modifier (Command position). Choose physical placement with `tom keyboard super-position alt|win` (`alt` is next to the space bar; `win` is on the Windows-logo key). Presets: `tom keyboard preset modern|classic`; inspect or change with `tom keyboard show|list|cheatsheet|bind|reset|apply`; bindings are stored under `~/.config/tom/keybindings/`. Useful shortcuts include Super+Space (search), Super+Escape (menu), Super+Shift+C (Action Center), Super+Ctrl+Q (lock).
+
+## Lock screen, Action Center and pickers
+
+`tom lock` locks all displays through ext-session-lock and PAM; the lock screen includes a masked password field and contrast-safe colors. The Action Center combines quick toggles, brightness/volume sliders, system actions, notifications and calendar. Wi-Fi, Bluetooth, Sound, Power and display pickers provide inline connection/device flows with keyboard and focus support.
+
+## Updates and recovery
+
+`tom update check|status|channel|apply|rollback` is the one update path. `apply` snapshots with Snapper first, updates Arch and `[tom]` packages, runs migrations/hooks and records `update-run.json`; rollback restores a snapshot. Channels are stable, edge and dev; `channel_used` reports whether the shipped `updates.conf` channel is active in `/etc/pacman.d/tom.conf`. Use `--yes` for non-interactive rollback; direct `pacman -Syu` is guarded.
+
+## Language and translations
+
+`language.locale` selects the interface language; `language.conf` and Welcome/Settings update it live. English is the base and Tiếng Việt (Vietnamese) is complete; missing strings fall back to English. `tom i18n locales|list|missing|translate|format|validate` works offline on CLI catalogs; shell catalogs live under `shell/i18n/`.
+
+## Accessibility and keyboard focus
+
+Controls have accessible names; focus rings use the accent color. Tab/Shift+Tab move focus, arrows move within lists, Escape cancels or closes, and focus returns to the opener. Accessibility guidance exists, but full screen-reader/assistive technology support has not been verified.
+
+## Help and diagnostics
+
+`tom help`, `tom help-show <topic|diagnostics|manual>` and `tom help-diagnostics [--json]` open offline help topics (`shell/help/topics.json`), the manual reader, or a support report. Copy diagnostics writes the report locally; it sends nothing over the network. The report summarizes system, hardware, updates, connection and `/var/log/pacman.log` changes without secrets.
+
+## Hardware and platform support
+
+`tom rollcall [--json]` reports platform, graphics, network, audio, camera, fingerprint, TPM, power, storage and hints; `tom hw platform` prints the platform (`x86`, `aarch64`, `aarch64-apple`, `aarch64-qualcomm`, `aarch64-n1x`, `aarch64-gb10`; Apple Silicon reports `apple_silicon`). `tom hw refresh` re-detects and applies matching changes; `tom hw preflight` checks host readiness; `tom system info` summarizes the system.
+
+Hardware setup: `tom apply hardware` applies leaves or queues deferred provisioning on image builds; `tom provision hardware` consumes the queue on first boot; `tom boot rebuild` regenerates initramfs/UKI. Optional kernel/driver/firmware meta packages (`tom-kernel-*`, `tom-drivers-*`, `tom-firmware-*`) exist per architecture; hardware drivers stay in candidate lists and install only when matched. Real bare-metal validation remains pending for most hardware.
+
+## Branding exports
+
+The selected final Tom logo is `concept-paw-beans` (`selected_concept: concept-paw-beans`, `final_logo_selected`). `tom brand export` / `tom brand-export` writes deterministic SVG/PNG exports (16, 32, 64, 128, 256, 512, 1024 px; wordmarks; 40x20 layout; `contact-sheet.svg`, `index.md`, `manifest.json`) and `--check` verifies them. Rendering may use the built-in renderer, `rsvg-convert` or `inkscape`.
+
+## Known limitations and real blockers
+
+- The Alpine-derived preview is not the final Arch desktop; full ISO install/boot evidence is tracked in project status.
+- Real `makepkg` package builds, signed repository production and `pacman-key` flows need an Arch host; fixture tests cover the logic.
+- Bare-metal hardware validation (x86_64, Apple Silicon, Wi-Fi/Bluetooth/GPU/audio/suspend/lid/touchpad, TPM2/PIN, Secure Boot) is pending.
+- QML runtime tests need `TOM_QML_PYTHON` with PySide6.
+- Some UI and media limits remain: OCR can misread highlighted words, screen recording has no audio, external-display brightness is unsupported, and the installer has no GUI.
+- `tom reinstall configs` restores shipped defaults; clipboard history and some shell polish items remain open.
+
+## Command reference
+
+```text
+tom version | help [command] | help-show <topic|diagnostics|manual>
+tom help-diagnostics [--json] | system info [--json]
+tom settings list|get|set|reset|apply|show|path|edit|diff|refresh
+tom style list|show|set ; tom theme list|show|set|apply
+tom cursor build|install|remove|status
+tom lock ; tom welcome
+tom keyboard show|super-position|preset|cheatsheet|list|bind|reset|apply
+tom catalog | app search|install|remove | catalog list|plan|install|remove|status
+tom modules list|plan|add|remove|apply ; module list|show|plan|add|remove|apply
+tom rollcall [--json] ; tom hw platform|refresh|preflight
+tom apply hardware ; tom provision hardware ; tom boot rebuild|chain
+tom lifecycle dispatch ; tom audio tuning ; tom capture webcam-list
+tom update check|status|channel|apply|rollback
+tom i18n locales|list|missing|translate|format|validate
+tom brand export
+tom package render|build ; tom repo build ; tom mirror build ; tom repo catalog-index
+tom root build ; tom live build ; tom iso build|verify ; tom installer ; tom macos installer
+tom release ...
+```
+
+Use `tom help <command>` for usage details. The repository's `docs/development.md` covers host setup, testbed and release development.

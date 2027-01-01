@@ -1,0 +1,31 @@
+#!/usr/bin/ash
+# Runtime hook for a busybox initramfs (the live ISO). The systemd hook path
+# starts the same session and handoff through tom-splash.service and
+# tom-splash-late.service.
+# /usr/share/tom/default/splash/LICENSE.MIT).
+
+run_hook() {
+  local run=/run/tom-splash
+
+  [ "$(getarg splash)" = "y" ] || return 0
+  case " $(cat /proc/cmdline) " in
+    *" plymouth.enable=0 "*) return 0 ;;
+  esac
+
+  mkdir -m 0700 -p "$run"
+  /usr/lib/tom-splash/session </dev/null >"$run/session.log" 2>&1 &
+  # session writes its own pid; wait for it so a client right after finds it.
+  i=0
+  while [ ! -s "$run/session.pid" ] && [ "$i" -lt 20 ]; do
+    sleep 0.01
+    i=$((i + 1))
+  done
+}
+
+run_latehook() {
+  /usr/lib/tom-splash/late
+}
+
+run_emergencyhook() {
+  /usr/lib/tom-splash/stop
+}

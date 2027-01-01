@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# tom:summary=List, validate, translate and format string catalogs
+# tom:args=<command> [args...]
+# tom:examples=tom i18n list --locale vi | tom i18n t update.check.offline --locale vi
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+exec python3 "$ROOT/lib/tom/i18n.py" "$@"

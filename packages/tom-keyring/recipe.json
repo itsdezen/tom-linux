@@ -1,0 +1,24 @@
+{
+  "name": "tom-keyring",
+  "pkgrel": 1,
+  "description": "Tom package signing keyring, pacman keyring scriptlet and populate hook",
+  "url": "https://github.com/itsdezen/tom-linux",
+  "arch": [
+    "any"
+  ],
+  "license": [
+    "MIT"
+  ],
+  "depends": [
+    "bash",
+    "gnupg",
+    "pacman"
+  ],
+  "provides": [
+    "tom-pacman-keyring"
+  ],
+  "conflicts": [
+    "tom-keyring-git"
+  ],
+  "install": "tom-keyring.install"
+}

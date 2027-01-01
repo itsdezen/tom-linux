@@ -1,0 +1,9 @@
+#!/bin/bash
+
+# tom:summary=Detect ASUS ExpertBook B9406 laptops on Intel Panther Lake.
+# tom:args=
+# tom:hidden=true
+
+dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+"$dir/tom-hw-match" "B9406" || exit 1
+"$dir/tom-hw-intel-ptl"

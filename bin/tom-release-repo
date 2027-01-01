@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# tom:summary=Build the signed static Tom package repository and channel manifest.
+# tom:args=--packages-dir DIR --output DIR [--channel stable|edge|dev] [--sign-key FPR] [--iso FILE]
+# tom:examples=tom release-repo --packages-dir build/pkgs --output build/release-repo --sign-key FPR
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+exec python3 "$ROOT/lib/tom/release_repo.py" "$@"

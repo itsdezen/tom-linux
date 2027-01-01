@@ -1,0 +1,138 @@
+#!/bin/bash
+# Build the early bootable Tom Preview ISO from the pinned Alpine aarch64
+# kernel/initramfs input plus the Tom Preview Go framebuffer UI/installer.
+# Artifacts go to testbed/cache/ (gitignored).
+
+set -euo pipefail
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+export COPYFILE_DISABLE=1
+
+TESTBED_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+PROJECT_ROOT=$(cd -- "$TESTBED_DIR/.." && pwd)
+CACHE_DIR=${TOM_TESTBED_CACHE:-$TESTBED_DIR/cache}
+ALPINE_ISO_NAME=alpine-virt-3.25.1-aarch64.iso
+ALPINE_ISO_SHA256=cf1d3e11b10a910f56c09f5c72209f895ad568cc1bf05518958c3d1675bd4ebd
+ALPINE_ISO="$CACHE_DIR/$ALPINE_ISO_NAME"
+OUT_ISO="$CACHE_DIR/tom-preview-aarch64.iso"
+
+die() { echo "tom-build-preview: $*" >&2; exit 1; }
+have() { command -v "$1" >/dev/null 2>&1; }
+
+for tool in go xorriso mformat mmd mcopy bsdtar cpio gzip shasum; do
+  have "$tool" || die "missing host tool: $tool"
+done
+
+if [[ ! -f $ALPINE_ISO ]]; then
+  echo "pinned Alpine input missing; fetching with tom-testbed fetch-smoke..."
+  "$TESTBED_DIR/bin/tom-testbed" fetch-smoke
+fi
+actual_sha=$(shasum -a 256 "$ALPINE_ISO" | awk '{print $1}')
+[[ $actual_sha == "$ALPINE_ISO_SHA256" ]] || die "Alpine input checksum mismatch: got $actual_sha"
+
+mkdir -p "$CACHE_DIR"
+WORK=$(mktemp -d "$CACHE_DIR/.preview-build.XXXXXX")
+trap 'rm -rf "$WORK"' EXIT
+mkdir -p "$WORK/extract"
+
+for path in boot/vmlinuz-virt boot/initramfs-virt boot/modloop-virt boot/grub/efi.img efi/boot/bootaa64.efi; do
+  bsdtar -xf "$ALPINE_ISO" -C "$WORK/extract" "$path"
+done
+chmod u+w "$WORK/extract/boot/grub/efi.img"
+
+echo "== building Tom Preview UI (linux/arm64 static) =="
+(
+  cd "$PROJECT_ROOT/preview"
+  GOOS=linux GOARCH=arm64 CGO_ENABLED=0 GOCACHE="$WORK/gocache" \
+    go build -trimpath -ldflags="-s -w" -o "$WORK/tom-preview" .
+)
+[[ -x $WORK/tom-preview ]] || die "Go build did not produce tom-preview"
+
+echo "== extracting base initramfs modules =="
+mkdir -p "$WORK/base-initramfs"
+(
+  cd "$WORK/base-initramfs"
+  gzip -dc "$WORK/extract/boot/initramfs-virt" | cpio -idmu 2>/dev/null
+)
+find "$WORK/base-initramfs" -name '._*' -delete 2>/dev/null || true
+
+prepare_initramfs_root() {
+  local dest=$1 mode=$2
+  rm -rf "$dest"
+  cp -a "$WORK/base-initramfs" "$dest"
+  cp "$WORK/tom-preview" "$dest/usr/bin/tom-preview"
+  chmod 0755 "$dest/usr/bin/tom-preview"
+  cp "$PROJECT_ROOT/preview/init.sh" "$dest/init"
+  chmod 0755 "$dest/init"
+  printf '%s\n' "$mode" >"$dest/etc/tom-preview-mode"
+  cp "$WORK/extract/boot/modloop-virt" "$dest/modloop-virt"
+}
+
+pack_initramfs() {
+  local root=$1 out=$2
+  (
+    cd "$root"
+    find . -print | LC_ALL=C sort | cpio -o -H newc 2>/dev/null | gzip -9n >"$out"
+  )
+}
+
+echo "== building installed initramfs =="
+prepare_initramfs_root "$WORK/installed-root" installed
+pack_initramfs "$WORK/installed-root" "$WORK/initramfs-installed"
+
+echo "== building installed ESP payload =="
+cat >"$WORK/grub-installed.cfg" <<'EOF'
+set timeout=0
+set default=0
+menuentry "Tom Preview (installed)" {
+    linux /boot/vmlinuz-virt quiet console=ttyAMA0 tom.mode=installed
+    initrd /boot/initramfs-tom-preview
+}
+EOF
+
+dd if=/dev/zero of="$WORK/esp.img" bs=1m count=64 2>/dev/null
+mformat -i "$WORK/esp.img" -F -v TOM_PREVIEW ::
+mmd -i "$WORK/esp.img" ::/EFI ::/EFI/BOOT ::/boot ::/boot/grub
+mcopy -i "$WORK/esp.img" "$WORK/extract/efi/boot/bootaa64.efi" ::/EFI/BOOT/BOOTAA64.EFI
+mcopy -i "$WORK/esp.img" "$WORK/extract/boot/vmlinuz-virt" ::/boot/vmlinuz-virt
+mcopy -i "$WORK/esp.img" "$WORK/initramfs-installed" ::/boot/initramfs-tom-preview
+mcopy -i "$WORK/esp.img" "$WORK/grub-installed.cfg" ::/boot/grub/grub.cfg
+gzip -9n -c "$WORK/esp.img" >"$WORK/installed-esp.img.gz"
+[[ $(stat -f%z "$WORK/esp.img" 2>/dev/null || stat -c%s "$WORK/esp.img") -eq 67108864 ]] ||
+  die "ESP payload must be exactly 64 MiB (matches installer GPT layout)"
+
+echo "== building live installer initramfs =="
+prepare_initramfs_root "$WORK/live-root" live
+mkdir -p "$WORK/live-root/tom"
+cp "$WORK/installed-esp.img.gz" "$WORK/live-root/tom/installed-esp.img.gz"
+pack_initramfs "$WORK/live-root" "$WORK/initramfs-live"
+
+echo "== building live preview ISO =="
+mkdir -p "$WORK/isoroot/boot/grub" "$WORK/isoroot/efi/boot"
+cp "$WORK/extract/boot/vmlinuz-virt" "$WORK/isoroot/boot/vmlinuz-virt"
+cp "$WORK/initramfs-live" "$WORK/isoroot/boot/initramfs-tom-preview"
+cp "$WORK/extract/boot/grub/efi.img" "$WORK/isoroot/boot/grub/efi.img"
+cp "$WORK/extract/efi/boot/bootaa64.efi" "$WORK/isoroot/efi/boot/bootaa64.efi"
+cat >"$WORK/isoroot/boot/grub/grub.cfg" <<'EOF'
+set timeout=0
+set default=0
+menuentry "Tom Preview" {
+    linux /boot/vmlinuz-virt quiet console=ttyAMA0 tom.mode=live
+    initrd /boot/initramfs-tom-preview
+}
+EOF
+
+xorriso -as mkisofs -r -J -V TOM_PREVIEW \
+  -e boot/grub/efi.img -no-emul-boot \
+  -o "$WORK/tom-preview-aarch64.iso" "$WORK/isoroot" >/dev/null
+
+torito=$(xorriso -indev "$WORK/tom-preview-aarch64.iso" -report_el_torito plain 2>/dev/null || true)
+grep -q 'UEFI' <<<"$torito" || die "generated ISO is not UEFI El Torito bootable"
+
+final_sha=$(shasum -a 256 "$WORK/tom-preview-aarch64.iso" | awk '{print $1}')
+mv "$WORK/tom-preview-aarch64.iso" "$OUT_ISO"
+printf '%s  %s\n' "$final_sha" "$(basename -- "$OUT_ISO")" >"$OUT_ISO.sha256"
+
+echo "ok - built $OUT_ISO"
+echo "size: $(du -h "$OUT_ISO" | awk '{print $1}')"
+echo "sha256: $final_sha"
+echo "try it: testbed/bin/tom-testbed play"

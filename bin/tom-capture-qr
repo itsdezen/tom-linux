@@ -1,0 +1,46 @@
+#!/bin/bash
+
+# tom:summary=Decode a QR code from a screenshot region
+# tom:args=
+# tom:examples=tom capture qr
+
+set -uo pipefail
+
+say() {
+  if command -v notify-send >/dev/null 2>&1; then
+    notify-send -a Tom -u critical "$1" "${2:-}" 2>/dev/null || true
+  else
+    hyprctl notify 3 5000 0 "$1 ${2:-}" >/dev/null 2>&1 || true
+  fi
+}
+
+for tool in hyprpicker slurp grim zbarimg wl-copy; do
+  if ! command -v "$tool" >/dev/null 2>&1; then
+    say "No QR code read" "This needs $tool, which is not installed."
+    exit 1
+  fi
+done
+
+freeze_pid=""
+cleanup_freeze() {
+  [[ -n $freeze_pid ]] && kill "$freeze_pid" 2>/dev/null || true
+}
+trap cleanup_freeze EXIT
+
+hyprpicker -r -z >/dev/null 2>&1 &
+freeze_pid=$!
+sleep 0.1
+selection=$(slurp 2>/dev/null) || selection=""
+[[ -n $selection ]] || exit 0
+
+# Decode QR codes only. Leaving other symbologies enabled lets dense screen
+# content false-positive as an EAN or Code 39 barcode and take over clipboard.
+result=$(grim -g "$selection" - | zbarimg -q --raw -Sdisable -Sqrcode.enable - 2>/dev/null) || result=""
+
+if [[ -z $result ]]; then
+  say "No QR code found" "Select a region containing a QR code"
+  exit 1
+fi
+
+printf '%s' "$result" | wl-copy --sensitive
+say "QR code copied to clipboard"

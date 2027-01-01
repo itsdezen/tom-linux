@@ -1,0 +1,29 @@
+{
+  "id": "containers-podman",
+  "name": "Containers (Podman)",
+  "description": "Rootless Podman, Buildah and Skopeo as an online-only alternative to Docker.",
+  "category": "system",
+  "provides": [
+    "containers.engine"
+  ],
+  "conflicts": [
+    "containers"
+  ],
+  "packages": [
+    "podman",
+    "podman-compose",
+    "buildah",
+    "skopeo",
+    "slirp4netns",
+    "fuse-overlayfs",
+    "passt"
+  ],
+  "services": {
+    "enable": [],
+    "disable": []
+  },
+  "hooks": [],
+  "offline": false,
+  "size": "~350 MB",
+  "recommended": false
+}

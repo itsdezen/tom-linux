@@ -1,0 +1,30 @@
+#!/bin/bash
+
+# tom:summary=Open Help, optionally at a topic or the user manual
+# tom:args=[<topic>|manual|diagnostics]
+# tom:examples=tom-help-show | tom-help-show updates | tom-help-show manual | tom-help-show diagnostics
+# tom:hidden=true
+
+# Hidden from the root `tom help` list, because `tom help <word>` explains
+# commands; `tom help help` lists it and the router runs `tom help-show` and
+# `tom help help-show`.
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+
+(($# <= 1)) || tom_die "usage: tom-help-show [<topic>|manual|diagnostics]"
+target=${1:-}
+topics=$ROOT/shell/help/topics.json
+read_here="the topics are in $topics"
+[[ $target != manual ]] || read_here="the manual is in $ROOT/docs/manual.md"
+if [[ -n $target && $target != diagnostics && $target != manual ]] && ! jq -e --arg id "$target" 'any(.topics[]; .id == $id)' "$topics" >/dev/null; then
+  tom_die "no such topic: $target (choose from: $(jq -r '[.topics[].id, "manual", "diagnostics"] | join(", ")' "$topics"))"
+fi
+command -v quickshell >/dev/null || tom_die "the desktop shell is not installed (quickshell)"
+if ! page=$(quickshell ipc -p "$ROOT/shell" call shell help "$target" 2>/dev/null) || [[ -z $page ]]; then
+  tom_die "the desktop shell is not running; $read_here"
+fi
+echo "help: $page"

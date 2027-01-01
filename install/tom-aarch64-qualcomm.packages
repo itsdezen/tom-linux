@@ -1,0 +1,8 @@
+# Qualcomm Snapdragon additions, composed after tom-base.packages and
+# tom-aarch64.packages for platform aarch64-qualcomm only. Hardware-specific
+# packages such as vulkan-freedreno and pipewire-libcamera stay in the hardware
+# candidate lists and are selected by install/hardware leaves.
+linux-firmware-qcom           # Qualcomm firmware blobs required by Snapdragon laptops
+qcom-firmware-extract         # copies vendor-signed GPU/DSP firmware from the Windows partition
+systemd-ukify                 # builds Unified Kernel Images with per-board device trees
+systemd-stub-tom              # Tom-patched systemd-stub with device-tree section room for many boards

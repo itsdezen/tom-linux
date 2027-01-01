@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "id": "custom",
+  "name": "Custom",
+  "description": "Choose the offline modules to include; none are selected by default.",
+  "module_selection": "explicit",
+  "default": false
+}

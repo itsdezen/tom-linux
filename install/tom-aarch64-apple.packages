@@ -1,0 +1,9 @@
+# Apple Silicon additions, composed after tom-base.packages and
+# tom-aarch64.packages for platform aarch64-apple only. Never used on Intel
+# Macs or other aarch64 machines.
+tom-apple                     # Tom Apple Silicon platform runtime package
+tom-apple-boot                # Apple Silicon boot chain integration (m1n1/U-Boot/Asahi boot flow)
+aurora-bless                  # selects the next startup volume (macOS or Tom) from Linux
+avd-fw                        # Apple Video Decoder firmware for hardware video decode
+libva-v4l2_request-avd        # VA-API driver backed by Apple VideoToolbox/AVD
+widevine                      # Widevine CDM support for DRM streaming

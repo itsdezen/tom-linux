@@ -1,0 +1,55 @@
+#!/bin/bash
+
+# tom:summary=Install the built tom-cursors theme for this user
+# tom:args=[--dry-run] [<theme directory>]
+# tom:examples=tom cursor install | tom cursor install --dry-run | tom cursor install /tmp/tom-cursors
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/theme-files.sh
+source "$ROOT/lib/tom/theme-files.sh"
+# shellcheck source=../lib/tom/config-edit.sh
+source "$ROOT/lib/tom/config-edit.sh"
+# shellcheck source=../lib/tom/cursor.sh
+source "$ROOT/lib/tom/cursor.sh"
+
+dry_run=0
+bundle=""
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run) dry_run=1 ;;
+    -*) tom_die "cursor install: unknown argument: $arg" ;;
+    *)
+      [[ -z $bundle ]] || tom_die "usage: tom cursor install [--dry-run] [<theme directory>]"
+      bundle=${arg%/}
+      ;;
+  esac
+done
+
+tom_user_paths_init
+bundle=${bundle:-$TOM_CURSOR_BUNDLE}
+tom_cursor_bundle_check "$bundle" || exit 1
+icons=$(tom_cursor_user_dir)
+target=$icons/tom-cursors
+tom_cursor_owned "$target" || exit 1
+if [[ -e $target ]] && tom_cursor_same "$bundle" "$target"; then
+  echo "no changes"
+  exit 0
+fi
+verb=create
+[[ ! -e $target ]] || verb=update
+if ((dry_run)); then
+  echo "$verb $target"
+  exit 0
+fi
+mkdir -p -- "$icons" || tom_die "cursor install: cannot write to $icons"
+work=$(mktemp -d "$icons/.tom-cursors.XXXXXX") || tom_die "cursor install: cannot write to $icons"
+trap 'rm -rf "$work"' EXIT
+# -R keeps the links between names.
+cp -R -- "$bundle" "$work/new" || tom_die "cursor install: cannot copy $bundle"
+tom_cursor_swap "$work/new" "$target" || tom_die "cursor install: cannot replace $target"
+echo "installed: $target"
+tom_theme_session

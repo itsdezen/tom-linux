@@ -1,0 +1,14 @@
+# A failed populate must be visible: pacman reports a failing scriptlet, and
+# without these keys the Tom repository cannot be verified.
+post_install() {
+  if [ ! -s /etc/pacman.d/gnupg/pubring.gpg ] && [ ! -s /etc/pacman.d/gnupg/pubring.kbx ]; then
+    echo "tom-keyring: the pacman keyring is not initialized; run" >&2
+    echo "  pacman-key --init && pacman-key --populate tom" >&2
+    return 1
+  fi
+  pacman-key --populate tom
+}
+
+post_upgrade() {
+  post_install "$@"
+}

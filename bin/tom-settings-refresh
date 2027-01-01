@@ -1,0 +1,83 @@
+#!/bin/bash
+
+# tom:summary=Reset one config file from its shipped default
+# tom:args=[--dry-run] [--yes] <name>
+# tom:examples=tom settings refresh hyprland.lua | tom settings refresh --yes keyboard.conf
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/theme-files.sh
+source "$ROOT/lib/tom/theme-files.sh"
+# shellcheck source=../lib/tom/config-helpers.sh
+source "$ROOT/lib/tom/config-helpers.sh"
+
+dry_run=0
+yes=0
+names=()
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run) dry_run=1 ;;
+    --yes) yes=1 ;;
+    -*) tom_die "settings refresh: unknown argument: $arg" ;;
+    *) names+=("$arg") ;;
+  esac
+done
+((${#names[@]} == 1)) || tom_die "usage: tom settings refresh [--dry-run] [--yes] <name>"
+
+tom_config_init
+tom_config_resolve "${names[0]}" || exit 1
+user=$TOM_CONFIG_USER
+default=$TOM_CONFIG_DEFAULT
+if [[ ! -f $default ]]; then
+  tom_die "no shipped default for $TOM_CONFIG_NAME: $default"
+fi
+if [[ ! -r $default ]]; then
+  tom_die "shipped default is not readable: $default"
+fi
+default_real=$(tom_config_default_real_path "$default") || exit 1
+[[ -f $default_real ]] || tom_die "shipped default is not a regular file: $default"
+user_real=$(tom_resolve_file "$user") || exit 1
+live=0
+[[ -e $user_real ]] && live=1
+if ((live)) && tom_same_text "$user_real" "$default_real"; then
+  echo "no changes"
+  exit 0
+fi
+if ((dry_run)); then
+  if ((live)); then
+    printf 'would reset %s from %s\n' "$TOM_CONFIG_NAME" "$default"
+  else
+    printf 'would create %s from %s\n' "$user" "$default"
+  fi
+  exit 0
+fi
+if ((!yes)); then
+  [[ -t 0 ]] || tom_die "not refreshed; add --yes to confirm"
+  read -r -p "Reset $TOM_CONFIG_NAME from $default? A backup is kept. [y/N] " answer
+  [[ $answer == [yY]* ]] || tom_die "not refreshed"
+fi
+
+tom_work_dir_init
+backup=""
+if ((live)); then
+  stamp=$(date +%Y%m%d-%H%M%S)
+  backup="$user.bak.$stamp"
+  if [[ -e $backup || -L $backup ]]; then
+    n=1
+    while [[ -e $backup.$n || -L $backup.$n ]]; do n=$((n + 1)); done
+    backup="$backup.$n"
+  fi
+  tom_work_file
+  tom_user_file_copy "$user" "$REPLY" || exit 1
+  tom_stage "$backup" "$REPLY"
+fi
+tom_stage "$user" "$default_real"
+tom_staged_commit 0 || exit 1
+if [[ -n $backup ]]; then
+  printf 'refreshed %s (backup: %s)\n' "$TOM_CONFIG_NAME" "$backup"
+else
+  printf 'refreshed %s (created %s)\n' "$TOM_CONFIG_NAME" "$user"
+fi

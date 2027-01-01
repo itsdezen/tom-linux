@@ -1,0 +1,22 @@
+{
+  "id": "text-recognition",
+  "name": "Text recognition",
+  "description": "Copy English and Vietnamese text out of a picture on the screen, with Screenshot in the system menu.",
+  "category": "accessibility",
+  "provides": [
+    "capture.text"
+  ],
+  "packages": [
+    "tesseract",
+    "tesseract-data-eng",
+    "tesseract-data-vie"
+  ],
+  "services": {
+    "enable": [],
+    "disable": []
+  },
+  "hooks": [],
+  "offline": true,
+  "size": "~45 MB",
+  "recommended": false
+}

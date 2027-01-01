@@ -1,0 +1,32 @@
+#!/bin/bash
+
+# tom:summary=Ask the package servers for updates, without installing any
+# tom:args=
+# tom:examples=tom update check
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/update.sh
+source "$ROOT/lib/tom/update.sh"
+
+(($# == 0)) || tom_die "update check: unknown argument: $1"
+
+# Status 2: the package servers could not be reached.
+tom_update_init
+tom_update_check || exit $?
+count=$(jq -r .count "$TOM_UPDATE_RECORD")
+if [[ $count == 0 ]]; then
+  tom_i18n_t update.check.up_to_date
+  exit 0
+fi
+if [[ $count == 1 ]]; then
+  tom_i18n_t update.check.available_one
+else
+  tom_i18n_t update.check.available_many count="$count"
+fi
+while IFS=$'\t' read -r name from to held; do
+  suffix=""
+  [[ $held == 0 ]] || suffix=$(tom_i18n_t update.check.held_suffix)
+  tom_i18n_t update.check.package_line name="$name" from="$from" to="$to" suffix="$suffix"
+done < <(jq -r '.packages[] | [.name, .from, .to, (if .held then "1" else "0" end)] | @tsv' "$TOM_UPDATE_RECORD")

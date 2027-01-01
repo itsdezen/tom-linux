@@ -1,0 +1,48 @@
+#!/bin/bash
+
+# tom:summary=List settings and their values
+# tom:args=[--json] [<page>]
+# tom:examples=tom settings list | tom settings list keyboard | tom settings list --json
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/settings.sh
+source "$ROOT/lib/tom/settings.sh"
+
+json=0
+page=""
+for arg in "$@"; do
+  case "$arg" in
+    --json) json=1 ;;
+    -*)
+      echo "tom: settings list: unknown argument: $arg" >&2
+      exit 1
+      ;;
+    *)
+      if [[ -n $page ]]; then
+        echo "tom: usage: tom settings list [--json] [<page>]" >&2
+        exit 1
+      fi
+      page=$arg
+      ;;
+  esac
+done
+
+tom_settings_init
+if [[ -n $page ]]; then
+  page=$(tom_settings_page "$page") || exit 1
+fi
+tom_settings_load || exit 1
+
+if ((json)); then
+  jq --arg page "$page" 'if $page == "" then . else
+    .pages |= map(select(.id == $page)) | .settings |= map(select(.page == $page)) end' "$TOM_SETTINGS_STATE"
+  exit 0
+fi
+jq -r --arg page "$page" '[.settings[] | select($page == "" or .page == $page) | .error // empty] | unique[]' \
+  "$TOM_SETTINGS_STATE" | sed 's/^/tom: warning: /' >&2
+while IFS=$'\t' read -r key value source; do
+  printf '%-32s %-24s %s\n' "$key" "$value" "$source"
+done < <(jq -r --arg page "$page" '.settings[] | select($page == "" or .page == $page)
+  | [.key, (if .value != null then .value else .default_label // "-" end | if type == "string" then . else tojson end), .source] | @tsv' "$TOM_SETTINGS_STATE")

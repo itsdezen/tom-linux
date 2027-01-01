@@ -1,0 +1,13 @@
+#!/bin/bash
+
+# tom:summary=Detect whether the computer has an AMD CPU.
+# tom:args=
+# tom:hidden=true
+
+dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=../lib/tom/hw.sh
+source "$dir/../lib/tom/hw.sh"
+
+cpuinfo=$(tom_hw_proc_path cpuinfo)
+vendor=$(grep -m1 '^vendor_id' "$cpuinfo" 2>/dev/null | cut -d: -f2 | tr -d ' ' || true)
+[[ $vendor == "AuthenticAMD" ]]

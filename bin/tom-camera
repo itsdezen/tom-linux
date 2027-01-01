@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# tom:summary=Control the tuned webcam's live image settings
+# tom:args=[--json] <status|brightness|gamma|contrast|saturation|warmth|tint|set|reset|watch> [value]
+# tom:examples=tom camera status | tom camera warmth 0.25 | tom camera brightness -- -0.10 | tom camera reset
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+exec python3 -B "$ROOT/lib/tom/camera.py" "$@"

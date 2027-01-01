@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# tom:summary=Export deterministic offline Tom branding assets for every logo concept.
+# tom:args=[--out DIR] [--source DIR] [--renderer builtin|rsvg-convert|inkscape] [--check] [--list]
+# tom:examples=tom brand-export | tom brand-export --check | tom brand-export --list
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+exec python3 "$ROOT/lib/tom/brand_export.py" "$@"

@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# tom:summary=Upload the signed Tom release repository and optional ISO to Cloudflare R2.
+# tom:args=--release-dir DIR [--bucket BUCKET] [--channel stable|edge|dev] [--iso FILE]
+# tom:examples=tom release-upload --release-dir build/release-repo --iso build/tom.iso
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+exec python3 "$ROOT/lib/tom/release_upload.py" "$@"

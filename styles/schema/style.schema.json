@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tom.example/schemas/style.schema.json",
+  "title": "Tom style pack",
+  "description": "Desktop appearance only. A style never selects or configures a window manager, bindings or window rules.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "description", "layout", "window", "defaults"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "maxLength": 64 },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "description": { "type": "string", "minLength": 1, "maxLength": 400 },
+    "components": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "No longer needed: every style has every surface. Read only for a style without the newer layout options.",
+      "items": { "type": "string", "enum": ["bar", "menu", "panels", "app-menu", "dock", "launcher", "search", "action-center", "notification-center", "notifications", "osd", "window-controls"] }
+    },
+    "layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bar", "dock", "launcher"],
+      "properties": {
+        "bar": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["position", "height", "start", "center", "end"],
+          "properties": {
+            "position": { "type": "string", "enum": ["top", "bottom"] },
+            "surface": { "type": "string", "enum": ["background", "surface", "surface_raised"], "description": "The color of the theme behind the bar." },
+            "height": { "type": "integer", "description": "16 to 96 px." },
+            "floating": { "type": "boolean", "description": "Whether it stands off the edge of the screen, with round corners." },
+            "start": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" } },
+            "center": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" } },
+            "end": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" } }
+          }
+        },
+        "dock": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["enabled", "position", "autohide", "icon_size"],
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "position": { "type": "string", "enum": ["bottom", "left", "right"] },
+            "autohide": { "type": "boolean" },
+            "icon_size": { "type": "integer", "description": "16 to 128 px." },
+            "launcher": { "type": "string", "enum": ["start", "end", "off"], "description": "Where the button of the app grid sits: start is left, or top of a vertical dock." },
+            "magnification": { "type": "integer", "description": "How large an icon under the pointer gets, 100 to 200 percent." },
+            "indicator": { "type": "string", "enum": ["dot", "line"], "description": "Mark of a running app." }
+          }
+        },
+        "launcher": { "type": "string", "enum": ["list", "grid", "grid-card"], "description": "A list, pages of icons over the whole screen, or the same in a panel." },
+        "search": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "position": { "type": "string", "enum": ["bar", "center", "upper"], "description": "Search, and questions: at the bar, in the center, or in the upper third." },
+            "layout": { "type": "string", "enum": ["compact", "spacious"], "description": "A dense list, or a large field with results under headings." }
+          }
+        },
+        "panel": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "attach": { "type": "string", "enum": ["edge", "item"], "description": "Panels stand at the start or end of the bar, or below the item that opened them." }
+          }
+        },
+        "osd": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "layout": { "type": "string", "enum": ["row", "card"] },
+            "position": { "type": "string", "enum": ["top", "top-end", "center", "bottom"] }
+          }
+        },
+        "switcher": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "group": { "type": "string", "enum": ["apps", "windows"], "description": "One entry for each app, or for each window." },
+            "show": { "type": "string", "enum": ["icons", "previews"], "description": "Icons, or pictures of the windows." }
+          }
+        },
+        "workspaces": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "show": { "type": "integer", "description": "How many the number-mode bar lists at once, up to 5; 0 uses 5." }
+          }
+        },
+        "lock": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "clock": { "type": "string", "enum": ["center", "upper"], "description": "The clock in the center, right above the user, or in the upper part of the screen." }
+          }
+        },
+        "notifications": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "center": { "type": "string", "enum": ["action-center", "panel"], "description": "Whether the notification center is a part of the Action Center or a panel of its own." },
+            "position": { "type": "string", "enum": ["top-start", "top", "top-end", "bottom-end"], "description": "Where they pop up." }
+          }
+        }
+      }
+    },
+    "tokens": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Shape, material and motion. The theme and then the shell fill in what is missing.",
+      "properties": {
+        "roundness": { "type": "integer", "description": "0 to 200 percent of the radii." },
+        "radius": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Radii at a roundness of 100.",
+          "properties": {
+            "window": { "type": "integer", "description": "Windows, 0 to 64 px." },
+            "panel": { "type": "integer", "description": "Panels and dialogs, 0 to 64 px." },
+            "card": { "type": "integer", "description": "Groups and tiles, 0 to 64 px." },
+            "menu": { "type": "integer", "description": "Menus, 0 to 64 px." },
+            "control": { "type": "integer", "description": "Buttons, 0 to 64 px." },
+            "field": { "type": "integer", "description": "Text fields, 0 to 64 px." },
+            "item": { "type": "integer", "description": "Rows, 0 to 64 px." },
+            "badge": { "type": "integer", "description": "Key caps and counters, 0 to 64 px." },
+            "dock": { "type": "integer", "description": "The dock, 0 to 64 px." }
+          }
+        },
+        "transparency": { "type": "boolean", "description": "Whether opacity applies. It also needs blur." },
+        "opacity": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "bar": { "type": "number", "description": "0.4 to 1." },
+            "panel": { "type": "number", "description": "0.4 to 1." },
+            "dock": { "type": "number", "description": "0.4 to 1." }
+          }
+        },
+        "motion": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "scale": { "type": "number", "description": "0 to 2 times the durations." },
+            "move": { "type": "boolean", "description": "Whether things move as well as fade." }
+          }
+        },
+        "size": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "menu": { "type": "integer", "description": "Width of the menu, 160 to 480 px." },
+            "panel": { "type": "integer", "description": "Width of side panels, 280 to 640 px." },
+            "search": { "type": "integer", "description": "Width of search, 320 to 960 px." },
+            "panel_gap": { "type": "integer", "description": "Distance of panels from the bar, 0 to 48 px." }
+          }
+        }
+      }
+    },
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["border", "gaps_in", "gaps_out", "shadow", "blur"],
+      "properties": {
+        "rounding": { "type": "string", "enum": ["none", "theme"], "description": "Older form of tokens.roundness, read only where that is missing: none is 0, theme is 100." },
+        "border": { "type": "string", "enum": ["none", "theme"], "description": "theme uses geometry.border_width." },
+        "gaps_in": { "type": "integer", "description": "0 to 100 px." },
+        "gaps_out": { "type": "integer", "description": "0 to 100 px." },
+        "shadow": { "type": "boolean" },
+        "blur": { "type": "boolean" }
+      }
+    },
+    "defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["theme"],
+      "properties": { "theme": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "Used only until the user chooses a theme." } }
+    }
+  }
+}

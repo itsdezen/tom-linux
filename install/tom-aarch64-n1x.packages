@@ -1,0 +1,8 @@
+# NVIDIA N1x additions, composed after tom-base.packages and
+# tom-aarch64.packages for platform aarch64-n1x only. The NVIDIA driver stack
+# (linux-tom-nvidia-open, nvidia-utils, libva-nvidia-driver,
+# nvidia-container-toolkit) lives in the hardware candidate lists and is
+# selected by install/hardware leaves; board-specific firmware stays with
+# model hardware setup.
+linux-tom-headers             # kernel headers needed by N1x DKMS/platform modules
+pciutils                      # lspci is used by N1x hardware diagnostics/probes

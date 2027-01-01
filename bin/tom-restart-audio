@@ -1,0 +1,25 @@
+#!/bin/bash
+
+# tom:summary=Restart sound for the current session, when it stopped working
+# tom:args=
+# tom:examples=tom restart audio
+
+# Apps that do not reconnect to PulseAudio have to be started again afterwards.
+
+set -euo pipefail
+
+(($# == 0)) || { echo "usage: tom restart audio" >&2; exit 2; }
+((EUID != 0)) || { echo "tom: run this as the user whose sound should restart, not as root" >&2; exit 1; }
+
+# The speaker tuning (tom-speaker-tuning.service) is part of PipeWire's service
+# and restarts with it.
+units=(pipewire.service wireplumber.service)
+if systemctl --user cat pipewire-pulse.service >/dev/null 2>&1; then units+=(pipewire-pulse.service); fi
+systemctl --user restart "${units[@]}"
+
+for ((try = 0; try < ${TOM_RESTART_AUDIO_TRIES:-40}; try++)); do
+  pactl info >/dev/null 2>&1 && exit 0
+  sleep "${TOM_RESTART_AUDIO_DELAY:-0.25}"
+done
+echo "tom: sound did not come back; see: systemctl --user status ${units[*]}" >&2
+exit 1

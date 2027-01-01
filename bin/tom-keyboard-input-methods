@@ -1,0 +1,21 @@
+#!/bin/bash
+
+# tom:summary=Choose the input methods to type with, such as Japanese or Vietnamese
+# tom:args=
+# tom:examples=tom keyboard input-methods
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/i18n.sh
+source "$ROOT/lib/tom/i18n.sh"
+
+(($# == 0)) || tom_die "usage: tom keyboard input-methods"
+command -v fcitx5-remote >/dev/null || tom_die "$(tom_i18n_t input.not_installed)"
+# 1 is off and 2 is on; anything else means that it is not running.
+[[ $(fcitx5-remote 2>/dev/null) == [12] ]] || tom_die "$(tom_i18n_t input.not_running)"
+
+export TOM_PATH=$ROOT PATH="$ROOT/bin:$PATH" PYTHONDONTWRITEBYTECODE=1
+exec python3 "$ROOT/default/input-methods/typing_setup.py" input

@@ -1,0 +1,86 @@
+#!/bin/bash
+
+# tom:summary=Show where the Super key sits and which shortcuts are used
+# tom:args=[--json]
+# tom:examples=tom keyboard show | tom keyboard show --json
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/theme-files.sh
+source "$ROOT/lib/tom/theme-files.sh"
+# shellcheck source=../lib/tom/config-edit.sh
+source "$ROOT/lib/tom/config-edit.sh"
+# shellcheck source=../lib/tom/keyboard.sh
+source "$ROOT/lib/tom/keyboard.sh"
+# shellcheck source=../lib/tom/keybindings.sh
+source "$ROOT/lib/tom/keybindings.sh"
+
+json=0
+for arg in "$@"; do
+  case "$arg" in
+    --json) json=1 ;;
+    *)
+      echo "tom: keyboard show: unknown argument: $arg" >&2
+      exit 1
+      ;;
+  esac
+done
+
+tom_user_paths_init
+config=$(tom_keyboard_config_file)
+position=$(tom_super_position_configured) || exit 1
+workspace_mode=$(tom_workspace_mode_configured) || exit 1
+workspace_mode_source=config
+if [[ -z $workspace_mode ]]; then
+  workspace_mode=$TOM_DEFAULT_WORKSPACE_MODE
+  workspace_mode_source=default
+fi
+source=config
+if [[ -z $position ]]; then
+  position=$TOM_DEFAULT_SUPER_POSITION
+  source=default
+fi
+option=""
+if [[ $position == alt ]]; then
+  option=$TOM_SUPER_SWAP_OPTION
+fi
+applied=$(tom_keyboard_applied "$position") || exit 1
+preset=$(tom_preset_configured) || exit 1
+preset_source=config
+if [[ -z $preset ]]; then
+  preset=$TOM_DEFAULT_PRESET
+  preset_source=default
+fi
+if [[ $applied == yes ]]; then
+  tom_work_dir_init
+  applied=$(tom_keybindings_applied "$preset") || exit 1
+fi
+
+if ((json)); then
+  jq -n --arg position "$position" --arg source "$source" --arg option "$option" \
+    --arg config "$config" --arg applied "$applied" \
+    --arg workspace_mode "$workspace_mode" --arg workspace_mode_source "$workspace_mode_source" \
+    --arg preset "$preset" --arg preset_source "$preset_source" --arg keybindings "$(tom_keybindings_dir)" '{
+      "super-position": $position,
+      source: $source,
+      "xkb-options": (if $option == "" then [] else [$option] end),
+      config: $config,
+      applied: ($applied == "yes"),
+      "workspace-mode": $workspace_mode,
+      "workspace-mode-source": $workspace_mode_source,
+      "shortcut-preset": $preset,
+      "shortcut-preset-source": $preset_source,
+      keybindings: $keybindings
+    }'
+  exit 0
+fi
+printf 'super-position: %s (%s)\n' "$position" "$source"
+printf 'workspace-mode: %s (%s)\n' "$workspace_mode" "$workspace_mode_source"
+printf 'xkb option: %s\n' "${option:-none}"
+printf 'config: %s\n' "$config"
+printf 'applied: %s\n' "$applied"
+printf 'shortcut-preset: %s (%s)\n' "$preset" "$preset_source"
+printf 'your shortcuts: %s/*.conf\n' "$(tom_keybindings_dir)"

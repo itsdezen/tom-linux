@@ -1,0 +1,53 @@
+#!/bin/bash
+
+# tom:summary=Check or install the template tools that were skipped, and how far that came
+# tom:args=[--json] | record <pending|offered|dismissed|installed|complete> | install [--yes]
+# tom:examples=tom welcome tools --json | tom welcome tools install --yes
+# tom:hidden=true
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/welcome.sh
+source "$ROOT/lib/tom/welcome.sh"
+
+usage() {
+  echo "tom: usage: tom welcome tools [--json] | record <pending|offered|dismissed|installed|complete> | install [--yes]" >&2
+}
+
+command=${1:-status}
+case "$command" in
+  --json | status | "")
+    (($# <= 2)) || { usage; exit 2; }
+    [[ -z ${2:-} || ${2:-} == --json ]] || { usage; exit 2; }
+    tom_welcome_init
+    if [[ $command == --json || ${2:-} == --json ]]; then
+      tom_welcome_tools_status_json
+    else
+      tom_welcome_tools_scan
+      state=$(tom_welcome_tools_state)
+      printf 'state: %s\n' "$state"
+      printf 'missing: %s\n' "$(tom_lines_inline "${TOM_WELCOME_TOOLS_MISSING:-}")"
+    fi
+    ;;
+  record)
+    (($# == 2)) || { usage; exit 2; }
+    tom_welcome_init
+    tom_welcome_tools_record "$2"
+    ;;
+  install)
+    if (( $# > 2 )) || { (( $# == 2 )) && [[ ${2:-} != --yes ]]; }; then usage; exit 2; fi
+    tom_welcome_init
+    tom_welcome_tools_install
+    ;;
+  install-root)
+    shift
+    tom_welcome_tools_install_root "$@"
+    ;;
+  *)
+    usage
+    exit 2
+    ;;
+esac

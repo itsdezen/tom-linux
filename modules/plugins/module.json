@@ -1,0 +1,27 @@
+{
+  "id": "plugins",
+  "name": "Hyprland plugins",
+  "description": "Community Hyprland plugins for window title bars, extra borders and focus effects; online-only.",
+  "category": "desktop",
+  "provides": [
+    "desktop.plugins"
+  ],
+  "packages": [
+    "hyprland-plugin-borders-plus-plus",
+    "hyprland-plugin-hyprbars",
+    "hyprland-plugin-hyprfocus"
+  ],
+  "aur": [
+    "hyprland-plugin-borders-plus-plus",
+    "hyprland-plugin-hyprbars",
+    "hyprland-plugin-hyprfocus"
+  ],
+  "services": {
+    "enable": [],
+    "disable": []
+  },
+  "hooks": [],
+  "offline": false,
+  "size": "~20 MB",
+  "recommended": false
+}

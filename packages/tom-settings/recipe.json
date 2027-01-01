@@ -1,0 +1,23 @@
+{
+  "name": "tom-settings",
+  "pkgrel": 1,
+  "description": "Tom Settings app and plain-file settings engine",
+  "url": "https://github.com/itsdezen/tom-linux",
+  "arch": [
+    "any"
+  ],
+  "license": [
+    "MIT"
+  ],
+  "depends": [
+    "tom",
+    "quickshell",
+    "jq"
+  ],
+  "provides": [
+    "tom-settings-app"
+  ],
+  "conflicts": [
+    "tom-settings-git"
+  ]
+}

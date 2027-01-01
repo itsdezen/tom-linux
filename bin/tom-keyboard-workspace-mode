@@ -1,0 +1,53 @@
+#!/bin/bash
+
+# tom:summary=Choose letter workspaces (work/entertain/random) or numbers (1-9)
+# tom:args=[--dry-run] <letters|numbers>
+# tom:examples=tom keyboard workspace-mode letters | tom keyboard workspace-mode numbers
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/theme-files.sh
+source "$ROOT/lib/tom/theme-files.sh"
+# shellcheck source=../lib/tom/config-edit.sh
+source "$ROOT/lib/tom/config-edit.sh"
+# shellcheck source=../lib/tom/keyboard.sh
+source "$ROOT/lib/tom/keyboard.sh"
+
+usage="usage: tom keyboard workspace-mode [--dry-run] <letters|numbers>"
+dry_run=0
+mode=""
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run) dry_run=1 ;;
+    -*)
+      echo "tom: keyboard workspace-mode: unknown argument: $arg" >&2
+      exit 1
+      ;;
+    *)
+      if [[ -n $mode ]]; then
+        echo "tom: $usage" >&2
+        exit 1
+      fi
+      mode=$arg
+      ;;
+  esac
+done
+if [[ -z $mode ]]; then
+  echo "tom: $usage" >&2
+  exit 1
+fi
+if ! tom_workspace_mode_valid "$mode"; then
+  echo "tom: workspace-mode must be letters or numbers, not '$mode'" >&2
+  exit 1
+fi
+
+tom_user_paths_init
+tom_work_dir_init
+tom_workspace_mode_stage_config "$mode" || exit 1
+tom_staged_commit "$dry_run" || exit 1
+if ((!dry_run)); then
+  echo "workspace-mode: $mode"
+fi

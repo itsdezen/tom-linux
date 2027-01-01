@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# tom:summary=Returns true when clamshell mode is active.
+# tom:args=
+# tom:hidden=true
+
+# Clamshell = lid closed while driving one or more external monitors.
+dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+
+"$dir/tom-hw-laptop-closed" && "$dir/tom-hw-external-monitors"

@@ -1,0 +1,396 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Tom installer configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "platform",
+    "profile",
+    "boot",
+    "encrypt",
+    "disk"
+  ],
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "platform": {
+      "type": "string",
+      "enum": [
+        "x86",
+        "aarch64",
+        "aarch64-apple",
+        "aarch64-qualcomm",
+        "aarch64-n1x",
+        "aarch64-gb10"
+      ]
+    },
+    "image_profile": {
+      "type": "string",
+      "enum": [
+        "desktop",
+        "cloud"
+      ]
+    },
+    "profile": {
+      "type": "string",
+      "enum": [
+        "recommended",
+        "custom",
+        "full"
+      ]
+    },
+    "modules": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "boot": {
+      "type": "string",
+      "enum": [
+        "systemd-boot",
+        "limine"
+      ]
+    },
+    "encrypt": {
+      "description": "Whoever answers the questions always gets LUKS2; false is for automation and tests.",
+      "type": "boolean"
+    },
+    "autologin": {
+      "description": "Start the desktop without a password after the disk was unlocked. null: yes with an encrypted disk, unless the TPM unlocks it without a PIN. true is refused there.",
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "default": null
+    },
+    "disk": {
+      "type": "string",
+      "pattern": "^/dev/"
+    },
+    "mountpoint": {
+      "type": "string",
+      "pattern": "^/"
+    },
+    "root_staging": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^/"
+    },
+    "hostname": {
+      "type": "string"
+    },
+    "user": {
+      "type": "string"
+    },
+    "full_name": {
+      "type": "string"
+    },
+    "password_hash_file": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "timezone": {
+      "type": "string"
+    },
+    "locale": {
+      "type": "string"
+    },
+    "keymap": {
+      "type": "string"
+    },
+    "xkb_layout": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "xkb_variant": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "language": {
+      "type": "string",
+      "enum": [
+        "en",
+        "af",
+        "az",
+        "id",
+        "ms",
+        "bs",
+        "ca",
+        "cs",
+        "cy",
+        "da",
+        "de",
+        "et",
+        "es",
+        "eu",
+        "fil",
+        "fr",
+        "ga",
+        "gl",
+        "hr",
+        "is",
+        "it",
+        "sw",
+        "lv",
+        "lt",
+        "hu",
+        "nl",
+        "nb",
+        "uz",
+        "pl",
+        "pt",
+        "pt-br",
+        "ro",
+        "sq",
+        "sk",
+        "sl",
+        "fi",
+        "sv",
+        "vi",
+        "tr",
+        "el",
+        "be",
+        "bg",
+        "kk",
+        "mk",
+        "mn",
+        "ru",
+        "sr",
+        "uk",
+        "ka",
+        "hy",
+        "he",
+        "ar",
+        "fa",
+        "ur",
+        "hi",
+        "mr",
+        "ne",
+        "bn",
+        "ta",
+        "te",
+        "si",
+        "th",
+        "lo",
+        "my",
+        "km",
+        "ko",
+        "ja",
+        "zh-cn",
+        "zh-tw"
+      ],
+      "default": "en"
+    },
+    "super_position": {
+      "type": "string",
+      "enum": [
+        "alt",
+        "win"
+      ],
+      "default": "alt"
+    },
+    "workspace": {
+      "type": "string",
+      "enum": [
+        "letters",
+        "numbers"
+      ],
+      "default": "letters"
+    },
+    "style": {
+      "type": "string",
+      "enum": [
+        "classic",
+        "sleek"
+      ],
+      "default": "classic"
+    },
+    "browser": {
+      "type": "string",
+      "enum": [
+        "firefox"
+      ],
+      "default": "firefox"
+    },
+    "terminal": {
+      "description": "foot is the only terminal option.",
+      "type": "string",
+      "enum": [
+        "foot"
+      ],
+      "default": "foot"
+    },
+    "font": {
+      "type": "string",
+      "enum": [
+        "jetbrains-mono",
+        "maple-mono",
+        "fantasque-sans-mono"
+      ],
+      "default": "fantasque-sans-mono"
+    },
+    "telex": {
+      "description": "The module vietnamese-telex, also without the Custom profile.",
+      "type": "boolean",
+      "default": false
+    },
+    "cjk_fonts": {
+      "description": "The module cjk-fonts, also without the Custom profile.",
+      "type": "boolean",
+      "default": false
+    },
+    "advanced": {
+      "description": "The terminal, for people who work in it.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "shell": {
+          "type": "string",
+          "enum": [
+            "zsh",
+            "bash",
+            "fish"
+          ],
+          "default": "zsh"
+        },
+        "tools": {
+          "description": "Offline shell tools; oh-my-zsh needs zsh; mise and other online extras are not part of the offline installer.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "starship",
+              "oh-my-zsh",
+              "fzf",
+              "zoxide",
+              "fastfetch",
+              "btop",
+              "tmux",
+              "lazygit",
+              "superfile",
+              "eza"
+            ]
+          },
+          "uniqueItems": true,
+          "default": []
+        },
+        "preset": {
+          "description": "Starting tool preset (UI helper); the explicit tools list is stored and installed. custom is used when the list does not match a preset.",
+          "type": "string",
+          "enum": [
+            "none",
+            "modern-shell",
+            "oh-my-zsh",
+            "terminal-essentials",
+            "custom"
+          ],
+          "default": "none"
+        }
+      }
+    },
+    "root_uuid": {
+      "type": "string"
+    },
+    "esp_uuid": {
+      "type": "string"
+    },
+    "luks_uuid": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "luks_passphrase_file": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "luks_tpm2_pin_file": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "base_tar": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "mirror": {
+      "type": "string"
+    },
+    "packages_mode": {
+      "type": "string",
+      "enum": [
+        "fixture",
+        "pacman"
+      ]
+    },
+    "luks": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "luks2"
+        },
+        "cipher": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]+$"
+        },
+        "pbkdf": {
+          "type": "string",
+          "enum": [
+            "argon2id",
+            "argon2i",
+            "pbkdf2"
+          ]
+        },
+        "unlock": {
+          "type": "string",
+          "enum": [
+            "passphrase",
+            "tpm2-pin",
+            "tpm2"
+          ]
+        }
+      }
+    },
+    "btrfs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "compress": {
+          "const": "zstd:3"
+        },
+        "subvolumes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "@",
+              "@home",
+              "@snapshots",
+              "@log"
+            ]
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "uniqueItems": true
+        }
+      }
+    }
+  }
+}

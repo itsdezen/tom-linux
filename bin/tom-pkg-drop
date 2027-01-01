@@ -1,0 +1,71 @@
+#!/bin/bash
+
+# tom:summary=Remove named packages that are installed, ignoring absent ones.
+# tom:args=[--dry-run] <packages...>
+# tom:hidden=true
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+env_tom_root=${TOM_ROOT:-}
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/backend.sh
+source "$ROOT/lib/tom/backend.sh"
+# shellcheck source=../lib/tom/pkg.sh
+source "$ROOT/lib/tom/pkg.sh"
+# shellcheck source=../lib/tom/boot.sh
+source "$ROOT/lib/tom/boot.sh"
+export TOM_REPO_ROOT=$ROOT
+
+if (( EUID != 0 )) && [[ -n $env_tom_root && $env_tom_root != "$ROOT" && -z ${TOM_TARGET_ROOT:-} ]]; then
+  export TOM_TARGET_ROOT=$env_tom_root
+fi
+
+dry_run=0
+packages=()
+while (($#)); do
+  case "$1" in
+    -n | --dry-run) dry_run=1 ;;
+    -h | --help)
+      sed -n '1,12p' "$0" | sed 's/^# \{0,1\}//'
+      exit 0
+      ;;
+    --) shift; packages+=("$@"); break ;;
+    -*) echo "tom: unknown package drop option: $1" >&2; exit 1 ;;
+    *) packages+=("$1") ;;
+  esac
+  shift
+done
+
+(( ${#packages[@]} > 0 )) || exit 0
+tom_pkg_validate_names "${packages[@]}" || exit 1
+tom_pkg_init || exit 1
+
+installed=$(tom_backend_installed)
+selected=()
+for package in "${packages[@]}"; do
+  tom_lines_contains "$installed" "$package" || continue
+  duplicate=0
+  if (( ${#selected[@]} > 0 )); then
+    for existing in "${selected[@]}"; do
+      [[ $existing == "$package" ]] && duplicate=1
+    done
+  fi
+  (( duplicate )) || selected+=("$package")
+done
+
+if (( ${#selected[@]} == 0 )); then
+  echo "no installed packages to remove"
+  exit 0
+fi
+
+if (( dry_run )); then
+  echo "would remove: ${selected[*]}"
+  exit 0
+fi
+
+tom_backend_remove "$(printf '%s\n' "${selected[@]}")"
+if [[ -n ${TOM_IMAGE_BOOT_REBUILD:-} ]]; then
+  tom_boot_request_rebuild || true
+fi

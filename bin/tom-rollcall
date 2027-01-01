@@ -1,0 +1,462 @@
+#!/bin/bash
+
+# tom:summary=Report this machine's hardware: platform, graphics, network, audio, camera, fingerprint, TPM, power, storage and hints.
+# tom:args=[--json]
+# tom:examples=tom rollcall | tom rollcall --json
+
+# Read-only hardware audit. Works with the same fixture roots as the tom-hw-*
+# predicates (TOM_PROC_ROOT, TOM_SYS_ROOT, TOM_IMAGE_ROOT, TOM_*_PATH); root
+# ignores fixture roots. It never modifies the system, powers devices up or
+# needs root, and the report omits serial numbers, MAC addresses, SSIDs and
+# user identifiers.
+
+set -uo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+BIN_DIR=$ROOT/bin
+# shellcheck source=../lib/tom/hw.sh
+source "$ROOT/lib/tom/hw.sh"
+
+usage() {
+  cat <<'USAGE'
+Usage: tom rollcall [--json]
+
+Print a read-only hardware report for this machine. --json emits the stable
+schema-1 report validated by lib/tom/hw-rollcall.schema.json.
+USAGE
+}
+
+json_mode=0
+while (($#)); do
+  case "$1" in
+    --json) json_mode=1 ;;
+    -h | --help) usage; exit 0 ;;
+    *)
+      echo "tom: unknown option: $1" >&2
+      usage >&2
+      exit 1
+      ;;
+  esac
+  shift
+done
+
+is_true() {
+  if "$@" >/dev/null 2>&1; then
+    printf 'true'
+  else
+    printf 'false'
+  fi
+}
+
+if platform=$("$BIN_DIR/tom-hw-platform" 2>/dev/null) && [[ -n $platform ]]; then
+  :
+else
+  platform=unknown
+fi
+
+vm_flag=$(is_true "$BIN_DIR/tom-hw-vm")
+vulkan_flag=$(is_true "$BIN_DIR/tom-hw-vulkan")
+nvidia_flag=$(is_true "$BIN_DIR/tom-hw-nvidia")
+nvidia_gsp_flag=$(is_true "$BIN_DIR/tom-hw-nvidia-gsp")
+nvidia_without_gsp_flag=$(is_true "$BIN_DIR/tom-hw-nvidia-without-gsp")
+intel_gpu_flag=$(is_true "$BIN_DIR/tom-hw-intel-gpu")
+amd_gpu_flag=$(is_true "$BIN_DIR/tom-hw-amd-gpu")
+apple_gpu_flag=$(is_true "$BIN_DIR/tom-hw-apple-gpu")
+mali_flag=$(is_true "$BIN_DIR/tom-hw-mali")
+intel_sof_flag=$(is_true "$BIN_DIR/tom-hw-intel-sof")
+webcam_flag=$(is_true "$BIN_DIR/tom-hw-webcam")
+fingerprint_flag=$(is_true "$BIN_DIR/tom-hw-fingerprint")
+tpm2_flag=$(is_true "$BIN_DIR/tom-hw-tpm2")
+battery_flag=$(is_true "$BIN_DIR/tom-hw-battery")
+laptop_flag=$(is_true "$BIN_DIR/tom-hw-laptop")
+
+# --- Apple Silicon device-tree identity --------------------------------------
+compatible_file=$(tom_hw_sys_path firmware/devicetree/base/compatible)
+if [[ ! -r $compatible_file ]]; then
+  compatible_file=$(tom_hw_proc_path device-tree/compatible)
+fi
+apple_compatible=()
+if [[ -r $compatible_file ]]; then
+  while IFS= read -r token; do
+    [[ -n $token ]] || continue
+    apple_compatible+=("$token")
+  done < <(tr '\0' '\n' <"$compatible_file")
+fi
+apple_board=""
+apple_soc=""
+for token in ${apple_compatible[@]+"${apple_compatible[@]}"}; do
+  [[ -n $apple_board ]] || [[ $token != apple,j* ]] || apple_board=$token
+  [[ -n $apple_soc ]] || [[ $token != apple,t* ]] || apple_soc=$token
+done
+apple_model=""
+model_file=$(tom_hw_sys_path firmware/devicetree/base/model)
+if [[ -r $model_file ]]; then
+  apple_model=$(tr -d '\0' <"$model_file" | head -n 1 | sed 's/[[:space:]]*$//')
+fi
+apple_present=false
+[[ $platform == "aarch64-apple" ]] && apple_present=true
+if (( ${#apple_compatible[@]} > 0 )); then
+  apple_compat_json=$(printf '%s\n' "${apple_compatible[@]}" | LC_ALL=C sort -u |
+    jq -R -s 'split("\n") | map(select(length > 0))')
+else
+  apple_compat_json='[]'
+fi
+apple_json=$(jq -n \
+  --argjson present "$apple_present" \
+  --argjson compatible "$apple_compat_json" \
+  --arg model "$apple_model" \
+  --arg board "$apple_board" \
+  --arg soc "$apple_soc" '
+  {
+    present: $present,
+    model: (if $model == "" then null else $model end),
+    board: (if $board == "" then null else $board end),
+    soc: (if $soc == "" then null else $soc end),
+    compatible: $compatible
+  }')
+
+# --- Graphics GPUs and DRM drivers -------------------------------------------
+pci_dir=$(tom_hw_env_path TOM_PCI_DEVICES_PATH "$(tom_hw_sys_path bus/pci/devices)")
+gpu_rows=()
+unknown_gpu_vendors=()
+if [[ -d $pci_dir ]]; then
+  shopt -s nullglob
+  pci_nodes=("$pci_dir"/*)
+  shopt -u nullglob
+  for device in ${pci_nodes[@]+"${pci_nodes[@]}"}; do
+    [[ -r $device/class ]] || continue
+    class=""
+    read -r class <"$device/class" || continue
+    [[ $class == 0x03* ]] || continue
+    vendor=unknown
+    [[ -r $device/vendor ]] && read -r vendor <"$device/vendor"
+    device_id=unknown
+    [[ -r $device/device ]] && read -r device_id <"$device/device"
+    driver=none
+    if [[ -L $device/driver ]]; then
+      link=$(readlink "$device/driver")
+      driver=${link##*/}
+    fi
+    gpu_rows+=("$vendor"$'\t'"$device_id"$'\t'"$class"$'\t'"$driver")
+    case "$vendor" in
+      0x10de | 0x8086 | 0x1002 | 0x106b) ;;
+      *) unknown_gpu_vendors+=("$vendor") ;;
+    esac
+  done
+fi
+
+gpus_json='[]'
+if (( ${#gpu_rows[@]} > 0 )); then
+  gpus_json=$(printf '%s\n' "${gpu_rows[@]}" | jq -R -s '
+    split("\n") | map(select(length > 0) | split("\t") |
+      {vendor: .[0], device: .[1], class: .[2], driver: .[3]})
+    | sort_by(.vendor, .device, .class)')
+else
+  gpus_json='[]'
+fi
+
+drm_dir=$(tom_hw_env_path TOM_DRM_PATH "$(tom_hw_sys_path class/drm)")
+drm_drivers=()
+if [[ -d $drm_dir ]]; then
+  shopt -s nullglob
+  drm_links=("$drm_dir"/*/device/driver)
+  shopt -u nullglob
+  for link in ${drm_links[@]+"${drm_links[@]}"}; do
+    [[ -L $link ]] || continue
+    target=$(readlink "$link")
+    drm_drivers+=("${target##*/}")
+  done
+fi
+drm_json='[]'
+if (( ${#drm_drivers[@]} > 0 )); then
+  drm_json=$(printf '%s\n' "${drm_drivers[@]}" | LC_ALL=C sort -u | jq -R -s 'split("\n") | map(select(length > 0))')
+fi
+
+gpu_unbound=0
+if (( ${#gpu_rows[@]} > 0 )); then
+  for row in "${gpu_rows[@]}"; do
+    IFS=$'\t' read -r _vendor _device _class row_driver <<<"$row"
+    [[ $row_driver == "none" ]] && gpu_unbound=1
+  done
+fi
+
+vendors_json=$(printf '{"nvidia":%s,"intel":%s,"amd":%s,"apple":%s,"mali":%s}' \
+  "$nvidia_flag" "$intel_gpu_flag" "$amd_gpu_flag" "$apple_gpu_flag" "$mali_flag")
+
+# --- Network interfaces ------------------------------------------------------
+net_dir=$(tom_hw_sys_path class/net)
+net_rows=()
+wifi_interface_count=0
+if [[ -d $net_dir ]]; then
+  shopt -s nullglob
+  net_nodes=("$net_dir"/*)
+  shopt -u nullglob
+  for iface in ${net_nodes[@]+"${net_nodes[@]}"}; do
+    name=${iface##*/}
+    [[ $name != "lo" ]] || continue
+    kind=other
+    if [[ -d $iface/wireless || -d $iface/phy80211 ]]; then
+      kind=wifi
+      wifi_interface_count=$((wifi_interface_count + 1))
+    elif [[ -r $iface/type ]]; then
+      iface_type=""
+      read -r iface_type <"$iface/type"
+      [[ $iface_type == "1" ]] && kind=ethernet
+    fi
+    driver=none
+    if [[ -L $iface/device/driver ]]; then
+      link=$(readlink "$iface/device/driver")
+      driver=${link##*/}
+    fi
+    net_rows+=("$name"$'\t'"$kind"$'\t'"$driver")
+  done
+fi
+net_json='[]'
+if (( ${#net_rows[@]} > 0 )); then
+  net_json=$(printf '%s\n' "${net_rows[@]}" | jq -R -s '
+    split("\n") | map(select(length > 0) | split("\t") |
+      {name: .[0], kind: .[1], driver: .[2]})
+    | sort_by(.name)')
+fi
+
+wifi_pci_count=0
+if [[ -d $pci_dir ]]; then
+  shopt -s nullglob
+  pci_nodes=("$pci_dir"/*)
+  shopt -u nullglob
+  for device in ${pci_nodes[@]+"${pci_nodes[@]}"}; do
+    [[ -r $device/class ]] || continue
+    class=""
+    read -r class <"$device/class" || continue
+    [[ $class == 0x0280* ]] && wifi_pci_count=$((wifi_pci_count + 1))
+  done
+fi
+
+# --- Audio -------------------------------------------------------------------
+sound_dir=$(tom_hw_sys_path class/sound)
+audio_rows=()
+if [[ -d $sound_dir ]]; then
+  shopt -s nullglob
+  sound_cards=("$sound_dir"/card*)
+  shopt -u nullglob
+  for card in ${sound_cards[@]+"${sound_cards[@]}"}; do
+    id=${card##*/}
+    if [[ -r $card/id ]]; then
+      read -r id <"$card/id"
+    fi
+    driver=none
+    if [[ -L $card/device/driver ]]; then
+      link=$(readlink "$card/device/driver")
+      driver=${link##*/}
+    fi
+    audio_rows+=("$id"$'\t'"$driver")
+  done
+fi
+cards_json='[]'
+if (( ${#audio_rows[@]} > 0 )); then
+  cards_json=$(printf '%s\n' "${audio_rows[@]}" | jq -R -s '
+    split("\n") | map(select(length > 0) | split("\t") | {id: .[0], driver: .[1]})
+    | sort_by(.id)')
+fi
+
+# --- Camera ------------------------------------------------------------------
+video_dir=$(tom_hw_sys_path class/video4linux)
+video_nodes=()
+if [[ -d $video_dir ]]; then
+  shopt -s nullglob
+  video_entries=("$video_dir"/video*)
+  shopt -u nullglob
+  for node in ${video_entries[@]+"${video_entries[@]}"}; do
+    video_nodes+=("${node##*/}")
+  done
+fi
+video_json='[]'
+if (( ${#video_nodes[@]} > 0 )); then
+  video_json=$(printf '%s\n' "${video_nodes[@]}" | LC_ALL=C sort -u | jq -R -s 'split("\n") | map(select(length > 0))')
+fi
+
+# --- Power -------------------------------------------------------------------
+supply_dir=$(tom_hw_sys_path class/power_supply)
+supply_rows=()
+if [[ -d $supply_dir ]]; then
+  shopt -s nullglob
+  supplies=("$supply_dir"/*)
+  shopt -u nullglob
+  for supply in ${supplies[@]+"${supplies[@]}"}; do
+    name=${supply##*/}
+    supply_type=unknown
+    [[ -r $supply/type ]] && read -r supply_type <"$supply/type"
+    supply_scope=unknown
+    [[ -r $supply/scope ]] && read -r supply_scope <"$supply/scope"
+    supply_rows+=("$name"$'\t'"$supply_type"$'\t'"$supply_scope")
+  done
+fi
+supplies_json='[]'
+if (( ${#supply_rows[@]} > 0 )); then
+  supplies_json=$(printf '%s\n' "${supply_rows[@]}" | jq -R -s '
+    split("\n") | map(select(length > 0) | split("\t") | {name: .[0], type: .[1], scope: .[2]})
+    | sort_by(.name)')
+fi
+
+# --- Storage and filesystems -------------------------------------------------
+mounts_file=$(tom_hw_proc_path mounts)
+root_fstype=unknown
+if [[ -r $mounts_file ]]; then
+  value=$(awk '$2 == "/" { print $3; exit }' "$mounts_file" 2>/dev/null)
+  [[ -n $value ]] && root_fstype=$value
+fi
+
+filesystems_file=$(tom_hw_proc_path filesystems)
+filesystems_json='[]'
+if [[ -r $filesystems_file ]]; then
+  filesystems_json=$(awk 'NF { print $NF }' "$filesystems_file" 2>/dev/null | LC_ALL=C sort -u |
+    jq -R -s 'split("\n") | map(select(length > 0))')
+fi
+
+block_dir=$(tom_hw_sys_path block)
+block_rows=()
+if [[ -d $block_dir ]]; then
+  shopt -s nullglob
+  block_entries=("$block_dir"/*)
+  shopt -u nullglob
+  for block in ${block_entries[@]+"${block_entries[@]}"}; do
+    [[ -d $block ]] || continue
+    name=${block##*/}
+    size_sectors=0
+    [[ -r $block/size ]] && read -r size_sectors <"$block/size"
+    [[ $size_sectors =~ ^[0-9]+$ ]] || size_sectors=0
+    size_bytes=$((size_sectors * 512))
+    removable=false
+    if [[ -r $block/removable ]]; then
+      value=""
+      read -r value <"$block/removable"
+      [[ $value == "1" ]] && removable=true
+    fi
+    rotational=false
+    if [[ -r $block/queue/rotational ]]; then
+      value=""
+      read -r value <"$block/queue/rotational"
+      [[ $value == "1" ]] && rotational=true
+    fi
+    block_rows+=("$name"$'\t'"$size_bytes"$'\t'"$removable"$'\t'"$rotational")
+  done
+fi
+block_json='[]'
+if (( ${#block_rows[@]} > 0 )); then
+  block_json=$(printf '%s\n' "${block_rows[@]}" | jq -R -s '
+    split("\n") | map(select(length > 0) | split("\t") |
+      {name: .[0], size_bytes: (.[1] | tonumber), removable: (.[2] == "true"), rotational: (.[3] == "true")})
+    | sort_by(.name)')
+fi
+
+# --- Unknown/unsupported hints ----------------------------------------------
+hints=()
+[[ $platform == "unknown" ]] && hints+=("platform could not be determined")
+if (( ${#gpu_rows[@]} == 0 )) && [[ $mali_flag == "false" ]]; then
+  hints+=("no GPU detected; software rendering may be required")
+fi
+if (( ${#gpu_rows[@]} > 0 )) && (( gpu_unbound )); then
+  hints+=("GPU detected without a bound driver")
+fi
+if (( ${#unknown_gpu_vendors[@]} > 0 )); then
+  for vendor in "${unknown_gpu_vendors[@]}"; do
+    hints+=("GPU vendor $vendor is not recognised by Tom hardware setup")
+  done
+fi
+if [[ $nvidia_flag == "true" ]]; then
+  nvidia_drm=0
+  if (( ${#drm_drivers[@]} > 0 )); then
+    for driver in "${drm_drivers[@]}"; do
+      [[ $driver == "nvidia" || $driver == "nouveau" ]] && nvidia_drm=1
+    done
+  fi
+  (( nvidia_drm )) || hints+=("NVIDIA GPU present without an NVIDIA or nouveau driver")
+  if [[ $nvidia_gsp_flag == "false" && $nvidia_without_gsp_flag == "false" ]]; then
+    hints+=("NVIDIA GPU is older than the supported Maxwell or newer driver range")
+  fi
+fi
+if (( wifi_pci_count > 0 && wifi_interface_count == 0 )); then
+  hints+=("Wi-Fi hardware found without a wireless interface")
+fi
+if (( ${#video_nodes[@]} > 0 )) && [[ $webcam_flag == "false" ]]; then
+  hints+=("video device nodes exist but no capture-capable webcam was found")
+fi
+
+hints_json='[]'
+if (( ${#hints[@]} > 0 )); then
+  hints_json=$(printf '%s\n' "${hints[@]}" | LC_ALL=C sort -u |
+    jq -R -s 'split("\n") | map(select(length > 0))')
+fi
+
+report=$(jq -n \
+  --arg platform "$platform" \
+  --argjson vm "$vm_flag" \
+  --argjson apple "$apple_json" \
+  --argjson gpus "$gpus_json" \
+  --argjson vendors "$vendors_json" \
+  --argjson drm "$drm_json" \
+  --argjson vulkan "$vulkan_flag" \
+  --argjson interfaces "$net_json" \
+  --argjson cards "$cards_json" \
+  --argjson intel_sof "$intel_sof_flag" \
+  --argjson webcam "$webcam_flag" \
+  --argjson video_nodes "$video_json" \
+  --argjson fingerprint "$fingerprint_flag" \
+  --argjson tpm2 "$tpm2_flag" \
+  --argjson battery "$battery_flag" \
+  --argjson laptop "$laptop_flag" \
+  --argjson supplies "$supplies_json" \
+  --arg root_fstype "$root_fstype" \
+  --argjson filesystems "$filesystems_json" \
+  --argjson block_devices "$block_json" \
+  --argjson hints "$hints_json" '
+  {
+    schema: 1,
+    platform: $platform,
+    virtual_machine: $vm,
+    apple_silicon: $apple,
+    graphics: {
+      gpus: $gpus,
+      vendors: $vendors,
+      drm_drivers: $drm,
+      vulkan: $vulkan
+    },
+    network: { interfaces: $interfaces },
+    audio: { cards: $cards, intel_sof: $intel_sof },
+    camera: { webcam: $webcam, video_nodes: $video_nodes },
+    fingerprint: { present: $fingerprint },
+    tpm2: { present: $tpm2 },
+    power: { battery: $battery, laptop: $laptop, supplies: $supplies },
+    storage: {
+      root_fstype: $root_fstype,
+      filesystems: $filesystems,
+      block_devices: $block_devices
+    },
+    hints: $hints
+  }')
+
+if (( json_mode )); then
+  printf '%s\n' "$report"
+  exit 0
+fi
+
+jq -r '
+  def yn: if . then "yes" else "no" end;
+  def none_or(f): if length == 0 then "none" else map(f) | join(", ") end;
+  "Tom hardware rollcall",
+  "platform: \(.platform)",
+  "virtual machine: \(.virtual_machine | yn)",
+  "apple silicon: \(if .apple_silicon.present then "yes model=\(.apple_silicon.model // "unknown") board=\(.apple_silicon.board // "unknown") soc=\(.apple_silicon.soc // "unknown")" else "no" end)",
+  "graphics gpus: \(.graphics.gpus | none_or("\(.vendor):\(.device) \(.class) driver=\(.driver)"))",
+  "graphics vendors: \([.graphics.vendors | to_entries[] | select(.value) | .key] | none_or(.))",
+  "drm drivers: \(.graphics.drm_drivers | none_or(.))",
+  "vulkan: \(if .graphics.vulkan then "available" else "unavailable" end)",
+  "network interfaces: \(.network.interfaces | none_or("\(.name) (\(.kind), \(.driver))"))",
+  "audio cards: \(.audio.cards | none_or("\(.id) (\(.driver))")) | intel sof: \(.audio.intel_sof | yn)",
+  "webcam: \(.camera.webcam | yn) | video nodes: \(.camera.video_nodes | none_or(.))",
+  "fingerprint: \(.fingerprint.present | yn) | tpm2: \(.tpm2.present | yn)",
+  "power: laptop=\(.power.laptop | yn) battery=\(.power.battery | yn) supplies=\(.power.supplies | none_or("\(.name) (\(.type)/\(.scope))"))",
+  "storage: root=\(.storage.root_fstype) block=\(.storage.block_devices | none_or("\(.name) \(.size_bytes)B"))",
+  "filesystems: \(.storage.filesystems | none_or(.))",
+  "hints: \(.hints | none_or(.))"
+' <<<"$report"

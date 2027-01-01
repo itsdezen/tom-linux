@@ -1,0 +1,10 @@
+#!/usr/bin/ash
+# Prepares the run directory and the fake /run/plymouth/pid that makes
+# systemd-ask-password-plymouth.path watch requests and keeps the console path
+# quiet while the Tom splash is up. ExecStartPre of tom-splash.service.
+# /usr/share/tom/default/splash/LICENSE.MIT).
+
+run=/run/tom-splash
+mkdir -m 0700 -p "$run" /run/plymouth
+[ -e /run/plymouth/pid ] || printf '0\n' >/run/plymouth/pid
+exit 0

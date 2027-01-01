@@ -1,0 +1,51 @@
+#!/bin/bash
+
+# tom:summary=List available or installed modules
+# tom:args=[--installed|--available]
+# tom:examples=tom module list | tom module list --installed
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/manifest.sh
+source "$ROOT/lib/tom/manifest.sh"
+# shellcheck source=../lib/tom/state.sh
+source "$ROOT/lib/tom/state.sh"
+# shellcheck source=../lib/tom/resolver.sh
+source "$ROOT/lib/tom/resolver.sh"
+
+mode=all
+for arg in "$@"; do
+  case "$arg" in
+    --installed) mode=installed ;;
+    --available) mode=available ;;
+    *)
+      echo "tom: module list: unknown argument: $arg" >&2
+      exit 1
+      ;;
+  esac
+done
+
+tom_catalog_load || exit 1
+selected=$(tom_state_modules)
+active=$(tom_resolve_add "$selected" "")
+
+while IFS= read -r id; do
+  [[ -n $id ]] || continue
+  hidden=$(tom_manifest_field "$id" hidden false)
+  [[ $hidden == true ]] && continue
+  status=available
+  if tom_lines_contains "$active" "$id"; then
+    status=installed
+  fi
+  if [[ $mode == installed && $status != installed ]]; then
+    continue
+  fi
+  if [[ $mode == available && $status != available ]]; then
+    continue
+  fi
+  name=$(tom_manifest_field "$id" name "$id")
+  printf '%-16s %-10s %s\n' "$id" "$status" "$name"
+done <<<"$TOM_CATALOG_IDS"

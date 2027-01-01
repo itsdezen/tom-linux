@@ -1,0 +1,185 @@
+#!/bin/bash
+
+# tom:summary=Finish the hardware setup an image build deferred to this machine's first boot.
+# tom:args=
+# tom:hidden=true
+
+# Runs offline and idempotently from the queue written by tom-apply-hardware.
+# Steps run in order; each successful step leaves the queue, and a failed step
+# remains queued so the next run resumes there. A package that no repository has
+# is not a failure: it is listed in pending-packages. Exit 75 means a step failed and
+# stays queued; exit 1 means a malformed/untrusted manifest or queue; exit 0
+# means nothing is pending or the queue completed. The image manifest is
+# retired to target.booted on the first run.
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/provision.sh
+source "$ROOT/lib/tom/provision.sh"
+# shellcheck source=../lib/tom/boot.sh
+source "$ROOT/lib/tom/boot.sh"
+export TOM_REPO_ROOT=$ROOT
+
+usage() {
+  cat <<'USAGE'
+Usage: tom provision hardware
+
+Consume /var/lib/tom/image/deferred-steps offline and idempotently. A failed
+step stays queued and exits 75 so the next run resumes there; malformed or
+untrusted manifests/queues exit 1; nothing pending exits 0.
+USAGE
+}
+
+fail() {
+  echo "Error: $*" >&2
+  exit 1
+}
+
+while (($#)); do
+  case "$1" in
+    -h | --help) usage; exit 0 ;;
+    *)
+      echo "Error: unknown option: $1" >&2
+      usage >&2
+      exit 1
+      ;;
+  esac
+  shift
+done
+
+tom_provision_normalize_fixture_root "$ROOT"
+tom_provision_init_paths "$ROOT"
+export TOM_IMAGE_BOOT_REBUILD="$TOM_IMAGE_DIR/boot-rebuild"
+# Packages this hardware wants and no repository has; tom-root-build starts it.
+export TOM_PKG_PENDING_FILE="$TOM_IMAGE_DIR/pending-packages"
+
+if (( EUID != 0 )) && [[ -z $TOM_IMAGE_ROOT_PREFIX ]]; then
+  fail "tom-provision-hardware must run as root (or use a fixture root via TOM_ROOT/TOM_IMAGE_ROOT/TOM_TARGET_ROOT)"
+fi
+
+work_present() {
+  tom_image_manifest_present || tom_image_queue_present
+}
+
+if ! work_present; then
+  echo "No deferred hardware setup pending"
+  exit 0
+fi
+
+# The lock is on the disk, so it outlives a power cut, and a snapshot taken during
+# a run contains it. The owner file tells whether that run can still be alive.
+lock_dir="$TOM_IMAGE_DIR/lock.d"
+boot_id=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null) || boot_id=unknown
+lock_stale() {
+  local owner_boot="" owner_pid=""
+  if ! read -r owner_boot owner_pid 2>/dev/null <"$lock_dir/owner"; then
+    # Just taken, or left by a version that did not record its owner.
+    [[ -n $(find "$lock_dir" -maxdepth 0 -mmin +1 2>/dev/null) ]]
+    return
+  fi
+  [[ $owner_boot != "$boot_id" ]] || ! kill -0 "$owner_pid" 2>/dev/null
+}
+if ! mkdir "$lock_dir" 2>/dev/null; then
+  if ! lock_stale; then
+    fail "another tom-provision-hardware run is in progress"
+  fi
+  echo "Resuming a hardware setup run that was interrupted"
+  rm -f "$lock_dir/owner"
+  if ! rmdir "$lock_dir" 2>/dev/null || ! mkdir "$lock_dir" 2>/dev/null; then
+    fail "another tom-provision-hardware run is in progress"
+  fi
+fi
+trap 'rm -f "$lock_dir/owner"; rmdir "$lock_dir" 2>/dev/null || true' EXIT
+echo "$boot_id $$" >"$lock_dir/owner"
+
+if ! work_present; then
+  echo "No deferred hardware setup pending"
+  exit 0
+fi
+
+queue_present=0
+if tom_image_queue_present; then
+  queue_present=1
+fi
+
+if tom_image_manifest_present; then
+  tom_image_read_manifest || exit 1
+  mv -f "$TOM_IMAGE_MANIFEST" "$TOM_IMAGE_MANIFEST.booted" ||
+    fail "could not retire $TOM_IMAGE_MANIFEST"
+  live_platform=$("$ROOT/bin/tom-hw-platform" 2>/dev/null) || live_platform=unknown
+  echo "First boot of an image built for $TOM_IMAGE_PLATFORM, on $live_platform hardware"
+fi
+
+TOM_IMAGE_QUEUE_ITEMS=()
+if (( queue_present )); then
+  tom_image_read_queue || exit 1
+fi
+
+tom_provision_boot_baseline_record "$ROOT" || fail "could not record the initramfs inputs"
+
+remaining=()
+if (( ${#TOM_IMAGE_QUEUE_ITEMS[@]} > 0 )); then
+  remaining=("${TOM_IMAGE_QUEUE_ITEMS[@]}")
+fi
+
+write_remaining_from() {
+  local start=$1 j
+  local rest=()
+  for ((j = start; j < ${#remaining[@]}; j++)); do
+    rest+=("${remaining[$j]}")
+  done
+  if (( ${#rest[@]} > 0 )); then
+    tom_image_write_queue "${rest[@]}"
+  else
+    tom_image_write_queue
+  fi
+}
+
+for ((i = 0; i < ${#remaining[@]}; i++)); do
+  step=${remaining[$i]}
+  if [[ $step != install/hardware/*.sh || $step == *..* ]]; then
+    fail "Deferred hardware step is not a hardware setup step: $step"
+  fi
+  script="$ROOT/$step"
+  if [[ -L $script ]]; then
+    fail "Deferred step is a symlink: $step"
+  elif [[ ! -e $script ]]; then
+    echo "Skipping deferred hardware step $step: no longer shipped"
+  else
+    echo "Running deferred hardware step $step"
+    if ! (
+      export PATH="$ROOT/bin:$PATH"
+      export TOM_IMAGE_DEFERRED_HARDWARE=1
+      bash "$script"
+    ); then
+      write_remaining_from "$i" || true
+      echo "Error: Deferred hardware step failed: $step; the next run resumes here" >&2
+      exit 75
+    fi
+  fi
+  write_remaining_from $((i + 1)) || fail "could not update $TOM_IMAGE_QUEUE"
+done
+
+if tom_provision_boot_rebuild_needed "$ROOT"; then
+  echo "Rebuilding the initramfs and UKI for the deferred hardware setup"
+  if ! tom_boot_rebuild_run "$ROOT"; then
+    echo "Error: initramfs/UKI rebuild failed; the next run retries it" >&2
+    exit 1
+  fi
+  if (( EUID == 0 )); then
+    sync 2>/dev/null || true
+  fi
+fi
+rm -f "$TOM_IMAGE_DIR/initramfs-inputs" "$TOM_IMAGE_BOOT_REBUILD"
+
+tom_image_disarm_service
+rm -f "$TOM_IMAGE_QUEUE"
+if [[ -s $TOM_PKG_PENDING_FILE ]]; then
+  pending=$(tom_lines_sorted_unique <"$TOM_PKG_PENDING_FILE")
+  printf '%s\n' "$pending" >"$TOM_PKG_PENDING_FILE"
+  echo "Not installed, because no repository has them: $(tom_lines_inline "$pending")"
+fi
+echo "Deferred hardware setup is complete"

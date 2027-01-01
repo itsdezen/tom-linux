@@ -1,0 +1,49 @@
+#!/bin/bash
+
+# tom:summary=Open a config file in the default editor
+# tom:args=<name>
+# tom:examples=tom settings edit shell.json | tom settings edit hyprland.lua
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/theme-files.sh
+source "$ROOT/lib/tom/theme-files.sh"
+# shellcheck source=../lib/tom/config-helpers.sh
+source "$ROOT/lib/tom/config-helpers.sh"
+
+(($# == 1)) || tom_die "usage: tom settings edit <name>"
+case "$1" in -*) tom_die "settings edit: unknown argument: $1" ;; esac
+
+tom_config_init
+tom_config_resolve "$1" || exit 1
+user=$TOM_CONFIG_USER
+real=$(tom_resolve_file "$user") || exit 1
+real=$(tom_config_clean_path "$real")
+if [[ ! -e $real ]]; then
+  if [[ -L $user ]]; then
+    tom_die "config link target is missing: $user"
+  fi
+  tom_die "no config file for $TOM_CONFIG_NAME: $user"
+fi
+[[ -f $real ]] || tom_die "config is not a regular file: $real"
+
+opener=${TOM_CONFIG_OPENER:-}
+if [[ -n $opener ]]; then
+  if [[ $opener == */* ]]; then
+    [[ -x $opener ]] || tom_die "opener is not executable: $opener"
+  else
+    command -v "$opener" >/dev/null 2>&1 || tom_die "opener not found: $opener"
+  fi
+else
+  command -v xdg-open >/dev/null 2>&1 || tom_die "no opener found: install xdg-open or set TOM_CONFIG_OPENER"
+  opener=xdg-open
+fi
+if "$opener" "$real"; then
+  exit 0
+else
+  status=$?
+  tom_die "opener failed for $real (status $status)"
+fi

@@ -1,0 +1,28 @@
+#!/bin/bash
+
+# tom:summary=List the apps in the catalog and whether they are installed
+# tom:args=[--json]
+# tom:examples=tom catalog list | tom catalog list --json
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/catalog-jobs.sh
+source "$ROOT/lib/tom/catalog-jobs.sh"
+
+json=0
+for arg in "$@"; do
+  case "$arg" in
+    --json) json=1 ;;
+    *) tom_die "catalog list: unknown argument: $arg" ;;
+  esac
+done
+
+tom_catalog_init
+list=$(tom_catalog_list) || exit 1
+if ((json)); then
+  printf '%s\n' "$list"
+else
+  jq -r 'if .apps == [] then "The catalog is empty." else .apps[] | "\(.id)\t\(.state)\t\(.category)\t\(.name)" end' <<<"$list" |
+    awk -F '\t' 'NF < 2 { print; next } { printf "%-20s %-11s %-14s %s\n", $1, $2, $3, $4 }'
+fi

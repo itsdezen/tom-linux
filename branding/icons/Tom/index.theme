@@ -1,0 +1,12 @@
+[Icon Theme]
+Name=Tom
+Comment=Tom's own solid app icons; other apps come from Adwaita
+Inherits=Adwaita,hicolor
+Directories=scalable/apps
+
+[scalable/apps]
+Size=128
+MinSize=16
+MaxSize=512
+Type=Scalable
+Context=Applications

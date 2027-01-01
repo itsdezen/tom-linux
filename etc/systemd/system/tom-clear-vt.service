@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+[Unit]
+Description=Clear the text consoles before the display manager stops
+After=greetd.service display-manager.service
+ConditionPathExists=/dev/tty0
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/true
+ExecStop=-/bin/bash /usr/share/tom/lib/tom/clear-vt.sh
+TimeoutStopSec=5s
+
+[Install]
+WantedBy=graphical.target

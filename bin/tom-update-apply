@@ -1,0 +1,48 @@
+#!/bin/bash
+
+# tom:summary=Install updates after a snapshot, with guardrails and migrations
+# tom:args=[--dry-run] [--json]
+# tom:examples=tom update apply --dry-run | tom update apply
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/update.sh
+source "$ROOT/lib/tom/update.sh"
+
+dry=0 json=0
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run) dry=1 ;;
+    --json) json=1 ;;
+    *) tom_die "update apply: unknown argument: $arg" ;;
+  esac
+done
+
+tom_update_init
+if ((dry)); then
+  status=$(tom_update_status) || exit 1
+  if ((json)); then
+    jq -c '{dry_run: true, checked_at, count, plan, packages: [.packages[] | {name, from, to, held}]}' <<<"$status"
+    exit 0
+  fi
+  if [[ $(jq -r '.checked_at == null' <<<"$status") == true ]]; then
+    tom_i18n_t update.apply.not_checked
+    exit 0
+  fi
+  if [[ $(jq -r '.count' <<<"$status") == 0 ]]; then
+    tom_i18n_t update.apply.nothing
+    exit 0
+  fi
+  index=0
+  while IFS= read -r step; do
+    index=$((index + 1))
+    tom_i18n_t update.apply.plan_step index="$index" step="$step"
+  done < <(jq -r '.plan[]' <<<"$status")
+  while IFS=$'\t' read -r name from to; do
+    tom_i18n_t update.apply.package_line name="$name" from="$from" to="$to"
+  done < <(jq -r '.packages[] | select(.held | not) | [.name, .from, .to] | @tsv' <<<"$status")
+  exit 0
+fi
+
+tom_update_apply "$json"

@@ -1,0 +1,132 @@
+{
+  "sleep": {
+    "x86": {
+      "memory_sleep_mode": null,
+      "allow_suspend": "yes",
+      "allow_hibernation": "yes",
+      "allow_suspend_then_hibernate": "yes",
+      "allow_hybrid_sleep": "yes",
+      "hibernate_delay": "30min"
+    },
+    "aarch64": {
+      "memory_sleep_mode": "s2idle",
+      "allow_suspend": "yes",
+      "allow_hibernation": "yes",
+      "allow_suspend_then_hibernate": "yes",
+      "allow_hybrid_sleep": "yes",
+      "hibernate_delay": "30min"
+    },
+    "aarch64-apple": {
+      "memory_sleep_mode": null,
+      "allow_suspend": "yes",
+      "allow_hibernation": "no",
+      "allow_suspend_then_hibernate": "no",
+      "allow_hybrid_sleep": "no",
+      "hibernate_delay": null
+    },
+    "aarch64-qualcomm": {
+      "memory_sleep_mode": null,
+      "allow_suspend": "yes",
+      "allow_hibernation": "yes",
+      "allow_suspend_then_hibernate": "yes",
+      "allow_hybrid_sleep": "yes",
+      "hibernate_delay": "30min"
+    },
+    "aarch64-n1x": {
+      "memory_sleep_mode": "s2idle",
+      "allow_suspend": "yes",
+      "allow_hibernation": "yes",
+      "allow_suspend_then_hibernate": "yes",
+      "allow_hybrid_sleep": "yes",
+      "hibernate_delay": "30min"
+    },
+    "aarch64-gb10": {
+      "memory_sleep_mode": null,
+      "allow_suspend": "no",
+      "allow_hibernation": "no",
+      "allow_suspend_then_hibernate": "no",
+      "allow_hybrid_sleep": "no",
+      "hibernate_delay": null
+    }
+  },
+  "logind": {
+    "10-tom-power-button.conf": {
+      "HandlePowerKey": "ignore",
+      "HandlePowerKeyLongPress": "poweroff"
+    },
+    "20-tom-lid.conf": {
+      "HandleLidSwitchExternalPower": "ignore",
+      "HandleLidSwitchDocked": "ignore",
+      "HandleLidSwitch": "suspend",
+      "InhibitDelayMaxSec": "15"
+    }
+  },
+  "generated_files": {
+    "etc/tmpfiles.d/10-tom-power-profiles.conf": [
+      "d /var/lib/power-profiles-daemon 0755 root root -",
+      "f /var/lib/power-profiles-daemon/state.ini 0644 root root - [State]\\nbattery_aware=false\\n"
+    ],
+    "etc/tmpfiles.d/10-tom-intel-hwp-boost.conf": [
+      "w! /sys/devices/system/cpu/intel_pstate/hwp_dynamic_boost - - - - 1"
+    ],
+    "etc/modprobe.d/10-tom-usb-autosuspend.conf": [
+      "options usbcore autosuspend=-1"
+    ],
+    "etc/udev/rules.d/60-tom-motorcomm-pm.rules": [
+      "SUBSYSTEM==\"pci\"",
+      "DRIVER==\"dwmac-motorcomm\"",
+      "ATTR{vendor}==\"0x1f0a\"",
+      "ATTR{device}==\"0x6801\"",
+      "ATTR{power/control}=\"auto\""
+    ],
+    "etc/udev/rules.d/60-tom-nvme-tuning.rules": [
+      "SUBSYSTEM==\"nvme\"",
+      "ATTR{power/pm_qos_latency_tolerance_us}=\"15000\""
+    ],
+    "etc/udev/rules.d/90-tom-wakeup-filter.rules": [
+      "SUBSYSTEM==\"pci\"",
+      "ATTR{class}==\"0x028000\"",
+      "ATTR{power/wakeup}=\"disabled\"",
+      "ATTR{../power/wakeup}=\"disabled\""
+    ]
+  },
+  "sleep_hooks": [
+    "tom-sleep-unmount-fuse",
+    "tom-sleep-fprintd-resume",
+    "tom-sleep-keyboard-backlight",
+    "tom-sleep-force-igpu"
+  ],
+  "ported_destinations": [
+    "usr/lib/systemd/logind.conf.d/10-tom-power-button.conf",
+    "usr/lib/systemd/logind.conf.d/20-tom-lid.conf",
+    "etc/systemd/logind.conf.d/20-inhibit-delay.conf",
+    "etc/systemd/logind.conf.d/30-lid-external-power.conf",
+    "usr/lib/systemd/system-sleep/tom-sleep-stats",
+    "usr/lib/systemd/system/fprintd.service.d/10-stop-timeout.conf",
+    "usr/lib/systemd/system/supergfxd.service.d/delay-start.conf",
+    "usr/lib/systemd/system/tom-hibernate-swap.service",
+    "usr/lib/systemd/zram-generator.conf.d/90-tom.conf",
+    "etc/systemd/system/plocate-updatedb.service.d/ac-only.conf",
+    "etc/NetworkManager/conf.d/tom-wifi-powersave.conf"
+  ],
+  "ported_expectations": {
+    "usr/lib/systemd/logind.conf.d/10-tom-power-button.conf": "HandlePowerKey=ignore",
+    "usr/lib/systemd/logind.conf.d/20-tom-lid.conf": "HandleLidSwitch=suspend",
+    "etc/systemd/logind.conf.d/20-inhibit-delay.conf": "InhibitDelayMaxSec=15",
+    "etc/systemd/logind.conf.d/30-lid-external-power.conf": "HandleLidSwitchExternalPower=ignore",
+    "usr/lib/systemd/system-sleep/tom-sleep-stats": "TOM_SLEEP_STATE_DIR",
+    "usr/lib/systemd/system/fprintd.service.d/10-stop-timeout.conf": "TimeoutStopSec=3s",
+    "usr/lib/systemd/system/supergfxd.service.d/delay-start.conf": "ExecStartPre=/bin/sleep 5",
+    "usr/lib/systemd/system/tom-hibernate-swap.service": "RequiredBy=systemd-hibernate.service",
+    "usr/lib/systemd/zram-generator.conf.d/90-tom.conf": "swap-priority = 100",
+    "etc/systemd/system/plocate-updatedb.service.d/ac-only.conf": "ConditionACPower=true",
+    "etc/NetworkManager/conf.d/tom-wifi-powersave.conf": "wifi.powersave = 2"
+  },
+  "forbidden_references": [
+    "tom-sleep-lock.service",
+    "tom-system-lid-close",
+    "tom-hibernation-setup",
+    "tom-debug",
+    "tom-network-wifi-powersave"
+  ]
+}

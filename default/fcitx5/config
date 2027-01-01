@@ -1,0 +1,24 @@
+# Defaults for the input method, which ~/.config/fcitx5/config replaces.
+# Ctrl+Space is the only key that switches. Hyprland has it first and passes it
+# on through fcitx5-remote; see config/hypr/input-source.sh.
+[Hotkey/TriggerKeys]
+0=Control+space
+
+[Hotkey/AltTriggerKeys]
+
+[Hotkey/ActivateKeys]
+
+[Hotkey/DeactivateKeys]
+
+[Hotkey/EnumerateForwardKeys]
+
+[Hotkey/EnumerateBackwardKeys]
+
+[Hotkey/EnumerateGroupForwardKeys]
+
+[Hotkey/EnumerateGroupBackwardKeys]
+
+[Behavior]
+# On or off for all windows at once, and off after the login.
+ActiveByDefault=False
+ShareInputState=All

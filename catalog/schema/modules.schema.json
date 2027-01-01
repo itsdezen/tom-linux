@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tom.example/schemas/catalog-modules.schema.json",
+  "title": "Tom catalog module metadata",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "modules"],
+  "properties": {
+    "version": {
+      "type": "integer",
+      "enum": [1]
+    },
+    "modules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "description", "packages", "offline", "package_availability"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]*$",
+            "maxLength": 48
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "category": {
+            "type": "string",
+            "enum": ["system", "hardware", "desktop", "work", "development", "multimedia", "gaming", "network", "security", "accessibility", "language", "other"]
+          },
+          "requires": {
+            "type": "array",
+            "items": {"type": "string"}
+          },
+          "conflicts": {
+            "type": "array",
+            "items": {"type": "string"}
+          },
+          "provides": {
+            "type": "array",
+            "items": {"type": "string"}
+          },
+          "architectures": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {"type": "string", "enum": ["x86_64", "aarch64"]}
+          },
+          "platforms": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {"type": "string", "enum": ["x86", "aarch64", "aarch64-apple", "aarch64-qualcomm", "aarch64-n1x", "aarch64-gb10"]}
+          },
+          "apps": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9.-]*$"}
+          },
+          "packages": {
+            "type": "array",
+            "items": {"type": "string"}
+          },
+          "offline": {
+            "type": "boolean"
+          },
+          "size": {
+            "type": "string",
+            "pattern": "^~?[0-9]+(\\.[0-9]+)? ?(KB|MB|GB)$"
+          },
+          "recommended": {
+            "type": "boolean"
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "choices": {
+            "type": "object"
+          },
+          "package_availability": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["package", "architectures", "versions"],
+              "properties": {
+                "package": {"type": "string"},
+                "architectures": {
+                  "type": "array",
+                  "items": {"type": "string"}
+                },
+                "versions": {
+                  "type": "object",
+                  "additionalProperties": {"type": "string"}
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,2635 @@
+{
+  "cases": [
+    {
+      "name": "pci exact match",
+      "cmd": [
+        "tom-hw-pci",
+        "14e4:1570"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x14e4",
+          "device": "0x1570",
+          "class": "0x048000"
+        }
+      ]
+    },
+    {
+      "name": "pci missing device",
+      "cmd": [
+        "tom-hw-pci",
+        "14e4:43a0"
+      ],
+      "expected_status": 1,
+      "pci": [
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x14e4",
+          "device": "0x1570",
+          "class": "0x048000"
+        }
+      ]
+    },
+    {
+      "name": "pci vendor wildcard with class",
+      "cmd": [
+        "tom-hw-pci",
+        "--class",
+        "03",
+        "8086:*"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x7d55",
+          "class": "0x030000"
+        }
+      ]
+    },
+    {
+      "name": "pci class enforced",
+      "cmd": [
+        "tom-hw-pci",
+        "--class",
+        "03",
+        "1002:*"
+      ],
+      "expected_status": 1,
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x7d55",
+          "class": "0x030000"
+        }
+      ]
+    },
+    {
+      "name": "pci comma classes",
+      "cmd": [
+        "tom-hw-pci",
+        "--class",
+        "0401,0403",
+        "8086:*"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:00:1f.3",
+          "vendor": "0x8086",
+          "device": "0x7e28",
+          "class": "0x040380"
+        }
+      ]
+    },
+    {
+      "name": "pci comma classes rejects other vendor",
+      "cmd": [
+        "tom-hw-pci",
+        "--class",
+        "0401,0403",
+        "14e4:*"
+      ],
+      "expected_status": 1,
+      "pci": [
+        {
+          "bdf": "0000:00:1f.3",
+          "vendor": "0x8086",
+          "device": "0x7e28",
+          "class": "0x040380"
+        }
+      ]
+    },
+    {
+      "name": "pci explicit fixture path override",
+      "cmd": [
+        "tom-hw-pci",
+        "14e4:1570"
+      ],
+      "env": {
+        "TOM_PCI_DEVICES_PATH": "{root}/custom-pci/devices"
+      },
+      "files": {
+        "custom-pci/devices/0000:01:00.0/vendor": "0x14e4\n",
+        "custom-pci/devices/0000:01:00.0/device": "0x1570\n",
+        "custom-pci/devices/0000:01:00.0/class": "0x048000\n"
+      }
+    },
+    {
+      "name": "nvidia display controller",
+      "cmd": [
+        "tom-hw-nvidia"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x10de",
+          "device": "0x2684",
+          "class": "0x030000"
+        }
+      ]
+    },
+    {
+      "name": "nvidia audio function is not a GPU",
+      "cmd": [
+        "tom-hw-nvidia"
+      ],
+      "expected_status": 1,
+      "pci": [
+        {
+          "bdf": "0000:01:00.1",
+          "vendor": "0x10de",
+          "device": "0x22ba",
+          "class": "0x040300"
+        }
+      ]
+    },
+    {
+      "name": "nvidia absent on AMD GPU",
+      "cmd": [
+        "tom-hw-nvidia"
+      ],
+      "expected_status": 1,
+      "pci": [
+        {
+          "bdf": "0000:03:00.0",
+          "vendor": "0x1002",
+          "device": "0x744c",
+          "class": "0x030000"
+        }
+      ]
+    },
+    {
+      "name": "nvidia gsp turing",
+      "cmd": [
+        "tom-hw-nvidia-gsp"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x10de",
+          "device": "0x2684",
+          "class": "0x030000"
+        }
+      ]
+    },
+    {
+      "name": "nvidia gsp rejects pascal",
+      "cmd": [
+        "tom-hw-nvidia-gsp"
+      ],
+      "expected_status": 1,
+      "pci": [
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x10de",
+          "device": "0x1b80",
+          "class": "0x030000"
+        }
+      ]
+    },
+    {
+      "name": "nvidia without gsp pascal",
+      "cmd": [
+        "tom-hw-nvidia-without-gsp"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x10de",
+          "device": "0x1b80",
+          "class": "0x030000"
+        }
+      ]
+    },
+    {
+      "name": "nvidia without gsp rejects turing",
+      "cmd": [
+        "tom-hw-nvidia-without-gsp"
+      ],
+      "expected_status": 1,
+      "pci": [
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x10de",
+          "device": "0x2684",
+          "class": "0x030000"
+        }
+      ]
+    },
+    {
+      "name": "nvidia without gsp rejects pre-maxwell",
+      "cmd": [
+        "tom-hw-nvidia-without-gsp"
+      ],
+      "expected_status": 1,
+      "pci": [
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x10de",
+          "device": "0x1004",
+          "class": "0x030000"
+        }
+      ]
+    },
+    {
+      "name": "intel cpu",
+      "cmd": [
+        "tom-hw-intel"
+      ],
+      "files": {
+        "proc/cpuinfo": "vendor_id : GenuineIntel\nmodel name : Intel Core\n"
+      }
+    },
+    {
+      "name": "intel cpu rejects amd",
+      "cmd": [
+        "tom-hw-intel"
+      ],
+      "expected_status": 1,
+      "files": {
+        "proc/cpuinfo": "vendor_id : AuthenticAMD\nmodel name : AMD Ryzen\n"
+      }
+    },
+    {
+      "name": "amd cpu",
+      "cmd": [
+        "tom-hw-amd"
+      ],
+      "files": {
+        "proc/cpuinfo": "vendor_id : AuthenticAMD\nmodel name : AMD Ryzen\n"
+      }
+    },
+    {
+      "name": "amd cpu rejects intel",
+      "cmd": [
+        "tom-hw-amd"
+      ],
+      "expected_status": 1,
+      "files": {
+        "proc/cpuinfo": "vendor_id : GenuineIntel\nmodel name : Intel Core\n"
+      }
+    },
+    {
+      "name": "amd gpu",
+      "cmd": [
+        "tom-hw-amd-gpu"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:03:00.0",
+          "vendor": "0x1002",
+          "device": "0x744c",
+          "class": "0x030000"
+        }
+      ]
+    },
+    {
+      "name": "intel gpu",
+      "cmd": [
+        "tom-hw-intel-gpu"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0xb080",
+          "class": "0x030000"
+        }
+      ]
+    },
+    {
+      "name": "apple gpu",
+      "cmd": [
+        "tom-hw-apple-gpu"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x106b",
+          "device": "0x0010",
+          "class": "0x030000"
+        }
+      ]
+    },
+    {
+      "name": "mali panthor drm on aarch64",
+      "cmd": [
+        "tom-hw-mali"
+      ],
+      "arch": "aarch64",
+      "symlinks": {
+        "sys/class/drm/card0/device/driver": "../../../../bus/platform/drivers/panthor"
+      }
+    },
+    {
+      "name": "mali panfrost drm on aarch64",
+      "cmd": [
+        "tom-hw-mali"
+      ],
+      "arch": "aarch64",
+      "symlinks": {
+        "sys/class/drm/card0/device/driver": "../../../../bus/platform/drivers/panfrost"
+      }
+    },
+    {
+      "name": "mali drm on x86 is ignored",
+      "cmd": [
+        "tom-hw-mali"
+      ],
+      "expected_status": 1,
+      "arch": "x86_64",
+      "symlinks": {
+        "sys/class/drm/card0/device/driver": "../../../../bus/platform/drivers/panthor"
+      }
+    },
+    {
+      "name": "mali cixh5000 acpi active",
+      "cmd": [
+        "tom-hw-mali"
+      ],
+      "arch": "aarch64",
+      "acpi": [
+        {
+          "name": "CIXH5000:00",
+          "status": "15"
+        }
+      ]
+    },
+    {
+      "name": "mali cixh5000 acpi disabled",
+      "cmd": [
+        "tom-hw-mali"
+      ],
+      "expected_status": 1,
+      "arch": "aarch64",
+      "acpi": [
+        {
+          "name": "CIXH5000:00",
+          "status": "0"
+        }
+      ]
+    },
+    {
+      "name": "mali absent",
+      "cmd": [
+        "tom-hw-mali"
+      ],
+      "expected_status": 1,
+      "arch": "aarch64"
+    },
+    {
+      "name": "intel vaapi GM45 uses i965",
+      "cmd": [
+        "tom-hw-intel-vaapi-driver"
+      ],
+      "expected_stdout": "libva-intel-driver\n",
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x2a42",
+          "class": "0x030000"
+        }
+      ]
+    },
+    {
+      "name": "intel vaapi Broadwell uses iHD",
+      "cmd": [
+        "tom-hw-intel-vaapi-driver"
+      ],
+      "expected_stdout": "intel-media-driver\n",
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x1606",
+          "class": "0x030000"
+        }
+      ]
+    },
+    {
+      "name": "intel vaapi CherryView uses i965",
+      "cmd": [
+        "tom-hw-intel-vaapi-driver"
+      ],
+      "expected_stdout": "libva-intel-driver\n",
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x22b1",
+          "class": "0x030000"
+        }
+      ]
+    },
+    {
+      "name": "intel vaapi hybrid Haswell plus Arc prints both",
+      "cmd": [
+        "tom-hw-intel-vaapi-driver"
+      ],
+      "expected_stdout": "intel-media-driver\nlibva-intel-driver\n",
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x0416",
+          "class": "0x030000"
+        },
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x8086",
+          "device": "0x56a6",
+          "class": "0x030000"
+        }
+      ]
+    },
+    {
+      "name": "intel vaapi pre-GM45 skipped",
+      "cmd": [
+        "tom-hw-intel-vaapi-driver"
+      ],
+      "expected_status": 1,
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x2a02",
+          "class": "0x030000"
+        }
+      ]
+    },
+    {
+      "name": "intel vaapi non-intel GPU skipped",
+      "cmd": [
+        "tom-hw-intel-vaapi-driver"
+      ],
+      "expected_status": 1,
+      "pci": [
+        {
+          "bdf": "0000:03:00.0",
+          "vendor": "0x1002",
+          "device": "0x744c",
+          "class": "0x030000"
+        }
+      ]
+    },
+    {
+      "name": "intel sof dsp class",
+      "cmd": [
+        "tom-hw-intel-sof"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:00:1f.3",
+          "vendor": "0x8086",
+          "device": "0x51c8",
+          "class": "0x040100"
+        }
+      ]
+    },
+    {
+      "name": "intel sof hda dsp class",
+      "cmd": [
+        "tom-hw-intel-sof"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:00:1f.3",
+          "vendor": "0x8086",
+          "device": "0x51c8",
+          "class": "0x040380"
+        }
+      ]
+    },
+    {
+      "name": "intel sof rejects legacy hda",
+      "cmd": [
+        "tom-hw-intel-sof"
+      ],
+      "expected_status": 1,
+      "pci": [
+        {
+          "bdf": "0000:00:1b.0",
+          "vendor": "0x8086",
+          "device": "0x284b",
+          "class": "0x040300"
+        }
+      ]
+    },
+    {
+      "name": "intel sof rejects non-intel dsp",
+      "cmd": [
+        "tom-hw-intel-sof"
+      ],
+      "expected_status": 1,
+      "pci": [
+        {
+          "bdf": "0000:00:08.1",
+          "vendor": "0x1022",
+          "device": "0x15e2",
+          "class": "0x040380"
+        }
+      ]
+    },
+    {
+      "name": "amd gfx6-8 polaris amdgpu",
+      "cmd": [
+        "tom-hw-amd-gfx6-8"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:03:00.0",
+          "vendor": "0x1002",
+          "device": "0x67df",
+          "class": "0x030000",
+          "driver": "amdgpu"
+        }
+      ]
+    },
+    {
+      "name": "amd gfx6-8 rejects newer rdna",
+      "cmd": [
+        "tom-hw-amd-gfx6-8"
+      ],
+      "expected_status": 1,
+      "pci": [
+        {
+          "bdf": "0000:03:00.0",
+          "vendor": "0x1002",
+          "device": "0x744c",
+          "class": "0x030000",
+          "driver": "amdgpu"
+        }
+      ]
+    },
+    {
+      "name": "amd gfx6-8 requires amdgpu driver",
+      "cmd": [
+        "tom-hw-amd-gfx6-8"
+      ],
+      "expected_status": 1,
+      "pci": [
+        {
+          "bdf": "0000:03:00.0",
+          "vendor": "0x1002",
+          "device": "0x67df",
+          "class": "0x030000",
+          "driver": "radeon"
+        }
+      ]
+    },
+    {
+      "name": "vulkan icd present",
+      "cmd": [
+        "tom-hw-vulkan"
+      ],
+      "files": {
+        "usr/share/vulkan/icd.d/intel_icd.json": "{}"
+      }
+    },
+    {
+      "name": "vulkan icd absent",
+      "cmd": [
+        "tom-hw-vulkan"
+      ],
+      "expected_status": 1
+    },
+    {
+      "name": "facetimehd pci match",
+      "cmd": [
+        "tom-hw-facetimehd"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x14e4",
+          "device": "0x1570",
+          "class": "0x048000"
+        }
+      ]
+    },
+    {
+      "name": "facetimehd pci mismatch",
+      "cmd": [
+        "tom-hw-facetimehd"
+      ],
+      "expected_status": 1,
+      "pci": [
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x14e4",
+          "device": "0x43a0",
+          "class": "0x028000"
+        }
+      ]
+    },
+    {
+      "name": "dmi product name match",
+      "cmd": [
+        "tom-hw-match",
+        "Surface"
+      ],
+      "files": {
+        "sys/class/dmi/id/product_name": "Surface Laptop 7\n",
+        "sys/class/dmi/id/product_family": "Surface\n"
+      }
+    },
+    {
+      "name": "dmi product family match case-insensitive",
+      "cmd": [
+        "tom-hw-match",
+        "thinkpad"
+      ],
+      "files": {
+        "sys/class/dmi/id/product_name": "21KC\n",
+        "sys/class/dmi/id/product_family": "ThinkPad X1 Carbon\n"
+      }
+    },
+    {
+      "name": "dmi match rejects missing",
+      "cmd": [
+        "tom-hw-match",
+        "Surface"
+      ],
+      "expected_status": 1,
+      "files": {
+        "sys/class/dmi/id/product_name": "Dell XPS 14\n",
+        "sys/class/dmi/id/product_family": "XPS\n"
+      }
+    },
+    {
+      "name": "dmi match rejects empty fixture",
+      "cmd": [
+        "tom-hw-match",
+        "Surface"
+      ],
+      "expected_status": 1
+    },
+    {
+      "name": "surface dmi",
+      "cmd": [
+        "tom-hw-surface"
+      ],
+      "files": {
+        "sys/class/dmi/id/sys_vendor": "Microsoft Corporation\n",
+        "sys/class/dmi/id/product_name": "Surface Pro 11\n"
+      }
+    },
+    {
+      "name": "surface rejects non-microsoft",
+      "cmd": [
+        "tom-hw-surface"
+      ],
+      "expected_status": 1,
+      "files": {
+        "sys/class/dmi/id/sys_vendor": "Dell Inc.\n",
+        "sys/class/dmi/id/product_name": "Surface Clone\n"
+      }
+    },
+    {
+      "name": "surface rejects microsoft non-surface",
+      "cmd": [
+        "tom-hw-surface"
+      ],
+      "expected_status": 1,
+      "files": {
+        "sys/class/dmi/id/sys_vendor": "Microsoft Corporation\n",
+        "sys/class/dmi/id/product_name": "Xbox\n"
+      }
+    },
+    {
+      "name": "device tree windows match",
+      "cmd": [
+        "tom-hw-match-device-tree",
+        "microsoft,denali-oled"
+      ],
+      "proc_compatible": [
+        "microsoft,denali-oled",
+        "microsoft,denali",
+        "qcom,x1e80100"
+      ]
+    },
+    {
+      "name": "device tree case-insensitive",
+      "cmd": [
+        "tom-hw-match-device-tree",
+        "MICROSOFT,Denali-OLED"
+      ],
+      "proc_compatible": [
+        "microsoft,denali-oled",
+        "microsoft,denali",
+        "qcom,x1e80100"
+      ]
+    },
+    {
+      "name": "device tree any of several",
+      "cmd": [
+        "tom-hw-match-device-tree",
+        "asus,zenbook-a16",
+        "microsoft,denali-oled"
+      ],
+      "proc_compatible": [
+        "microsoft,denali-oled",
+        "microsoft,denali",
+        "qcom,x1e80100"
+      ]
+    },
+    {
+      "name": "device tree whole string only",
+      "cmd": [
+        "tom-hw-match-device-tree",
+        "microsoft,denali"
+      ],
+      "expected_status": 1,
+      "proc_compatible": [
+        "microsoft,denali-oled",
+        "qcom,x1e80100"
+      ]
+    },
+    {
+      "name": "device tree wildcard is literal",
+      "cmd": [
+        "tom-hw-match-device-tree",
+        "microsoft,*"
+      ],
+      "expected_status": 1,
+      "proc_compatible": [
+        "microsoft,denali-oled"
+      ]
+    },
+    {
+      "name": "device tree sysfs fallback",
+      "cmd": [
+        "tom-hw-match-device-tree",
+        "asus,zenbook-a16"
+      ],
+      "sys_compatible": [
+        "asus,zenbook-a16",
+        "qcom,glymur"
+      ]
+    },
+    {
+      "name": "device tree image-root-only fixture reads nothing live",
+      "cmd": [
+        "tom-hw-match-device-tree",
+        "apple,j314s"
+      ],
+      "expected_status": 1,
+      "env_unset": [
+        "TOM_PROC_ROOT",
+        "TOM_SYS_ROOT"
+      ],
+      "sys_compatible": [
+        "apple,j314s"
+      ]
+    },
+    {
+      "name": "device tree acpi machine finds nothing",
+      "cmd": [
+        "tom-hw-match-device-tree",
+        "apple,j314s",
+        "microsoft,denali-oled"
+      ],
+      "expected_status": 1
+    },
+    {
+      "name": "laptop acpi lid",
+      "cmd": [
+        "tom-hw-laptop"
+      ],
+      "files": {
+        "proc/acpi/button/lid/LID0/state": "state: open\n"
+      }
+    },
+    {
+      "name": "laptop input lid switch",
+      "cmd": [
+        "tom-hw-laptop"
+      ],
+      "files": {
+        "sys/class/input/input3/capabilities/sw": "0 1\n"
+      }
+    },
+    {
+      "name": "laptop chassis table",
+      "cmd": [
+        "tom-hw-laptop"
+      ],
+      "files": {
+        "sys/class/dmi/id/chassis_type": "10\n"
+      }
+    },
+    {
+      "name": "laptop input lid switch clear",
+      "cmd": [
+        "tom-hw-laptop"
+      ],
+      "expected_status": 1,
+      "files": {
+        "sys/class/input/input3/capabilities/sw": "0 0\n"
+      }
+    },
+    {
+      "name": "laptop desktop chassis is not laptop",
+      "cmd": [
+        "tom-hw-laptop"
+      ],
+      "expected_status": 1,
+      "files": {
+        "sys/class/dmi/id/chassis_type": "3\n"
+      }
+    },
+    {
+      "name": "battery BAT0",
+      "cmd": [
+        "tom-hw-battery"
+      ],
+      "files": {
+        "sys/class/power_supply/BAT0/present": "1\n",
+        "sys/class/power_supply/BAT0/type": "Battery\n"
+      }
+    },
+    {
+      "name": "battery macsmc-battery",
+      "cmd": [
+        "tom-hw-battery"
+      ],
+      "files": {
+        "sys/class/power_supply/macsmc-battery/present": "1\n",
+        "sys/class/power_supply/macsmc-battery/type": "Battery\n",
+        "sys/class/power_supply/macsmc-battery/scope": "System\n"
+      }
+    },
+    {
+      "name": "battery device-scope mouse ignored",
+      "cmd": [
+        "tom-hw-battery"
+      ],
+      "expected_status": 1,
+      "files": {
+        "sys/class/power_supply/hid-mouse/present": "1\n",
+        "sys/class/power_supply/hid-mouse/type": "Battery\n",
+        "sys/class/power_supply/hid-mouse/scope": "Device\n"
+      }
+    },
+    {
+      "name": "battery present zero ignored",
+      "cmd": [
+        "tom-hw-battery"
+      ],
+      "expected_status": 1,
+      "files": {
+        "sys/class/power_supply/BAT0/present": "0\n",
+        "sys/class/power_supply/BAT0/type": "Battery\n"
+      }
+    },
+    {
+      "name": "battery absent",
+      "cmd": [
+        "tom-hw-battery"
+      ],
+      "expected_status": 1
+    },
+    {
+      "name": "tpm2 sysfs tpmrm",
+      "cmd": [
+        "tom-hw-tpm2"
+      ],
+      "dirs": [
+        "sys/class/tpmrm/tpmrm0"
+      ]
+    },
+    {
+      "name": "tpm2 dev tpmrm",
+      "cmd": [
+        "tom-hw-tpm2"
+      ],
+      "files": {
+        "dev/tpmrm0": ""
+      }
+    },
+    {
+      "name": "tpm2 absent",
+      "cmd": [
+        "tom-hw-tpm2"
+      ],
+      "expected_status": 1
+    },
+    {
+      "name": "webcam udev capture",
+      "cmd": [
+        "tom-hw-webcam"
+      ],
+      "files": {
+        "sys/class/video4linux/video0/dev": "81:0\n",
+        "sys/class/video4linux/video0/device/name": "Integrated Camera\n",
+        "dev/video0": "",
+        "run/udev/data/c81:0": "E:ID_V4L_CAPABILITIES=:capture:\n"
+      }
+    },
+    {
+      "name": "webcam udev audio-only rejected",
+      "cmd": [
+        "tom-hw-webcam"
+      ],
+      "expected_status": 1,
+      "files": {
+        "sys/class/video4linux/video0/dev": "81:0\n",
+        "sys/class/video4linux/video0/device/name": "Integrated Camera\n",
+        "dev/video0": "",
+        "run/udev/data/c81:0": "E:ID_V4L_CAPABILITIES=:audio:\n"
+      },
+      "stub_outputs": {
+        "tom-capture-webcam-list": {
+          "status": 0,
+          "stdout": ""
+        }
+      }
+    },
+    {
+      "name": "webcam helper fallback",
+      "cmd": [
+        "tom-hw-webcam"
+      ],
+      "files": {
+        "sys/class/video4linux/video1/dev": "81:1\n",
+        "dev/video1": ""
+      },
+      "stub_outputs": {
+        "tom-capture-webcam-list": {
+          "status": 0,
+          "stdout": "/dev/video1\n"
+        }
+      }
+    },
+    {
+      "name": "webcam absent",
+      "cmd": [
+        "tom-hw-webcam"
+      ],
+      "expected_status": 1,
+      "stub_outputs": {
+        "tom-capture-webcam-list": {
+          "status": 0,
+          "stdout": ""
+        }
+      }
+    },
+    {
+      "name": "fingerprint product descriptor",
+      "cmd": [
+        "tom-hw-fingerprint"
+      ],
+      "files": {
+        "sys/bus/usb/devices/1-3/product": "Goodix Fingerprint USB Device\n"
+      }
+    },
+    {
+      "name": "fingerprint vendor without kernel driver",
+      "cmd": [
+        "tom-hw-fingerprint"
+      ],
+      "files": {
+        "sys/bus/usb/devices/1-3/idVendor": "27c6\n"
+      }
+    },
+    {
+      "name": "fingerprint vendor with usbhid driver rejected",
+      "cmd": [
+        "tom-hw-fingerprint"
+      ],
+      "expected_status": 1,
+      "files": {
+        "sys/bus/usb/devices/1-3/idVendor": "27c6\n"
+      },
+      "symlinks": {
+        "sys/bus/usb/devices/1-3/1-3:1.0/driver": "../../../../bus/usb/drivers/usbhid"
+      }
+    },
+    {
+      "name": "fingerprint focaltech with usbhid rejected",
+      "cmd": [
+        "tom-hw-fingerprint"
+      ],
+      "expected_status": 1,
+      "files": {
+        "sys/bus/usb/devices/1-4/product": "FocalTech FT9365 ESS\n",
+        "sys/bus/usb/devices/1-4/idVendor": "2808\n"
+      },
+      "symlinks": {
+        "sys/bus/usb/devices/1-4/1-4:1.0/driver": "../../../../bus/usb/drivers/usbhid"
+      }
+    },
+    {
+      "name": "fingerprint platform reader file",
+      "cmd": [
+        "tom-hw-fingerprint"
+      ],
+      "files": {
+        "sys/fixture/secure-enclave-reader": "1\n",
+        "usr/share/tom/platform/fingerprint-readers": "{root}/sys/fixture/secure-enclave-reader 1\n"
+      }
+    },
+    {
+      "name": "fingerprint absent",
+      "cmd": [
+        "tom-hw-fingerprint"
+      ],
+      "expected_status": 1
+    },
+    {
+      "name": "touchpad by hyprland name",
+      "cmd": [
+        "tom-hw-touchpad"
+      ],
+      "expected_stdout": "synps/2-synaptics-touchpad\n",
+      "stub_outputs": {
+        "hyprctl": {
+          "status": 0,
+          "stdout": "{\"mice\":[{\"name\":\"synps/2-synaptics-touchpad\"}]}"
+        }
+      }
+    },
+    {
+      "name": "touchpad iptsd priority",
+      "cmd": [
+        "tom-hw-touchpad"
+      ],
+      "expected_stdout": "iptsd-virtual-touchpad-0\n",
+      "stub_outputs": {
+        "hyprctl": {
+          "status": 0,
+          "stdout": "{\"mice\":[{\"name\":\"other-touchpad\"},{\"name\":\"iptsd-virtual-touchpad-0\"}]}"
+        }
+      }
+    },
+    {
+      "name": "touchpad via udev data",
+      "cmd": [
+        "tom-hw-touchpad"
+      ],
+      "expected_stdout": "apple-mtp-multi-touch\n",
+      "files": {
+        "sys/class/input/event7/dev": "13:71\n",
+        "sys/class/input/event7/device/name": "Apple MTP multi-touch\n",
+        "run/udev/data/c13:71": "E:ID_INPUT_TOUCHPAD=1\n"
+      },
+      "stub_outputs": {
+        "hyprctl": {
+          "status": 0,
+          "stdout": "{\"mice\":[{\"name\":\"apple-mtp-multi-touch\"}]}"
+        }
+      }
+    },
+    {
+      "name": "touchpad absent",
+      "cmd": [
+        "tom-hw-touchpad"
+      ],
+      "expected_status": 1,
+      "stub_outputs": {
+        "hyprctl": {
+          "status": 0,
+          "stdout": "{\"mice\":[]}"
+        }
+      }
+    },
+    {
+      "name": "touchscreen iptsd priority",
+      "cmd": [
+        "tom-hw-touchscreen"
+      ],
+      "expected_stdout": "iptsd-virtual-touchscreen-0\n",
+      "stub_outputs": {
+        "hyprctl": {
+          "status": 0,
+          "stdout": "{\"touch\":[{\"name\":\"generic-touch\"},{\"name\":\"iptsd-virtual-touchscreen-0\"}],\"tablets\":[{\"name\":\"wacom\"}]}"
+        }
+      }
+    },
+    {
+      "name": "touchscreen tablet fallback",
+      "cmd": [
+        "tom-hw-touchscreen"
+      ],
+      "expected_stdout": "wacom-intuos\n",
+      "stub_outputs": {
+        "hyprctl": {
+          "status": 0,
+          "stdout": "{\"touch\":[],\"tablets\":[{\"name\":\"wacom-intuos\"}]}"
+        }
+      }
+    },
+    {
+      "name": "touchscreen absent",
+      "cmd": [
+        "tom-hw-touchscreen"
+      ],
+      "expected_status": 1,
+      "stub_outputs": {
+        "hyprctl": {
+          "status": 0,
+          "stdout": "{\"touch\":[],\"tablets\":[]}"
+        }
+      }
+    },
+    {
+      "name": "vm systemd-detect-virt true",
+      "cmd": [
+        "tom-hw-vm"
+      ],
+      "stub_outputs": {
+        "systemd-detect-virt": {
+          "status": 0,
+          "stdout": ""
+        }
+      }
+    },
+    {
+      "name": "vm systemd-detect-virt false",
+      "cmd": [
+        "tom-hw-vm"
+      ],
+      "expected_status": 1,
+      "stub_outputs": {
+        "systemd-detect-virt": {
+          "status": 1,
+          "stdout": ""
+        }
+      }
+    },
+    {
+      "name": "vm helper absent",
+      "cmd": [
+        "tom-hw-vm"
+      ],
+      "expected_status": 1
+    },
+    {
+      "name": "external monitor connected",
+      "cmd": [
+        "tom-hw-external-monitors"
+      ],
+      "files": {
+        "sys/class/drm/card1-HDMI-A-1/status": "connected\n"
+      }
+    },
+    {
+      "name": "external monitor internal edp ignored",
+      "cmd": [
+        "tom-hw-external-monitors"
+      ],
+      "expected_status": 1,
+      "files": {
+        "sys/class/drm/card0-eDP-1/status": "connected\n"
+      }
+    },
+    {
+      "name": "external monitor disconnected hdmi",
+      "cmd": [
+        "tom-hw-external-monitors"
+      ],
+      "expected_status": 1,
+      "files": {
+        "sys/class/drm/card1-HDMI-A-1/status": "disconnected\n"
+      }
+    },
+    {
+      "name": "arch predicate x86",
+      "cmd": [
+        "tom-hw-x86"
+      ],
+      "arch": "x86_64"
+    },
+    {
+      "name": "arch predicate x86 rejects aarch64",
+      "cmd": [
+        "tom-hw-x86"
+      ],
+      "expected_status": 1,
+      "arch": "aarch64"
+    },
+    {
+      "name": "arch predicate aarch64",
+      "cmd": [
+        "tom-hw-aarch64"
+      ],
+      "arch": "aarch64"
+    },
+    {
+      "name": "arch predicate aarch64 rejects x86",
+      "cmd": [
+        "tom-hw-aarch64"
+      ],
+      "expected_status": 1,
+      "arch": "x86_64"
+    },
+    {
+      "name": "family apple accepts",
+      "cmd": [
+        "tom-hw-aarch64-apple"
+      ],
+      "proc_compatible": [
+        "apple,j314s",
+        "apple,t6000",
+        "apple,arm-platform"
+      ]
+    },
+    {
+      "name": "family apple rejects qemu",
+      "cmd": [
+        "tom-hw-aarch64-apple"
+      ],
+      "expected_status": 1,
+      "proc_compatible": [
+        "linux,dummy-virt"
+      ]
+    },
+    {
+      "name": "family apple fails closed on contradiction",
+      "cmd": [
+        "tom-hw-aarch64-apple"
+      ],
+      "expected_status": 1,
+      "arch": "x86_64",
+      "proc_compatible": [
+        "apple,j314s",
+        "apple,t6000",
+        "apple,arm-platform"
+      ]
+    },
+    {
+      "name": "family qualcomm accepts uefi",
+      "cmd": [
+        "tom-hw-aarch64-qualcomm"
+      ],
+      "proc_compatible": [
+        "lenovo,yoga-slim7x",
+        "qcom,x1e80100"
+      ],
+      "uefi": true
+    },
+    {
+      "name": "family qualcomm rejects no-uefi",
+      "cmd": [
+        "tom-hw-aarch64-qualcomm"
+      ],
+      "expected_status": 1,
+      "proc_compatible": [
+        "ayn,odin2portal",
+        "qcom,qcs8550"
+      ]
+    },
+    {
+      "name": "family qualcomm rejects apple",
+      "cmd": [
+        "tom-hw-aarch64-qualcomm"
+      ],
+      "expected_status": 1,
+      "proc_compatible": [
+        "apple,j314s"
+      ]
+    },
+    {
+      "name": "family n1x accepts acpi",
+      "cmd": [
+        "tom-hw-aarch64-n1x"
+      ],
+      "acpi": [
+        "NVDA0200:00"
+      ]
+    },
+    {
+      "name": "family n1x rejects gb10",
+      "cmd": [
+        "tom-hw-aarch64-n1x"
+      ],
+      "expected_status": 1,
+      "pci": [
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x10de",
+          "device": "0x2e12",
+          "class": "0x030000"
+        }
+      ]
+    },
+    {
+      "name": "family gb10 accepts gpu id",
+      "cmd": [
+        "tom-hw-aarch64-gb10"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x10de",
+          "device": "0x2e12",
+          "class": "0x030000"
+        }
+      ]
+    },
+    {
+      "name": "family gb10 rejects n1x",
+      "cmd": [
+        "tom-hw-aarch64-gb10"
+      ],
+      "expected_status": 1,
+      "acpi": [
+        "NVDA0200:00"
+      ]
+    },
+    {
+      "name": "intel ptl matches panther lake lspci",
+      "cmd": [
+        "tom-hw-intel-ptl"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x7d40",
+          "class": "0x030000"
+        }
+      ],
+      "stub_outputs": {
+        "lspci": {
+          "status": 0,
+          "stdout": "00:02.0 VGA compatible controller: Intel Panther Lake\n"
+        }
+      },
+      "expected_status": 0
+    },
+    {
+      "name": "intel ptl rejects other intel gpu",
+      "cmd": [
+        "tom-hw-intel-ptl"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x0166",
+          "class": "0x030000"
+        }
+      ],
+      "stub_outputs": {
+        "lspci": {
+          "status": 0,
+          "stdout": "00:02.0 VGA compatible controller: Intel Ivy Bridge\n"
+        }
+      },
+      "expected_status": 1
+    },
+    {
+      "name": "razer vendor match",
+      "cmd": [
+        "tom-hw-razer"
+      ],
+      "files": {
+        "sys/class/dmi/id/sys_vendor": "Razer\n"
+      },
+      "expected_status": 0
+    },
+    {
+      "name": "asus rog vendor family match",
+      "cmd": [
+        "tom-hw-asus-rog"
+      ],
+      "files": {
+        "sys/class/dmi/id/sys_vendor": "ASUSTeK COMPUTER INC.\n",
+        "sys/class/dmi/id/product_family": "ROG Zephyrus\n"
+      },
+      "expected_status": 0
+    },
+    {
+      "name": "framework 16 match",
+      "cmd": [
+        "tom-hw-framework16"
+      ],
+      "files": {
+        "sys/class/dmi/id/sys_vendor": "Framework\n",
+        "sys/class/dmi/id/product_name": "Framework Laptop 16\n"
+      },
+      "expected_status": 0
+    },
+    {
+      "name": "dell haptic touchpad match",
+      "cmd": [
+        "tom-hw-dell-xps-haptic-touchpad"
+      ],
+      "files": {
+        "sys/class/dmi/id/product_name": "XPS 13 9350\n"
+      },
+      "dirs": [
+        "sys/bus/i2c/devices/i2c-VEN_06CB:00"
+      ],
+      "expected_status": 0
+    },
+    {
+      "name": "elgato camlink usb product match",
+      "cmd": [
+        "tom-hw-elgato-camlink-4k"
+      ],
+      "files": {
+        "sys/bus/usb/devices/1-1/product": "Cam Link 4K\n"
+      },
+      "expected_status": 0
+    },
+    {
+      "name": "asus expertbook b9406 ptl match",
+      "cmd": [
+        "tom-hw-asus-expertbook-b9406"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x7d40",
+          "class": "0x030000"
+        }
+      ],
+      "files": {
+        "sys/class/dmi/id/product_name": "ASUS ExpertBook B9406\n"
+      },
+      "stub_outputs": {
+        "lspci": {
+          "status": 0,
+          "stdout": "00:02.0 VGA compatible controller: Intel Panther Lake\n"
+        }
+      },
+      "expected_status": 0
+    },
+    {
+      "name": "asus zenbook ux5406aa ptl match",
+      "cmd": [
+        "tom-hw-asus-zenbook-ux5406aa"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x7d40",
+          "class": "0x030000"
+        }
+      ],
+      "files": {
+        "sys/class/dmi/id/product_name": "ASUS Zenbook UX5406AA\n"
+      },
+      "stub_outputs": {
+        "lspci": {
+          "status": 0,
+          "stdout": "00:02.0 VGA compatible controller: Intel Panther Lake\n"
+        }
+      },
+      "expected_status": 0
+    },
+    {
+      "name": "backlight prefers amdgpu over intel and acpi",
+      "cmd": [
+        "tom-hw-display"
+      ],
+      "dirs": [
+        "sys/class/backlight/amdgpu_bl0",
+        "sys/class/backlight/intel_backlight",
+        "sys/class/backlight/acpi_video0"
+      ],
+      "expected_stdout": "amdgpu_bl0\n"
+    },
+    {
+      "name": "backlight gmux wins over preferred backlight",
+      "cmd": [
+        "tom-hw-display"
+      ],
+      "dirs": [
+        "sys/class/backlight/gmux_backlight",
+        "sys/class/backlight/custom_panel",
+        "sys/class/backlight/amdgpu_bl0"
+      ],
+      "files": {
+        "usr/share/tom/platform/displays.conf": "backlight-prefer custom_panel\n"
+      },
+      "expected_stdout": "gmux_backlight\n"
+    },
+    {
+      "name": "backlight platform prefer wins over gpu backlight",
+      "cmd": [
+        "tom-hw-display"
+      ],
+      "dirs": [
+        "sys/class/backlight/custom_panel",
+        "sys/class/backlight/amdgpu_bl0",
+        "sys/class/backlight/intel_backlight"
+      ],
+      "files": {
+        "usr/share/tom/platform/displays.conf": "backlight-prefer custom_panel\r\n"
+      },
+      "expected_stdout": "custom_panel\n"
+    },
+    {
+      "name": "backlight skip and touch bar are avoided",
+      "cmd": [
+        "tom-hw-display"
+      ],
+      "dirs": [
+        "sys/class/backlight/appletb_backlight",
+        "sys/class/backlight/intel_backlight",
+        "sys/class/backlight/acpi_video0"
+      ],
+      "files": {
+        "usr/share/tom/platform/displays.conf": "backlight-skip intel_*\n"
+      },
+      "expected_stdout": "acpi_video0\n"
+    },
+    {
+      "name": "backlight malformed platform directives are ignored",
+      "cmd": [
+        "tom-hw-display"
+      ],
+      "dirs": [
+        "sys/class/backlight/amdgpu_bl0",
+        "sys/class/backlight/intel_backlight"
+      ],
+      "files": {
+        "usr/share/tom/platform/displays.conf": "backlight-prefer intel_backlight extra\nbacklight-prefer ../bad\nbacklight-prefer foo/bar\nunknown amdgpu_bl0\nbacklight-prefer intel_backlight\n"
+      },
+      "expected_stdout": "intel_backlight\n"
+    },
+    {
+      "name": "backlight falls back to first unknown device",
+      "cmd": [
+        "tom-hw-display"
+      ],
+      "dirs": [
+        "sys/class/backlight/odd_panel"
+      ],
+      "expected_stdout": "odd_panel\n"
+    },
+    {
+      "name": "backlight env path override",
+      "cmd": [
+        "tom-hw-display"
+      ],
+      "env": {
+        "TOM_BACKLIGHT_PATH": "{root}/custom-backlight"
+      },
+      "dirs": [
+        "custom-backlight/panel0"
+      ],
+      "expected_stdout": "panel0\n"
+    },
+    {
+      "name": "backlight none",
+      "cmd": [
+        "tom-hw-display"
+      ],
+      "expected_status": 1
+    },
+    {
+      "name": "hybrid gpu two display controllers",
+      "cmd": [
+        "tom-hw-hybrid-gpu"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x7d55",
+          "class": "0x030000"
+        },
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x10de",
+          "device": "0x2684",
+          "class": "0x030000"
+        }
+      ]
+    },
+    {
+      "name": "hybrid gpu one display controller",
+      "cmd": [
+        "tom-hw-hybrid-gpu"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x7d55",
+          "class": "0x030000"
+        }
+      ],
+      "expected_status": 1
+    },
+    {
+      "name": "hybrid gpu supergfxctl reports hybrid",
+      "cmd": [
+        "tom-hw-hybrid-gpu"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x7d55",
+          "class": "0x030000"
+        }
+      ],
+      "stub_outputs": {
+        "supergfxctl": {
+          "status": 0,
+          "stdout": "Hybrid\n"
+        }
+      }
+    },
+    {
+      "name": "hybrid gpu supergfxctl reports integrated",
+      "cmd": [
+        "tom-hw-hybrid-gpu"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x7d55",
+          "class": "0x030000"
+        },
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x10de",
+          "device": "0x2684",
+          "class": "0x030000"
+        }
+      ],
+      "stub_outputs": {
+        "supergfxctl": {
+          "status": 0,
+          "stdout": "Integrated\n"
+        }
+      },
+      "expected_status": 1
+    },
+    {
+      "name": "hybrid gpu supergfxctl timeout falls back to gpu count",
+      "cmd": [
+        "tom-hw-hybrid-gpu"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x7d55",
+          "class": "0x030000"
+        },
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x10de",
+          "device": "0x2684",
+          "class": "0x030000"
+        }
+      ],
+      "stub_outputs": {
+        "supergfxctl": {
+          "status": 0,
+          "stdout": ""
+        },
+        "timeout": {
+          "status": 124,
+          "stdout": ""
+        }
+      }
+    },
+    {
+      "name": "hybrid gpu supergfxctl timeout with one gpu",
+      "cmd": [
+        "tom-hw-hybrid-gpu"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x7d55",
+          "class": "0x030000"
+        }
+      ],
+      "stub_outputs": {
+        "supergfxctl": {
+          "status": 0,
+          "stdout": ""
+        },
+        "timeout": {
+          "status": 124,
+          "stdout": ""
+        }
+      },
+      "expected_status": 1
+    },
+    {
+      "name": "laptop closed acpi state",
+      "cmd": [
+        "tom-hw-laptop-closed"
+      ],
+      "files": {
+        "proc/acpi/button/lid/LID0/state": "state:      closed\n"
+      }
+    },
+    {
+      "name": "laptop closed acpi open",
+      "cmd": [
+        "tom-hw-laptop-closed"
+      ],
+      "files": {
+        "proc/acpi/button/lid/LID0/state": "state:      open\n"
+      },
+      "expected_status": 1
+    },
+    {
+      "name": "laptop closed acpi open ignores input switch",
+      "cmd": [
+        "tom-hw-laptop-closed"
+      ],
+      "files": {
+        "proc/acpi/button/lid/LID0/state": "state: open\n",
+        "sys/class/input/input3/capabilities/sw": "0 1\n"
+      },
+      "expected_status": 1
+    },
+    {
+      "name": "laptop closed input switch logind true",
+      "cmd": [
+        "tom-hw-laptop-closed"
+      ],
+      "files": {
+        "sys/class/input/input3/capabilities/sw": "0 1\n"
+      },
+      "stub_outputs": {
+        "busctl": {
+          "status": 0,
+          "stdout": "b true\n"
+        }
+      },
+      "env": {
+        "TOM_TEST_BUSCTL": "x"
+      }
+    },
+    {
+      "name": "laptop closed input switch logind false",
+      "cmd": [
+        "tom-hw-laptop-closed"
+      ],
+      "files": {
+        "sys/class/input/input3/capabilities/sw": "0 1\n"
+      },
+      "stub_outputs": {
+        "busctl": {
+          "status": 0,
+          "stdout": "b false\n"
+        }
+      },
+      "expected_status": 1
+    },
+    {
+      "name": "laptop closed input switch clear",
+      "cmd": [
+        "tom-hw-laptop-closed"
+      ],
+      "files": {
+        "sys/class/input/input3/capabilities/sw": "0 0\n"
+      },
+      "stub_outputs": {
+        "busctl": {
+          "status": 0,
+          "stdout": "b true\n"
+        }
+      },
+      "expected_status": 1
+    },
+    {
+      "name": "laptop closed last switch word bit zero",
+      "cmd": [
+        "tom-hw-laptop-closed"
+      ],
+      "files": {
+        "sys/class/input/input3/capabilities/sw": "0 0 1\n"
+      },
+      "stub_outputs": {
+        "busctl": {
+          "status": 0,
+          "stdout": "b true\n"
+        }
+      }
+    },
+    {
+      "name": "laptop closed logind unavailable",
+      "cmd": [
+        "tom-hw-laptop-closed"
+      ],
+      "files": {
+        "sys/class/input/input3/capabilities/sw": "0 1\n"
+      },
+      "stub_outputs": {
+        "busctl": {
+          "status": 1,
+          "stdout": ""
+        }
+      },
+      "expected_status": 1
+    },
+    {
+      "name": "clamshell closed with external monitor",
+      "cmd": [
+        "tom-hw-clamshell"
+      ],
+      "files": {
+        "proc/acpi/button/lid/LID0/state": "state: closed\n",
+        "sys/class/drm/card0-eDP-1/status": "connected\n",
+        "sys/class/drm/card0-DP-1/status": "connected\n"
+      }
+    },
+    {
+      "name": "clamshell closed without external monitor",
+      "cmd": [
+        "tom-hw-clamshell"
+      ],
+      "files": {
+        "proc/acpi/button/lid/LID0/state": "state: closed\n",
+        "sys/class/drm/card0-eDP-1/status": "connected\n",
+        "sys/class/drm/card0-DP-1/status": "disconnected\n"
+      },
+      "expected_status": 1
+    },
+    {
+      "name": "clamshell open with external monitor",
+      "cmd": [
+        "tom-hw-clamshell"
+      ],
+      "files": {
+        "proc/acpi/button/lid/LID0/state": "state: open\n",
+        "sys/class/drm/card0-eDP-1/status": "connected\n",
+        "sys/class/drm/card0-DP-1/status": "connected\n"
+      },
+      "expected_status": 1
+    },
+    {
+      "name": "dell xps oled matches xps ptl lg panel",
+      "cmd": [
+        "tom-hw-dell-xps-oled"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x7d40",
+          "class": "0x030000"
+        }
+      ],
+      "files": {
+        "sys/class/dmi/id/product_name": "Dell XPS 13 9350\n"
+      },
+      "binary_files": {
+        "sys/class/drm/card0-eDP-1/edid": "000000000000000030e400000000"
+      },
+      "stub_outputs": {
+        "lspci": {
+          "status": 0,
+          "stdout": "0000:00:02.0 VGA compatible controller: Intel Corporation Panther Lake\n"
+        }
+      }
+    },
+    {
+      "name": "dell xps oled rejects other dmi",
+      "cmd": [
+        "tom-hw-dell-xps-oled"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x7d40",
+          "class": "0x030000"
+        }
+      ],
+      "files": {
+        "sys/class/dmi/id/product_name": "Dell Inspiron 15\n"
+      },
+      "binary_files": {
+        "sys/class/drm/card0-eDP-1/edid": "000000000000000030e400000000"
+      },
+      "stub_outputs": {
+        "lspci": {
+          "status": 0,
+          "stdout": "0000:00:02.0 VGA compatible controller: Intel Corporation Panther Lake\n"
+        }
+      },
+      "expected_status": 1
+    },
+    {
+      "name": "dell xps oled rejects non ptl gpu",
+      "cmd": [
+        "tom-hw-dell-xps-oled"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x7d40",
+          "class": "0x030000"
+        }
+      ],
+      "files": {
+        "sys/class/dmi/id/product_name": "Dell XPS 13 9350\n"
+      },
+      "binary_files": {
+        "sys/class/drm/card0-eDP-1/edid": "000000000000000030e400000000"
+      },
+      "stub_outputs": {
+        "lspci": {
+          "status": 0,
+          "stdout": "Intel Iris Xe\n"
+        }
+      },
+      "expected_status": 1
+    },
+    {
+      "name": "dell xps oled rejects other panel",
+      "cmd": [
+        "tom-hw-dell-xps-oled"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x7d40",
+          "class": "0x030000"
+        }
+      ],
+      "files": {
+        "sys/class/dmi/id/product_name": "Dell XPS 13 9350\n"
+      },
+      "binary_files": {
+        "sys/class/drm/card0-eDP-1/edid": "000000000000000030e500000000"
+      },
+      "stub_outputs": {
+        "lspci": {
+          "status": 0,
+          "stdout": "0000:00:02.0 VGA compatible controller: Intel Corporation Panther Lake\n"
+        }
+      },
+      "expected_status": 1
+    },
+    {
+      "name": "dell xps oled rejects missing edid",
+      "cmd": [
+        "tom-hw-dell-xps-oled"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x7d40",
+          "class": "0x030000"
+        }
+      ],
+      "files": {
+        "sys/class/dmi/id/product_name": "Dell XPS 13 9350\n"
+      },
+      "binary_files": {},
+      "stub_outputs": {
+        "lspci": {
+          "status": 0,
+          "stdout": "0000:00:02.0 VGA compatible controller: Intel Corporation Panther Lake\n"
+        }
+      },
+      "expected_status": 1
+    },
+    {
+      "name": "nvidia display sole boot vga",
+      "cmd": [
+        "tom-hw-nvidia-display"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x10de",
+          "device": "0x2684",
+          "class": "0x030000",
+          "boot_vga": "1"
+        }
+      ]
+    },
+    {
+      "name": "nvidia display hybrid intel boot vga",
+      "cmd": [
+        "tom-hw-nvidia-display"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x7d55",
+          "class": "0x030000",
+          "boot_vga": "1"
+        },
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x10de",
+          "device": "0x2684",
+          "class": "0x030000",
+          "boot_vga": "0"
+        }
+      ],
+      "expected_status": 1
+    },
+    {
+      "name": "nvidia display hybrid nvidia boot vga",
+      "cmd": [
+        "tom-hw-nvidia-display"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x7d55",
+          "class": "0x030000",
+          "boot_vga": "0"
+        },
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x10de",
+          "device": "0x2684",
+          "class": "0x030000",
+          "boot_vga": "1"
+        }
+      ]
+    },
+    {
+      "name": "nvidia display no boot vga assumes nvidia",
+      "cmd": [
+        "tom-hw-nvidia-display"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x7d55",
+          "class": "0x030000"
+        },
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x10de",
+          "device": "0x2684",
+          "class": "0x030000"
+        }
+      ]
+    },
+    {
+      "name": "nvidia display rejects intel only",
+      "cmd": [
+        "tom-hw-nvidia-display"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x7d55",
+          "class": "0x030000",
+          "boot_vga": "1"
+        }
+      ],
+      "expected_status": 1
+    },
+    {
+      "name": "nvidia display both boot vga keeps nvidia",
+      "cmd": [
+        "tom-hw-nvidia-display"
+      ],
+      "pci": [
+        {
+          "bdf": "0000:00:02.0",
+          "vendor": "0x8086",
+          "device": "0x7d55",
+          "class": "0x030000",
+          "boot_vga": "1"
+        },
+        {
+          "bdf": "0000:01:00.0",
+          "vendor": "0x10de",
+          "device": "0x2684",
+          "class": "0x030000",
+          "boot_vga": "1"
+        }
+      ]
+    },
+    {
+      "name": "recover internal monitor clears toggle without external display",
+      "cmd": [
+        "tom-hw-recover-internal-monitor"
+      ],
+      "files": {
+        "home/.local/state/tom/toggles/hypr/internal-monitor-disable.lua": "disabled\n",
+        "sys/class/drm/card0-eDP-1/status": "connected\n"
+      },
+      "expected_absent": [
+        "home/.local/state/tom/toggles/hypr/internal-monitor-disable.lua"
+      ]
+    },
+    {
+      "name": "recover internal monitor keeps toggle with external display",
+      "cmd": [
+        "tom-hw-recover-internal-monitor"
+      ],
+      "files": {
+        "home/.local/state/tom/toggles/hypr/internal-monitor-disable.lua": "keep\n",
+        "sys/class/drm/card0-DP-1/status": "connected\n"
+      },
+      "expected_present": [
+        "home/.local/state/tom/toggles/hypr/internal-monitor-disable.lua"
+      ],
+      "expected_file_contents": {
+        "home/.local/state/tom/toggles/hypr/internal-monitor-disable.lua": "keep\n"
+      }
+    },
+    {
+      "name": "recover internal monitor no toggle is a no-op",
+      "cmd": [
+        "tom-hw-recover-internal-monitor"
+      ],
+      "expected_status": 0
+    },
+    {
+      "name": "wait soundwire missing bus returns immediately",
+      "cmd": [
+        "tom-hw-wait-soundwire"
+      ],
+      "stub_scripts": {
+        "sleep": "printf '%s\\n' \"$*\" >>\"$TOM_TEST_SLEEP_LOG\""
+      },
+      "env": {
+        "TOM_TEST_SLEEP_LOG": "{root}/sleep-calls",
+        "TOM_SOUNDWIRE_TRIES": "3",
+        "TOM_SOUNDWIRE_DELAY": "0.01"
+      },
+      "expected_absent": [
+        "sleep-calls"
+      ]
+    },
+    {
+      "name": "wait soundwire ignores unbound peripheral",
+      "cmd": [
+        "tom-hw-wait-soundwire"
+      ],
+      "stub_scripts": {
+        "sleep": "printf '%s\\n' \"$*\" >>\"$TOM_TEST_SLEEP_LOG\""
+      },
+      "env": {
+        "TOM_TEST_SLEEP_LOG": "{root}/sleep-calls",
+        "TOM_SOUNDWIRE_TRIES": "3",
+        "TOM_SOUNDWIRE_DELAY": "0.01"
+      },
+      "expected_absent": [
+        "sleep-calls"
+      ],
+      "dirs": [
+        "sys/bus/soundwire/devices/sdw:0:0:025d:1321:01:0"
+      ],
+      "files": {
+        "sys/bus/soundwire/devices/sdw:0:0:025d:1321:01:0/status": "Unattached\n",
+        "sys/bus/soundwire/devices/sdw:0:0:025d:1321:01:0/device_number": "0\n"
+      }
+    },
+    {
+      "name": "wait soundwire attached and alerting ready immediately",
+      "cmd": [
+        "tom-hw-wait-soundwire"
+      ],
+      "stub_scripts": {
+        "sleep": "printf '%s\\n' \"$*\" >>\"$TOM_TEST_SLEEP_LOG\""
+      },
+      "env": {
+        "TOM_TEST_SLEEP_LOG": "{root}/sleep-calls",
+        "TOM_SOUNDWIRE_TRIES": "3",
+        "TOM_SOUNDWIRE_DELAY": "0.01"
+      },
+      "expected_absent": [
+        "sleep-calls"
+      ],
+      "dirs": [
+        "sys/bus/soundwire/devices/sdw:0:0:025d:1321:01:0/driver",
+        "sys/bus/soundwire/devices/sdw:0:0:025d:0713:01/driver"
+      ],
+      "files": {
+        "sys/bus/soundwire/devices/sdw:0:0:025d:1321:01:0/status": "Attached\n",
+        "sys/bus/soundwire/devices/sdw:0:0:025d:1321:01:0/device_number": "2\n",
+        "sys/bus/soundwire/devices/sdw:0:0:025d:0713:01/status": "Alert\n",
+        "sys/bus/soundwire/devices/sdw:0:0:025d:0713:01/device_number": "1\n"
+      }
+    },
+    {
+      "name": "wait soundwire waits for device number timeout",
+      "cmd": [
+        "tom-hw-wait-soundwire"
+      ],
+      "stub_scripts": {
+        "sleep": "printf '%s\\n' \"$*\" >>\"$TOM_TEST_SLEEP_LOG\""
+      },
+      "env": {
+        "TOM_TEST_SLEEP_LOG": "{root}/sleep-calls",
+        "TOM_SOUNDWIRE_TRIES": "3",
+        "TOM_SOUNDWIRE_DELAY": "0.01"
+      },
+      "expected_absent": [],
+      "dirs": [
+        "sys/bus/soundwire/devices/sdw:0:0:025d:1321:01:0/driver"
+      ],
+      "files": {
+        "sys/bus/soundwire/devices/sdw:0:0:025d:1321:01:0/status": "Attached\n",
+        "sys/bus/soundwire/devices/sdw:0:0:025d:1321:01:0/device_number": "0\n"
+      },
+      "expected_present": [
+        "sleep-calls"
+      ]
+    },
+    {
+      "name": "wait soundwire waits for unattached status",
+      "cmd": [
+        "tom-hw-wait-soundwire"
+      ],
+      "stub_scripts": {
+        "sleep": "printf '%s\\n' \"$*\" >>\"$TOM_TEST_SLEEP_LOG\""
+      },
+      "env": {
+        "TOM_TEST_SLEEP_LOG": "{root}/sleep-calls",
+        "TOM_SOUNDWIRE_TRIES": "3",
+        "TOM_SOUNDWIRE_DELAY": "0.01"
+      },
+      "expected_absent": [],
+      "dirs": [
+        "sys/bus/soundwire/devices/sdw:0:0:025d:1321:01:1/driver"
+      ],
+      "files": {
+        "sys/bus/soundwire/devices/sdw:0:0:025d:1321:01:1/status": "Unattached\n",
+        "sys/bus/soundwire/devices/sdw:0:0:025d:1321:01:1/device_number": "1\n"
+      },
+      "expected_present": [
+        "sleep-calls"
+      ]
+    },
+    {
+      "name": "wait soundwire waits for missing status",
+      "cmd": [
+        "tom-hw-wait-soundwire"
+      ],
+      "stub_scripts": {
+        "sleep": "printf '%s\\n' \"$*\" >>\"$TOM_TEST_SLEEP_LOG\""
+      },
+      "env": {
+        "TOM_TEST_SLEEP_LOG": "{root}/sleep-calls",
+        "TOM_SOUNDWIRE_TRIES": "3",
+        "TOM_SOUNDWIRE_DELAY": "0.01"
+      },
+      "expected_absent": [],
+      "dirs": [
+        "sys/bus/soundwire/devices/sdw:0:0:025d:1321:01:1/driver"
+      ],
+      "files": {
+        "sys/bus/soundwire/devices/sdw:0:0:025d:1321:01:1/device_number": "1\n"
+      },
+      "expected_present": [
+        "sleep-calls"
+      ]
+    },
+    {
+      "name": "wait soundwire env path override",
+      "cmd": [
+        "tom-hw-wait-soundwire"
+      ],
+      "stub_scripts": {
+        "sleep": "printf '%s\\n' \"$*\" >>\"$TOM_TEST_SLEEP_LOG\""
+      },
+      "env": {
+        "TOM_TEST_SLEEP_LOG": "{root}/sleep-calls",
+        "TOM_SOUNDWIRE_TRIES": "3",
+        "TOM_SOUNDWIRE_DELAY": "0.01",
+        "TOM_SOUNDWIRE_DEVICES_PATH": "{root}/custom-sdw"
+      },
+      "expected_absent": [
+        "sleep-calls"
+      ],
+      "dirs": [
+        "custom-sdw/sdw:0:0:025d:1321:01:0/driver"
+      ],
+      "files": {
+        "custom-sdw/sdw:0:0:025d:1321:01:0/status": "Attached\n",
+        "custom-sdw/sdw:0:0:025d:1321:01:0/device_number": "1\n"
+      }
+    },
+    {
+      "name": "wait camera non qualcomm skips udevadm",
+      "cmd": [
+        "tom-hw-wait-camera-access"
+      ],
+      "stub_scripts": {
+        "sleep": "printf '%s\\n' \"$*\" >>\"$TOM_TEST_SLEEP_LOG\"",
+        "udevadm": "printf \"called\\n\" >>\"$TOM_TEST_UDEV_LOG\""
+      },
+      "env": {
+        "TOM_TEST_SLEEP_LOG": "{root}/sleep-calls",
+        "TOM_CAMERA_ACCESS_TRIES": "2",
+        "TOM_TEST_UDEV_LOG": "{root}/udev-calls"
+      },
+      "files": {
+        "dev/media0": "x"
+      },
+      "stub_outputs": {
+        "udevadm": {
+          "status": 0,
+          "stdout": ":uaccess:\n"
+        }
+      },
+      "expected_absent": [
+        "sleep-calls",
+        "udev-calls"
+      ]
+    },
+    {
+      "name": "wait camera qualcomm media ready",
+      "cmd": [
+        "tom-hw-wait-camera-access"
+      ],
+      "stub_scripts": {
+        "sleep": "printf '%s\\n' \"$*\" >>\"$TOM_TEST_SLEEP_LOG\""
+      },
+      "env": {
+        "TOM_TEST_SLEEP_LOG": "{root}/sleep-calls",
+        "TOM_CAMERA_ACCESS_TRIES": "2"
+      },
+      "proc_compatible": [
+        "qcom,x1e80100"
+      ],
+      "uefi": true,
+      "files": {
+        "dev/media0": "x"
+      },
+      "stub_outputs": {
+        "udevadm": {
+          "status": 0,
+          "stdout": ":uaccess:\n"
+        }
+      },
+      "expected_absent": [
+        "sleep-calls"
+      ]
+    },
+    {
+      "name": "wait camera qualcomm media without uaccess tag ignored",
+      "cmd": [
+        "tom-hw-wait-camera-access"
+      ],
+      "stub_scripts": {
+        "sleep": "printf '%s\\n' \"$*\" >>\"$TOM_TEST_SLEEP_LOG\""
+      },
+      "env": {
+        "TOM_TEST_SLEEP_LOG": "{root}/sleep-calls",
+        "TOM_CAMERA_ACCESS_TRIES": "2"
+      },
+      "proc_compatible": [
+        "qcom,x1e80100"
+      ],
+      "uefi": true,
+      "files": {
+        "dev/media0": "x"
+      },
+      "stub_outputs": {
+        "udevadm": {
+          "status": 0,
+          "stdout": ":seat:\n"
+        }
+      },
+      "expected_absent": [
+        "sleep-calls"
+      ]
+    },
+    {
+      "name": "wait camera qualcomm cci sensor bound immediately",
+      "cmd": [
+        "tom-hw-wait-camera-access"
+      ],
+      "stub_scripts": {
+        "sleep": "printf '%s\\n' \"$*\" >>\"$TOM_TEST_SLEEP_LOG\""
+      },
+      "env": {
+        "TOM_TEST_SLEEP_LOG": "{root}/sleep-calls",
+        "TOM_CAMERA_ACCESS_TRIES": "2"
+      },
+      "proc_compatible": [
+        "qcom,x1e80100"
+      ],
+      "uefi": true,
+      "dirs": [
+        "soc/cci@ac16000/i2c-bus@1/camera@1a/port",
+        "sys/bus/i2c/devices/10-001a/video4linux/v4l-subdev27"
+      ],
+      "symlinks": {
+        "sys/bus/i2c/devices/10-001a/of_node": "{root}/soc/cci@ac16000/i2c-bus@1/camera@1a"
+      },
+      "expected_absent": [
+        "sleep-calls"
+      ]
+    },
+    {
+      "name": "wait camera qualcomm cci sensor waits then times out",
+      "cmd": [
+        "tom-hw-wait-camera-access"
+      ],
+      "stub_scripts": {
+        "sleep": "printf '%s\\n' \"$*\" >>\"$TOM_TEST_SLEEP_LOG\""
+      },
+      "env": {
+        "TOM_TEST_SLEEP_LOG": "{root}/sleep-calls",
+        "TOM_CAMERA_ACCESS_TRIES": "2"
+      },
+      "proc_compatible": [
+        "qcom,x1e80100"
+      ],
+      "uefi": true,
+      "dirs": [
+        "soc/cci@ac16000/i2c-bus@1/camera@1a/port"
+      ],
+      "symlinks": {
+        "sys/bus/i2c/devices/10-001a/of_node": "{root}/soc/cci@ac16000/i2c-bus@1/camera@1a"
+      },
+      "expected_absent": [],
+      "expected_present": [
+        "sleep-calls"
+      ]
+    },
+    {
+      "name": "wait camera qualcomm ignores non cci i2c client",
+      "cmd": [
+        "tom-hw-wait-camera-access"
+      ],
+      "stub_scripts": {
+        "sleep": "printf '%s\\n' \"$*\" >>\"$TOM_TEST_SLEEP_LOG\""
+      },
+      "env": {
+        "TOM_TEST_SLEEP_LOG": "{root}/sleep-calls",
+        "TOM_CAMERA_ACCESS_TRIES": "2"
+      },
+      "proc_compatible": [
+        "qcom,x1e80100"
+      ],
+      "uefi": true,
+      "dirs": [
+        "soc/geniqup@bc0000/i2c@b8c000/typec-mux@8/port"
+      ],
+      "symlinks": {
+        "sys/bus/i2c/devices/3-0008/of_node": "{root}/soc/geniqup@bc0000/i2c@b8c000/typec-mux@8"
+      },
+      "expected_absent": [
+        "sleep-calls"
+      ]
+    },
+    {
+      "name": "wait camera qualcomm ignores cci client without port",
+      "cmd": [
+        "tom-hw-wait-camera-access"
+      ],
+      "stub_scripts": {
+        "sleep": "printf '%s\\n' \"$*\" >>\"$TOM_TEST_SLEEP_LOG\""
+      },
+      "env": {
+        "TOM_TEST_SLEEP_LOG": "{root}/sleep-calls",
+        "TOM_CAMERA_ACCESS_TRIES": "2"
+      },
+      "proc_compatible": [
+        "qcom,x1e80100"
+      ],
+      "uefi": true,
+      "dirs": [
+        "soc/cci@ac16000/i2c-bus@0/eeprom@50"
+      ],
+      "symlinks": {
+        "sys/bus/i2c/devices/9-0050/of_node": "{root}/soc/cci@ac16000/i2c-bus@0/eeprom@50"
+      },
+      "expected_absent": [
+        "sleep-calls"
+      ]
+    },
+    {
+      "name": "software rendering llvmpipe",
+      "cmd": [
+        "tom-hw-software-rendering"
+      ],
+      "files": {
+        "dev/dri/renderD128": "x"
+      },
+      "env": {
+        "TOM_SOFTWARE_RENDERING_RENDERER": "llvmpipe (LLVM 21.1.0, 128 bits)"
+      }
+    },
+    {
+      "name": "software rendering print",
+      "cmd": [
+        "tom-hw-software-rendering",
+        "--print"
+      ],
+      "files": {
+        "dev/dri/renderD128": "x"
+      },
+      "env": {
+        "TOM_SOFTWARE_RENDERING_RENDERER": "llvmpipe (LLVM 21.1.0, 128 bits)"
+      },
+      "expected_stdout": "llvmpipe (LLVM 21.1.0, 128 bits)\n"
+    },
+    {
+      "name": "software rendering gpu renderer",
+      "cmd": [
+        "tom-hw-software-rendering"
+      ],
+      "files": {
+        "dev/dri/renderD128": "x"
+      },
+      "env": {
+        "TOM_SOFTWARE_RENDERING_RENDERER": "Apple M2 (G14G B1)"
+      },
+      "expected_status": 1
+    },
+    {
+      "name": "software rendering software rasterizer",
+      "cmd": [
+        "tom-hw-software-rendering"
+      ],
+      "files": {
+        "dev/dri/renderD128": "x"
+      },
+      "env": {
+        "TOM_SOFTWARE_RENDERING_RENDERER": "Software Rasterizer"
+      }
+    },
+    {
+      "name": "software rendering no drm node",
+      "cmd": [
+        "tom-hw-software-rendering"
+      ],
+      "env": {
+        "TOM_SOFTWARE_RENDERING_RENDERER": "llvmpipe"
+      },
+      "expected_status": 2
+    },
+    {
+      "name": "software rendering unknown option",
+      "cmd": [
+        "tom-hw-software-rendering",
+        "--nope"
+      ],
+      "stderr_contains": "Usage: tom-hw-software-rendering [--print]",
+      "expected_status": 2
+    },
+    {
+      "name": "software rendering compositor session node",
+      "cmd": [
+        "tom-hw-software-rendering",
+        "--print"
+      ],
+      "files": {
+        "run/hypr/sig/hyprland.lock": "123\n"
+      },
+      "symlinks": {
+        "proc/123/fd/7": "/dev/dri/renderD129"
+      },
+      "env": {
+        "XDG_RUNTIME_DIR": "{root}/run",
+        "HYPRLAND_INSTANCE_SIGNATURE": "sig",
+        "TOM_SOFTWARE_RENDERING_RENDERER": "softpipe"
+      },
+      "expected_stdout": "softpipe\n"
+    },
+    {
+      "name": "software rendering session without lock does not guess",
+      "cmd": [
+        "tom-hw-software-rendering"
+      ],
+      "files": {
+        "dev/dri/renderD128": "x"
+      },
+      "env": {
+        "XDG_RUNTIME_DIR": "{root}/run",
+        "HYPRLAND_INSTANCE_SIGNATURE": "sig",
+        "TOM_SOFTWARE_RENDERING_RENDERER": "llvmpipe"
+      },
+      "expected_status": 2
+    },
+    {
+      "name": "software rendering unread renderer",
+      "cmd": [
+        "tom-hw-software-rendering"
+      ],
+      "files": {
+        "dev/dri/renderD128": "x"
+      },
+      "env": {
+        "TOM_SOFTWARE_RENDERING_RENDERER": ""
+      },
+      "expected_status": 2
+    }
+  ]
+}

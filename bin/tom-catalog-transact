@@ -1,0 +1,27 @@
+#!/bin/bash
+
+# tom:summary=Install or remove an app as root
+# tom:args=<install|remove> <id>
+# tom:examples=pkexec tom-catalog-transact install inkscape
+# tom:hidden=true
+
+set -euo pipefail
+
+# The one part of `tom catalog` that runs as root. It takes nothing from its
+# caller but these two words: the environment is dropped, and the app must be in
+# the catalog that belongs to this copy of Tom.
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+
+if ((EUID != 0)); then
+  echo "tom: catalog transact: only root can do this (use: tom catalog install <id>)" >&2
+  exit 1
+fi
+if (($# != 2)) || [[ $1 != install && $1 != remove ]]; then
+  echo "tom: usage: tom-catalog-transact <install|remove> <id>" >&2
+  exit 1
+fi
+
+# Lines as they come: pacman holds them back unless it writes to a terminal.
+exec /usr/bin/env -i PATH=/usr/bin LC_ALL=C HOME=/root TOM_PACKAGE_BACKEND=pacman \
+  /usr/bin/stdbuf -oL "$ROOT/bin/tom-app-$1" "$2"

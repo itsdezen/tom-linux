@@ -1,0 +1,16 @@
+#!/bin/bash
+
+# tom:summary=Remove a module, asking an administrator
+# tom:args=[--yes] <id>
+# tom:examples=tom modules remove dev | tom modules remove --yes dev
+
+set -euo pipefail
+
+# For the shell: --background returns once the change is on its way, and
+# --if-plan <digest> refuses anything but the plan that was agreed to.
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/modules.sh
+source "$ROOT/lib/tom/modules.sh"
+
+tom_catalog_change module remove "$@"

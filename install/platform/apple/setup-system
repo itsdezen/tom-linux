@@ -1,0 +1,5 @@
+#!/bin/bash
+# tom-apple lifecycle entrypoint: setup-system (see docs/architecture.md).
+set -euo pipefail
+dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+exec "$dir/_dispatch.sh" setup-system "$@"

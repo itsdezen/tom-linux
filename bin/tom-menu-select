@@ -1,0 +1,58 @@
+#!/bin/bash
+
+# tom:summary=Ask the user to choose from a list in a window of the desktop shell
+# tom:args=<title> <option>... [-- [--multiple] [--selected <option>]... [--on-change <json command>]]
+# tom:hidden=true
+
+# Prints what was chosen, one option a line. Status 1: closed without a choice;
+# 2: the question could not be shown.
+#
+# With --multiple the options are switches and "Done" ends the question.
+# --on-change is a command as a JSON array; each change runs it with the new
+# selection, a JSON array, as its last argument. It prints the selection that
+# is in effect then. If it fails, the change is taken back.
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+
+die() { echo "tom-menu-select: $*" >&2; exit 2; }
+usage() { die "usage: tom-menu-select <title> <option>... [-- [--multiple] [--selected <option>]... [--on-change <json command>]]"; }
+
+(($# > 0)) || usage
+title=$1 options=() selected=() multiple=false change='[]'
+shift
+while (($# > 0)) && [[ $1 != -- ]]; do
+  options+=("$1")
+  shift
+done
+(($# == 0)) || shift
+while (($# > 0)); do
+  case $1 in
+    --multiple) multiple=true ;;
+    --selected | --on-change)
+      (($# > 1)) || usage
+      if [[ $1 == --selected ]]; then selected+=("$2"); else change=$2; fi
+      shift
+      ;;
+    *) die "unknown option: $1" ;;
+  esac
+  shift
+done
+((${#options[@]} > 0)) || usage
+jq -e 'type == "array" and all(.[]; type == "string")' >/dev/null 2>&1 <<<"$change" || die "--on-change needs a JSON array of strings"
+[[ -n ${WAYLAND_DISPLAY:-} ]] || die "run this in the desktop session"
+command -v quickshell >/dev/null || die "the desktop shell is not installed (quickshell)"
+
+list() { if (($# > 0)); then jq -cn '$ARGS.positional' --args -- "$@"; else echo '[]'; fi; }
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+TOM_MENU_SELECT=$(jq -cn --arg title "$title" --argjson multiple "$multiple" --argjson change "$change" \
+  --argjson options "$(list "${options[@]}")" --argjson selected "$(list ${selected[@]+"${selected[@]}"})" \
+  '{ $title, $multiple, $change, $options, $selected }')
+export TOM_MENU_SELECT TOM_MENU_SELECT_RESULT=$work/result
+
+quickshell -p "$ROOT/shell/menu-select.qml" >"$work/log" 2>&1 || { tail -n 5 "$work/log" >&2; die "the question could not be shown"; }
+[[ -s $work/result ]] || die "the question ended without an answer"
+jq -e '.chosen != null' "$work/result" >/dev/null || exit 1
+jq -r '.chosen[]' "$work/result"

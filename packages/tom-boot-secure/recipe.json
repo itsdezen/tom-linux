@@ -1,0 +1,27 @@
+{
+  "name": "tom-boot-secure",
+  "pkgrel": 1,
+  "description": "Tom Secure Boot boot-chain contract package (signing and enrollment tools)",
+  "url": "https://github.com/itsdezen/tom-linux",
+  "arch": [
+    "x86_64",
+    "aarch64"
+  ],
+  "license": [
+    "MIT"
+  ],
+  "depends": [
+    "efibootmgr",
+    "limine",
+    "mokutil",
+    "sbctl",
+    "sbsigntools",
+    "systemd-ukify"
+  ],
+  "provides": [
+    "tom-boot-secure-chain"
+  ],
+  "conflicts": [
+    "tom-boot-secure-git"
+  ]
+}

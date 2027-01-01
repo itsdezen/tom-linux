@@ -1,0 +1,19 @@
+# Programs and copied assets the initramfs splash takes from other packages,
+# which mkinitcpio's own hook does not watch. Upgrades of tom-splash itself
+# touch usr/lib/initcpio/* and trigger 90-mkinitcpio-install.hook directly.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = usr/bin/sway
+Target = usr/bin/seatd
+Target = usr/bin/seatd-launch
+Target = usr/bin/quickshell
+Target = usr/lib/libwlroots-0.20.so*
+Target = usr/share/fonts/noto/NotoSansMono-Regular.ttf
+Target = usr/share/icons/Adwaita/cursors/default
+
+[Action]
+Description=Rebuilding the boot images for the Tom splash runtime...
+When = PostTransaction
+Exec = /usr/lib/tom-splash/rebuild-boot-images

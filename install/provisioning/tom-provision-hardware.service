@@ -1,0 +1,14 @@
+[Unit]
+Description=Tom deferred hardware provisioning
+Documentation=file:///usr/share/tom/docs/architecture.md
+ConditionPathExists=/var/lib/tom/image/deferred-steps
+
+[Service]
+Type=oneshot
+Environment=TOM_PKG_BACKEND=pacman
+Environment=TOM_SERVICE_BACKEND=systemctl
+ExecStart=/usr/bin/tom provision hardware
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# tom:summary=Plan or write a Tom aarch64 install target (VM, disk image or USB) from a macOS Apple Silicon host.
+# tom:args=--target vm|disk-image|usb [--disk PATH] [--iso FILE | --fixture] [--json] [--execute]
+# tom:hidden=true
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+exec python3 "$ROOT/lib/tom/macos_installer.py" "$@"

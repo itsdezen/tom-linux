@@ -1,0 +1,16 @@
+# Keeps a bootable copy of the running kernel before pacman overwrites it on the
+# ESP. The copy is the default boot entry until 95-tom-boot-finalize.hook has
+# verified the new images. Sorted after snap-pac's 05-snap-pac-pre.hook, so the
+# snapshot records the state from before the transaction.
+[Trigger]
+Operation = Upgrade
+Operation = Remove
+Type = Path
+Target = boot/Image
+Target = usr/lib/modules/*/vmlinuz
+
+[Action]
+Description = Saving the current kernel for recovery...
+When = PreTransaction
+Exec = /usr/bin/tom-boot-chain --root / --save-previous
+AbortOnFail

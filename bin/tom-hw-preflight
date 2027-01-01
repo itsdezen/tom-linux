@@ -1,0 +1,16 @@
+#!/bin/bash
+
+# tom:summary=Read-only host preflight/doctor for real Arch and hardware slices (tools, VM, containers, disk, cache, signing).
+# tom:args=[--json] [--min-free-gb N]
+# tom:examples=tom hw preflight | tom hw preflight --json
+
+set -uo pipefail
+
+script_path=${BASH_SOURCE[0]}
+bin_dir=$(cd -- "${script_path%/*}" && pwd)
+root=$(cd -- "$bin_dir/.." && pwd)
+# shellcheck source=../lib/tom/hw-preflight.sh
+source "$root/lib/tom/hw-preflight.sh"
+
+tom_hw_preflight_main "$root" "$bin_dir" "$@"
+exit $?

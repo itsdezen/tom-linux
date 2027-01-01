@@ -1,0 +1,103 @@
+#!/bin/bash
+
+# tom:summary=Give the system the language and region chosen in Settings or Welcome
+# tom:args=[<language locale> <region locale>]
+# tom:examples=tom region locale | tom region locale de_DE.UTF-8 de_AT.UTF-8
+# tom:hidden=true
+
+# Without arguments it reads language.locale and language.format, and does
+# nothing if the system has them already. Glibc's data of a locale is made with
+# locale-gen before /etc/locale.conf names it, so a failure changes nothing.
+# Apps follow from the next login on.
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+FORMATS=(LC_TIME LC_NUMERIC LC_MONETARY LC_PAPER LC_MEASUREMENT LC_ADDRESS LC_TELEPHONE LC_NAME)
+
+# Another system tree is for tests, never for root.
+system=""
+if [[ ${EUID:-$(id -u)} -ne 0 ]]; then system=${TOM_REGION_ROOT:-}; fi
+
+if (($# == 0)); then
+  chosen=$("$ROOT/bin/tom-settings-list" --json | jq -r '
+    (.settings | map({(.key): .}) | add) as $all
+    | $all["language.locale"] as $language | $all["language.format"] as $format
+    | if $language.source == "default" and $format.source == "default" then empty else
+        ($language.choices[] | select(.value == $language.value)) as $lang
+        | ($format.choices[] | select(.value == $format.value)) as $region
+        | (if $format.source == "default" then $lang.locale else $region.value end) as $formats
+        # English with the region Australia is Australian English, but German
+        # with that region stays German.
+        | (if $region.group == $lang.value then $formats else $lang.locale end) + " " + $formats
+      end') || exit 1
+  [[ -n $chosen ]] || exit 0
+  # shellcheck disable=SC2086 # two words
+  set -- $chosen
+fi
+if (($# != 2)); then
+  echo "tom: usage: tom-region-locale [<language locale> <region locale>]" >&2
+  exit 2
+fi
+for locale in "$@"; do
+  if [[ ! $locale =~ ^[a-z]{2,3}_[A-Z]{2}\.UTF-8$ ]]; then
+    echo "tom: not a locale such as en_US.UTF-8: $locale" >&2
+    exit 2
+  fi
+  if [[ ! -f $system/usr/share/i18n/locales/${locale%.UTF-8} ]]; then
+    echo "tom: this system has no data for $locale" >&2
+    exit 2
+  fi
+done
+language=$1 region=$2
+
+conf=$system/etc/locale.conf
+current=$(cat "$conf" 2>/dev/null || true)
+# What else is in there stays, except the variables that are decided here.
+pattern=$(IFS='|'; echo "LANG|LC_ALL|${FORMATS[*]}")
+wanted="LANG=$language"
+if [[ $region != "$language" ]]; then
+  for name in "${FORMATS[@]}"; do wanted+=$'\n'"$name=$region"; done
+fi
+kept=$(grep -Ev "^[[:space:]]*($pattern)=" <<<"$current" || true)
+[[ -z $kept ]] || wanted+=$'\n'$kept
+[[ $wanted != "$current" ]] || exit 0
+
+if [[ -z $system && ${EUID:-$(id -u)} -ne 0 ]]; then
+  if command -v pkexec >/dev/null 2>&1; then
+    exec pkexec "$ROOT/bin/tom-region-locale" "$language" "$region"
+  fi
+  echo "tom: changing the language of the system needs an administrator (pkexec is not available)" >&2
+  exit 4
+fi
+if ! command -v locale-gen >/dev/null 2>&1; then
+  echo "tom: locale-gen is not available; the language of the system was not changed" >&2
+  exit 5
+fi
+
+list=$system/etc/locale.gen
+missing=()
+for locale in "$language" "$region"; do
+  grep -Eqx "[[:space:]]*${locale//./\\.}[[:space:]]+UTF-8[[:space:]]*" "$list" 2>/dev/null || missing+=("$locale UTF-8")
+done
+if ((${#missing[@]})); then
+  before=$(mktemp "$system/etc/.locale.gen.XXXXXX")
+  cat "$list" >"$before" 2>/dev/null || true
+  {
+    cat "$before"
+    [[ ! -s $before || -z $(tail -c 1 "$before") ]] || echo
+    printf '%s\n' "${missing[@]}" | awk '!seen[$0]++'
+  } >"$list"
+  if ! output=$(locale-gen 2>&1); then
+    cat "$before" >"$list"
+    rm -f "$before"
+    printf 'tom: locale-gen could not make %s\n%s\n' "${missing[*]}" "$output" >&2
+    exit 6
+  fi
+  rm -f "$before"
+fi
+new=$(mktemp "$system/etc/.locale.conf.XXXXXX")
+printf '%s\n' "$wanted" >"$new"
+chmod 0644 "$new"
+mv -f "$new" "$conf"
+echo "the system uses $language, with the formats of $region, from the next login on"

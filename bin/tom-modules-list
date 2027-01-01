@@ -1,0 +1,29 @@
+#!/bin/bash
+
+# tom:summary=List the modules and which of them are here
+# tom:args=[--json]
+# tom:examples=tom modules list | tom modules list --json
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/modules.sh
+source "$ROOT/lib/tom/modules.sh"
+
+json=0
+for arg in "$@"; do
+  case "$arg" in
+    --json) json=1 ;;
+    *) tom_die "modules list: unknown argument: $arg" ;;
+  esac
+done
+
+tom_modules_init
+list=$(tom_modules_list) || exit 1
+if ((json)); then
+  printf '%s\n' "$list"
+else
+  jq -r '(.problem // empty), (.modules | map(select(.hidden | not)) | if . == [] then "Tom has no modules yet." else
+    .[] | "\(.id)\t\(.state)\t\(.category)\t\(.name)" end)' <<<"$list" |
+    awk -F '\t' 'NF < 2 { print; next } { printf "%-20s %-11s %-14s %s\n", $1, $2, $3, $4 }'
+fi

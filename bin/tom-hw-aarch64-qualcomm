@@ -1,0 +1,21 @@
+#!/bin/bash -p
+
+# tom:summary=Detect whether the computer is a Qualcomm Snapdragon machine.
+# tom:args=
+# tom:hidden=true
+
+if [[ $- != *p* ]]; then
+  echo "Refusing an unsafe Bash startup." >&2
+  exit 126
+fi
+
+if (( EUID == 0 )); then
+  [[ $(/usr/bin/uname -m) == "aarch64" ]] || exit 1
+else
+  [[ $(uname -m) == "aarch64" ]] || exit 1
+fi
+
+dir=${BASH_SOURCE[0]%/*}
+[[ $dir != "${BASH_SOURCE[0]}" ]] || dir=.
+platform=$("$dir/tom-hw-platform") || exit 1
+[[ $platform == "aarch64-qualcomm" ]]

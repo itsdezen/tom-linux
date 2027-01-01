@@ -1,0 +1,16 @@
+#!/bin/bash
+# Rebuild the boot images after the splash's runtime programs or copied
+# assets change. Only a root whose mkinitcpio hooks use tom-splash is touched.
+set -euo pipefail
+
+configs=(/etc/mkinitcpio.conf /etc/mkinitcpio.conf.d/*.conf)
+has_file=0
+for file in "${configs[@]}"; do [[ -f $file ]] && has_file=1; done
+((has_file)) || exit 0
+hooks=$({ cat -- /etc/mkinitcpio.conf /etc/mkinitcpio.conf.d/*.conf 2>/dev/null || true; } | sed 's/#.*//')
+[[ " $(printf '%s\n' "$hooks" | tr '\n' ' ') " == *" tom-splash "* ]] || exit 0
+
+if command -v tom-boot-rebuild >/dev/null 2>&1; then
+  exec tom-boot-rebuild
+fi
+exec mkinitcpio -P

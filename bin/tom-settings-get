@@ -1,0 +1,50 @@
+#!/bin/bash
+
+# tom:summary=Print one setting
+# tom:args=[--json] <key>
+# tom:examples=tom settings get appearance.theme | tom settings get --json dock.autohide
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/settings.sh
+source "$ROOT/lib/tom/settings.sh"
+
+json=0
+key=""
+for arg in "$@"; do
+  case "$arg" in
+    --json) json=1 ;;
+    -*)
+      echo "tom: settings get: unknown argument: $arg" >&2
+      exit 1
+      ;;
+    *)
+      if [[ -n $key ]]; then
+        echo "tom: usage: tom settings get [--json] <key>" >&2
+        exit 1
+      fi
+      key=$arg
+      ;;
+  esac
+done
+if [[ -z $key ]]; then
+  echo "tom: usage: tom settings get [--json] <key>" >&2
+  exit 1
+fi
+
+tom_settings_init
+tom_settings_known "$key" || exit 1
+tom_settings_load || exit 1
+row=$(jq --arg key "$key" '.settings[] | select(.key == $key)' "$TOM_SETTINGS_STATE")
+if ((json)); then
+  printf '%s\n' "$row"
+  exit 0
+fi
+error=$(jq -r '.error // empty' <<<"$row")
+if [[ -n $error ]]; then
+  echo "tom: $error" >&2
+  exit 1
+fi
+# Unset without a known default prints an empty line.
+jq -r '.value | if . == null then "" elif type == "string" then . else tojson end' <<<"$row"

@@ -1,0 +1,33 @@
+{
+  "id": "media",
+  "name": "Media",
+  "description": "FFmpeg, GStreamer codecs, VLC, mpv, yt-dlp, ImageMagick, video thumbnails and GNOME Camera.",
+  "category": "multimedia",
+  "provides": [
+    "media.playback",
+    "media.codecs"
+  ],
+  "packages": [
+    "ffmpeg",
+    "ffmpegthumbnailer",
+    "gstreamer",
+    "gst-plugins-base",
+    "gst-libav",
+    "gst-plugins-good",
+    "gst-plugins-bad",
+    "gst-plugins-ugly",
+    "snapshot",
+    "vlc",
+    "mpv",
+    "yt-dlp",
+    "imagemagick"
+  ],
+  "services": {
+    "enable": [],
+    "disable": []
+  },
+  "hooks": [],
+  "offline": true,
+  "size": "~600 MB",
+  "recommended": true
+}

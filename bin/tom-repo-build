@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# tom:summary=Build a pacman repository database (tom.db, tom.files) from Tom packages or a deterministic fixture.
+# tom:args=[--repo-dir DIR] [--name tom] [--package FILE...] [--fixture SPEC.json] [--sign-key KEY]
+# tom:hidden=true
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+exec python3 "$ROOT/lib/tom/repo_builder.py" repo "$@"

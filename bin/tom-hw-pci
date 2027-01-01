@@ -1,0 +1,62 @@
+#!/bin/bash
+
+# tom:summary=Match a PCI device in sysfs by vendor:device ID and optional class prefix.
+# tom:args=[--class <hex[,hex...]>] <vendor:device|vendor:*>...
+# tom:hidden=true
+
+# Read the cached sysfs IDs rather than lspci, which reads PCI config space and
+# resumes runtime-suspended devices.
+dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=../lib/tom/hw.sh
+source "$dir/../lib/tom/hw.sh"
+pci_devices_path=$(tom_hw_env_path TOM_PCI_DEVICES_PATH "$(tom_hw_sys_path bus/pci/devices)")
+
+classes=()
+if [[ ${1:-} == "--class" ]]; then
+  (( $# >= 2 )) || exit 2
+  IFS=, read -ra classes <<<"$(printf '%s' "$2" | LC_ALL=C tr '[:upper:]' '[:lower:]')"
+  shift 2
+fi
+
+(( $# > 0 )) || exit 2
+
+targets=()
+for spec in "$@"; do
+  targets+=("$(printf '%s' "$spec" | LC_ALL=C tr '[:upper:]' '[:lower:]')")
+done
+
+shopt -s nullglob
+
+for device in "$pci_devices_path"/*; do
+  [[ -r $device/vendor && -r $device/device ]] || continue
+
+  if (( ${#classes[@]} > 0 )); then
+    [[ -r $device/class ]] || continue
+    class=$(<"$device/class")
+    class=${class#0x}
+    class=$(printf '%s' "$class" | LC_ALL=C tr '[:upper:]' '[:lower:]')
+    class_match=0
+    for prefix in "${classes[@]}"; do
+      if [[ $class == "${prefix#0x}"* ]]; then
+        class_match=1
+        break
+      fi
+    done
+    (( class_match )) || continue
+  fi
+
+  vendor=$(<"$device/vendor")
+  dev_id=$(<"$device/device")
+  vendor=${vendor#0x}
+  dev_id=${dev_id#0x}
+  vendor=$(printf '%s' "$vendor" | LC_ALL=C tr '[:upper:]' '[:lower:]')
+  dev_id=$(printf '%s' "$dev_id" | LC_ALL=C tr '[:upper:]' '[:lower:]')
+
+  for spec in "${targets[@]}"; do
+    if [[ $spec == "$vendor:*" || $spec == "$vendor:$dev_id" ]]; then
+      exit 0
+    fi
+  done
+done
+
+exit 1

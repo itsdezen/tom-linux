@@ -1,0 +1,85 @@
+name: release-repo
+
+# Builds the signed Tom package set and publishes the static [tom] pacman
+# repository + channel manifest + landing site to Cloudflare Pages. The ISO is
+# built and published locally (GitHub Releases split parts); this workflow keeps
+# Tom packages updateable after installation.
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Release channel to publish
+        type: choice
+        options: [stable, edge, dev]
+        default: stable
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+    env:
+      CHANNEL: ${{ github.event.inputs.channel || 'stable' }}
+    steps:
+      - name: Install build tools
+        run: |
+          pacman -Syu --noconfirm --needed git python jq nodejs npm gpgme pinentry
+          npm install -g wrangler
+          useradd -m -s /bin/bash builder
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Hand workspace to builder
+        run: |
+          chown -R builder:builder "$GITHUB_WORKSPACE"
+          mkdir -p /home/builder/.gnupg
+          chown -R builder:builder /home/builder
+
+      - name: Import release signing key
+        env:
+          TOM_SIGNING_KEY: ${{ secrets.TOM_SIGNING_KEY }}
+        run: |
+          test -n "$TOM_SIGNING_KEY"
+          printf '%s' "$TOM_SIGNING_KEY" > /tmp/tom-signing-key.asc
+          chown builder:builder /tmp/tom-signing-key.asc
+          chmod 600 /tmp/tom-signing-key.asc
+          runuser -u builder -- gpg --batch --import /tmp/tom-signing-key.asc
+          rm -f /tmp/tom-signing-key.asc
+
+      - name: Build packages, repository and upload
+        env:
+          TOM_SIGN_KEY_ID: ${{ vars.TOM_SIGN_KEY_ID }}
+          TOM_RELEASE_BASE_URL: ${{ vars.TOM_RELEASE_BASE_URL }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          test -n "$TOM_SIGN_KEY_ID" && test -n "$TOM_RELEASE_BASE_URL"
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
+          export TOM_SIGN_KEY_ID TOM_RELEASE_BASE_URL CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN
+          export CHANNEL GITHUB_WORKSPACE
+          epoch="$(git show -s --format=%ct HEAD)"
+          commit="$(git rev-parse HEAD)"
+          version="$(cat VERSION)"
+          runuser -u builder -- env HOME=/home/builder PATH="$PATH" \
+            SOURCE_DATE_EPOCH="$epoch" COMMIT="$commit" VERSION="$version" \
+            TOM_SIGN_KEY_ID="$TOM_SIGN_KEY_ID" TOM_RELEASE_BASE_URL="$TOM_RELEASE_BASE_URL" \
+            CLOUDFLARE_ACCOUNT_ID="$CLOUDFLARE_ACCOUNT_ID" CLOUDFLARE_API_TOKEN="$CLOUDFLARE_API_TOKEN" \
+            CHANNEL="$CHANNEL" GITHUB_WORKSPACE="$GITHUB_WORKSPACE" \
+            bash -c '
+              set -euo pipefail
+              cd "$GITHUB_WORKSPACE"
+              install/release/ci-build-repo.sh build/pkgs
+              bin/tom-release-repo --packages-dir build/pkgs --output build/release-repo \
+                --channel "$CHANNEL" --version "$VERSION" --commit "$COMMIT" \
+                --sign-key "$TOM_SIGN_KEY_ID" --source-date-epoch "$SOURCE_DATE_EPOCH" \
+                --base-url "$TOM_RELEASE_BASE_URL"
+              rm -rf build/site-dist && mkdir -p build/site-dist
+              cp -r site/. build/site-dist/
+              cp -r build/release-repo/. build/site-dist/
+              install/release/ci-deploy-pages.sh build/site-dist tom-release
+            '

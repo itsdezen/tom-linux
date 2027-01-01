@@ -1,0 +1,29 @@
+#!/bin/bash
+
+# tom:summary=Show what adding, removing or repairing modules would change
+# tom:args=<add|remove> <id> | apply [--json]
+# tom:examples=tom modules plan add dev | tom modules plan apply --json
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/modules.sh
+source "$ROOT/lib/tom/modules.sh"
+
+json=0
+words=()
+for arg in "$@"; do
+  case "$arg" in
+    --json) json=1 ;;
+    -*) tom_die "modules plan: unknown argument: $arg" ;;
+    *) words+=("$arg") ;;
+  esac
+done
+case "${words[0]:-}:${#words[@]}" in
+  add:2 | remove:2 | apply:1) ;;
+  *) tom_die "usage: tom modules plan <add|remove> <id> | apply [--json]" ;;
+esac
+
+tom_modules_init
+plan=$(tom_modules_plan "${words[0]}" "${words[1]:-}") || exit 1
+if ((json)); then printf '%s\n' "$plan"; else tom_modules_describe <<<"$plan"; fi

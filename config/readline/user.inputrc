@@ -1,0 +1,3 @@
+# Your keys for bash and other programs that use readline. Tom's load first, so
+# whatever you add below wins.
+$include /usr/share/tom/config/readline/inputrc

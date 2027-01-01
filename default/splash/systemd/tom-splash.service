@@ -1,0 +1,21 @@
+[Unit]
+Description=Tom boot splash and drive unlock prompt
+Documentation=file:///usr/share/tom/docs/architecture.md
+DefaultDependencies=no
+ConditionPathExists=/etc/initrd-release
+ConditionKernelCommandLine=splash
+ConditionKernelCommandLine=!plymouth.enable=0
+ConditionVirtualization=!container
+After=systemd-udevd.service systemd-udev-trigger.service systemd-vconsole-setup.service
+Before=sysinit.target cryptsetup-pre.target systemd-ask-password-plymouth.path systemd-ask-password-plymouth.service systemd-ask-password-console.path systemd-ask-password-console.service initrd-switch-root.service
+Wants=systemd-ask-password-plymouth.path
+
+[Service]
+Type=simple
+ExecStartPre=/usr/lib/tom-splash/prepare
+ExecStart=/usr/lib/tom-splash/session
+TimeoutStartSec=0
+# Keep seatd alive to finish restoring the console when the session exits
+# (stop and cleanup kill leftovers themselves); mixed would SIGKILL it inside
+# the cgroup before it can hand the VT back, especially after switch_root.
+KillMode=process

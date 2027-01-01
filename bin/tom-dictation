@@ -1,0 +1,156 @@
+#!/bin/bash
+
+# tom:summary=Record dictation with the configured backend, or set one up
+# tom:args=<start|stop|toggle|backend> | use <backend> | install [voxtype]
+# tom:examples=tom dictation start | tom dictation toggle | tom dictation backend | tom dictation install voxtype
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
+config="$config_home/tom/dictation"
+voxtype_config="$config_home/voxtype/config.toml"
+voxtype_lib_path="${TOM_VOXTYPE_LIB_PATH:-/usr/lib/voxtype}"
+backend_re='^[a-z0-9][a-z0-9-]*$'
+
+usage() {
+  echo "Usage: tom dictation <start|stop|toggle> | backend | use <backend> | install [voxtype]" >&2
+  exit 2
+}
+
+lock_dictation() {
+  mkdir -p "${config%/*}"
+  exec 9>"$config.lock"
+  if ! flock -w 5 9; then
+    echo "Dictation is busy; try again." >&2
+    exit 1
+  fi
+}
+
+read_backend() {
+  local backend=""
+  if [[ -s $config ]]; then
+    read -r backend <"$config" || true
+  fi
+  if [[ -z $backend ]]; then
+    return 1
+  fi
+  if [[ ! $backend =~ $backend_re ]]; then
+    return 1
+  fi
+  printf '%s\n' "$backend"
+}
+
+adapter_path() {
+  command -v "tom-dictation-$1" 2>/dev/null || true
+}
+
+switch_backend() {
+  local backend=$1 previous adapter temporary
+  [[ $backend =~ $backend_re ]] || {
+    echo "Invalid dictation backend: $backend" >&2
+    return 1
+  }
+  lock_dictation
+  previous=$(read_backend 2>/dev/null) || previous=""
+  if [[ -n $previous && $previous != "$backend" ]]; then
+    adapter=$(adapter_path "$previous")
+    if [[ -n $adapter ]]; then
+      if ! "$adapter" stop 9>&-; then
+        echo "Could not stop $previous; keeping the existing dictation backend." >&2
+        return 1
+      fi
+    fi
+  fi
+  temporary=$(mktemp "$config.XXXXXX")
+  if ! printf '%s\n' "$backend" >"$temporary" || ! mv -f "$temporary" "$config"; then
+    rm -f "$temporary"
+    echo "Could not save the dictation backend." >&2
+    return 1
+  fi
+}
+
+install_voxtype() {
+  local source_config="$ROOT/default/voxtype/config.toml"
+  [[ -r $source_config ]] || {
+    echo "The Voxtype default config is missing: $source_config" >&2
+    return 1
+  }
+  # Online-only: install the dictation module through Tom's normal package
+  # path when Voxtype is not present yet. Nothing is carried in offline media.
+  if ! command -v voxtype >/dev/null 2>&1; then
+    printf 'Installing the online-only dictation module (Voxtype and helpers)...\n'
+    tom modules add --yes dictation
+    hash -r 2>/dev/null || true
+  fi
+  command -v voxtype >/dev/null 2>&1 || {
+    echo "Voxtype is not installed after adding the dictation module." >&2
+    return 1
+  }
+  mkdir -p "${voxtype_config%/*}"
+  if [[ ! -e $voxtype_config ]]; then
+    cp "$source_config" "$voxtype_config"
+    if command -v tom-hw-vulkan >/dev/null 2>&1 && tom-hw-vulkan &&
+      [[ -x $voxtype_lib_path/voxtype-vulkan ]]; then
+      voxtype setup gpu --enable || true
+    fi
+  fi
+  # Setup reuses the configured model and downloads it only when missing.
+  voxtype setup --download --no-post-install
+  voxtype setup systemd
+  systemctl --user enable --now voxtype.service
+  "$ROOT/bin/tom-dictation" use voxtype
+  echo "Voxtype dictation is ready. Run 'tom dictation start', 'stop' or 'toggle';"
+  echo "settings are in ${voxtype_config}."
+}
+
+(( $# >= 1 )) || usage
+command=$1
+shift
+
+case "$command" in
+  start | stop | toggle)
+    (( $# == 0 )) || usage
+    lock_dictation
+    backend=$(read_backend) || {
+      echo "No dictation backend configured. Run: tom dictation install voxtype" >&2
+      exit 1
+    }
+    adapter=$(adapter_path "$backend")
+    if [[ -z $adapter ]]; then
+      echo "The selected dictation backend ($backend) is not installed." >&2
+      exit 1
+    fi
+    "$adapter" "$command" 9>&-
+    ;;
+  backend)
+    (( $# == 0 )) || usage
+    read_backend || {
+      echo "No dictation backend configured. Run: tom dictation install voxtype" >&2
+      exit 1
+    }
+    ;;
+  use)
+    (( $# == 1 )) || usage
+    switch_backend "$1"
+    ;;
+  install)
+    (( $# <= 1 )) || usage
+    backend=${1:-voxtype}
+    [[ $backend =~ $backend_re ]] || {
+      echo "Invalid dictation backend: $backend" >&2
+      exit 1
+    }
+    if [[ $backend != voxtype ]]; then
+      echo "No online installer is available for dictation backend: $backend" >&2
+      exit 1
+    fi
+    install_voxtype
+    ;;
+  -h | --help)
+    usage
+    ;;
+  *)
+    usage
+    ;;
+esac

@@ -1,0 +1,102 @@
+#!/bin/bash
+
+# tom:summary=Apply Tom hardware packages and configuration, or queue them for first boot in an image build.
+# tom:args=[--defer-provisioning]
+# tom:examples=tom apply hardware | tom apply hardware --defer-provisioning
+# tom:hidden=true
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/backend.sh
+source "$ROOT/lib/tom/backend.sh"
+# shellcheck source=../lib/tom/services.sh
+source "$ROOT/lib/tom/services.sh"
+# shellcheck source=../lib/tom/pkg.sh
+source "$ROOT/lib/tom/pkg.sh"
+# shellcheck source=../lib/tom/provision.sh
+source "$ROOT/lib/tom/provision.sh"
+# shellcheck source=../lib/tom/boot.sh
+source "$ROOT/lib/tom/boot.sh"
+export TOM_REPO_ROOT=$ROOT
+
+usage() {
+  cat <<'USAGE'
+Usage: tom apply hardware [--defer-provisioning]
+
+Run idempotent hardware detection and setup for the installed machine, or
+queue all hardware leaves for first boot when /var/lib/tom/image/target exists
+(an image build). --defer-provisioning is accepted for image builds and
+installer callers; without a manifest hardware setup runs immediately.
+USAGE
+}
+
+defer_flag=0
+while (($#)); do
+  case "$1" in
+    --defer-provisioning) defer_flag=1 ;;
+    -h | --help) usage; exit 0 ;;
+    *)
+      echo "tom: unknown option: $1" >&2
+      usage >&2
+      exit 1
+      ;;
+  esac
+  shift
+done
+
+tom_provision_normalize_fixture_root "$ROOT"
+tom_provision_init_paths "$ROOT"
+
+if (( EUID != 0 )) && [[ -z $TOM_IMAGE_ROOT_PREFIX ]]; then
+  echo "Error: tom-apply-hardware must run as root (or use a fixture root via TOM_ROOT/TOM_IMAGE_ROOT/TOM_TARGET_ROOT)" >&2
+  exit 1
+fi
+
+if tom_image_manifest_present; then
+  tom_image_read_manifest || exit 1
+  steps=()
+  if [[ $TOM_IMAGE_PROFILE != "cloud" ]]; then
+    while IFS= read -r step; do
+      [[ -n $step ]] && steps+=("$step")
+    done < <(tom_image_deferred_steps "$ROOT")
+  fi
+  if (( ${#steps[@]} > 0 )); then
+    tom_image_write_queue "${steps[@]}" || exit 1
+  else
+    tom_image_write_queue || exit 1
+  fi
+  tom_image_arm_service "$ROOT" || exit 1
+  echo "Image build for $TOM_IMAGE_PLATFORM (${TOM_IMAGE_PROFILE}): deferred ${#steps[@]} hardware steps to first boot"
+  exit 0
+fi
+
+if (( defer_flag )); then
+  echo "Not an image build (no $TOM_IMAGE_MANIFEST); running hardware setup immediately"
+fi
+
+tom_pkg_init || exit 1
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+pkg_queue="$tmp/packages"
+service_queue="$tmp/services"
+export TOM_IMAGE_BOOT_REBUILD="$tmp/boot-rebuild"
+boot_baseline_before=$(tom_boot_inputs_checksum "$ROOT") || exit 1
+
+if ! tom_provision_collect_hardware_requests "$pkg_queue" "$service_queue" "$ROOT"; then
+  echo "Error: hardware leaf failed during tom-apply-hardware" >&2
+  exit 1
+fi
+
+tom_provision_flush_packages "$pkg_queue" || exit 1
+tom_provision_flush_services "$service_queue" || exit 1
+boot_baseline_after=$(tom_boot_inputs_checksum "$ROOT") || exit 1
+if [[ -e $TOM_IMAGE_BOOT_REBUILD || $boot_baseline_after != "$boot_baseline_before" ]]; then
+  if ! tom_boot_rebuild_run "$ROOT"; then
+    echo "Error: boot image rebuild failed after hardware setup" >&2
+    exit 1
+  fi
+fi
+echo "Hardware setup applied."

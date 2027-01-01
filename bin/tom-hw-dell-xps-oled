@@ -1,0 +1,25 @@
+#!/bin/bash
+
+# tom:summary=Match Dell XPS systems with LG OLED panel on Intel Panther Lake (Xe3) GPU.
+# tom:args=
+# tom:examples=tom hw dell-xps-oled
+
+dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=../lib/tom/hw.sh
+source "$dir/../lib/tom/hw.sh"
+
+"$dir/tom-hw-match" "XPS" || exit 1
+"$dir/tom-hw-intel-ptl" || exit 1
+
+drm_path=$(tom_hw_env_path TOM_DRM_PATH "$(tom_hw_sys_path class/drm)")
+shopt -s nullglob
+edids=("$drm_path"/card*-eDP-*/edid)
+shopt -u nullglob
+
+for edid in "${edids[@]}"; do
+  [[ -r $edid ]] || continue
+  if [[ $(od -An -tx1 -j8 -N2 "$edid" 2>/dev/null | tr -d ' \n') == "30e4" ]]; then
+    exit 0
+  fi
+done
+exit 1

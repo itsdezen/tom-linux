@@ -1,0 +1,41 @@
+#!/bin/bash
+
+# tom:summary=Set the system time zone for Welcome, asking polkit when needed
+# tom:args=<zone>
+# tom:hidden=true
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+
+zone=${1:-}
+if [[ -z $zone || $# -ne 1 ]]; then
+  echo "tom: usage: tom-region-timezone <zone>" >&2
+  exit 2
+fi
+if [[ ! $zone =~ ^[A-Za-z0-9._+-]+(/[A-Za-z0-9._+-]+)*$ || $zone == *..* ]]; then
+  echo "tom: invalid time zone: $zone" >&2
+  exit 2
+fi
+if [[ -d /usr/share/zoneinfo && ! -f /usr/share/zoneinfo/$zone ]]; then
+  echo "tom: unknown time zone: $zone" >&2
+  exit 2
+fi
+
+if [[ ${EUID:-$(id -u)} -ne 0 ]]; then
+  if command -v pkexec >/dev/null 2>&1; then
+    exec pkexec "$ROOT/bin/tom-region-timezone" "$zone"
+  fi
+  echo "tom: changing the time zone needs an administrator (pkexec is not available)" >&2
+  exit 4
+fi
+
+if ! command -v timedatectl >/dev/null 2>&1; then
+  echo "tom: timedatectl is not available; the time zone was not changed" >&2
+  exit 5
+fi
+if ! output=$(timedatectl set-timezone "$zone" 2>&1); then
+  echo "${output:-tom: timedatectl could not set the time zone}" >&2
+  exit 6
+fi
+echo "time zone set to $zone"

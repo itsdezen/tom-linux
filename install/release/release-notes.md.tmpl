@@ -1,0 +1,31 @@
+# Tom {{version}} ({{tag}})
+
+{{summary}}
+
+## Changes
+
+{{changelog}}
+
+## Artifacts
+
+{{artifacts}}
+
+## Verify
+
+Download `SHA256SUMS` next to the files you downloaded and check them. On macOS
+the command is `shasum -a 256` instead of `sha256sum`:
+
+```bash
+sha256sum --ignore-missing -c SHA256SUMS
+```
+
+A signed release also has `SHA256SUMS.sig`. Import the Tom release key, compare
+its fingerprint with the published one, and check the signature first. Without
+that file the checksums only show that the download is complete:
+
+```bash
+gpg --verify SHA256SUMS.sig SHA256SUMS
+```
+
+Signing, reproducible builds and GitHub release automation are documented in
+`docs/development.md`.

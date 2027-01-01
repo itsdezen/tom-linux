@@ -1,0 +1,30 @@
+#!/bin/bash
+
+# tom:summary=List displays, and the resolutions and sizes to choose from
+# tom:args=[--json] [<display>]
+# tom:examples=tom display list | tom display list DP-1
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/displays.sh
+source "$ROOT/lib/tom/displays.sh"
+
+json=0
+if [[ ${1:-} == --json ]]; then json=1; shift; fi
+(($# <= 1)) && [[ ${1:-} != -* ]] || tom_die "usage: tom display list [--json] [<display>]"
+
+tom_displays_init
+list=$(tom_displays_list) || exit 1
+if (($#)); then
+  list=$(jq --arg name "$1" 'map(select(.name == $name))' <<<"$list")
+  [[ $list != "[]" ]] || tom_die "there is no display $1 (run: tom display list)"
+fi
+if ((json)); then
+  printf '%s\n' "$list"
+  exit 0
+fi
+jq -r '.[] | . as $display
+  | "\(.name)  \(.title)", (.sizes[]
+    | "  \(if .mode == $display.mode and .scale == $display.scale then "*" else " " end) \(.width) x \(.height)\(if .automatic then "  (automatic)" else "" end)\ttom display set \($display.name) \(.mode) \(.scale)"),
+    (if (.rates | length) > 1 then "    refresh rates: \([.rates[].mode] | join(" "))" else empty end)' <<<"$list"

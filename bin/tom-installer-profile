@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# tom:summary=List, validate or resolve installer profiles (Recommended, Custom, Full) and their offline modules.
+# tom:args=[--list] [--show ID] [--resolve ID] [--module ID] [--check]
+# tom:hidden=true
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+PYTHONDONTWRITEBYTECODE=1 exec python3 "$ROOT/lib/tom/installer_profile.py" "$@"

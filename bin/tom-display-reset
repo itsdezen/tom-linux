@@ -1,0 +1,17 @@
+#!/bin/bash
+
+# tom:summary=Let Tom pick the resolution and size of a display again
+# tom:args=<display>
+# tom:examples=tom display reset DP-1
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/displays.sh
+source "$ROOT/lib/tom/displays.sh"
+
+(($# == 1)) && [[ $1 != -* ]] || tom_die "usage: tom display reset <display>"
+
+tom_displays_init
+tom_displays_choose "$1" "" || exit
+echo "$1: automatic"

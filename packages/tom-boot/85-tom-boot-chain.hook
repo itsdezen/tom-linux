@@ -1,0 +1,17 @@
+# Runs before 90-mkinitcpio-install.hook. The Arch Linux ARM kernel package
+# overwrites its mkinitcpio preset on every upgrade, so presets and boot
+# entries are derived again before the initramfs and UKI are rebuilt.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Path
+Target = boot/Image
+Target = etc/mkinitcpio.d/*.preset
+Target = usr/lib/modules/*/pkgbase
+Target = usr/lib/modules/*/vmlinuz
+
+[Action]
+Description = Refreshing the Tom boot chain for installed kernels...
+When = PostTransaction
+Exec = /usr/bin/tom-boot-chain --root / --refresh

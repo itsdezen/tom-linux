@@ -1,0 +1,61 @@
+#!/bin/bash
+
+# tom:summary=Run or list pending Tom one-time migrations
+# tom:args=[--pending]
+# tom:hidden=true
+
+# Standalone counterpart to the migration step inside `tom update apply`.
+set -euo pipefail
+
+dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=../lib/tom/update.sh
+source "$dir/../lib/tom/update.sh"
+
+usage() {
+  echo "Usage: tom migrate [--pending]" >&2
+  exit 2
+}
+
+mode=run
+case "${1:-}" in
+  "")
+    ;;
+  --pending)
+    mode=pending
+    ;;
+  -h | --help)
+    usage
+    ;;
+  *)
+    usage
+    ;;
+esac
+(($# <= 1)) || usage
+
+tom_update_init
+
+applied=$(tom_update_migrations_applied)
+pending=$(tom_update_migrations_pending "$applied")
+
+if [[ $mode == pending ]]; then
+  [[ -n $pending ]] || exit 1
+  printf '%s\n' "$pending"
+  exit 0
+fi
+
+if [[ -z $pending ]]; then
+  printf '%s\n' "tom: $(tom_i18n_t update.apply.migrations_none)"
+  exit 0
+fi
+
+channel=$(tom_update_channel_get) || channel=stable
+if ! tom_update_migrations_run "" "$channel"; then
+  echo "tom: migration ${TOM_UPDATE_MIGRATION_FAILURE_ID:-unknown} failed: ${TOM_UPDATE_MIGRATION_FAILURE_PROBLEM:-failed}" >&2
+  exit 1
+fi
+
+if ((${#TOM_UPDATE_RAN_MIGRATIONS[@]} == 0)); then
+  printf '%s\n' "tom: $(tom_i18n_t update.apply.migrations_none)"
+else
+  printf '%s\n' "$(tom_i18n_t update.apply.migrations_done migrations="${TOM_UPDATE_RAN_MIGRATIONS[*]}")"
+fi

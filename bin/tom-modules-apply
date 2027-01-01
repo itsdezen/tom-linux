@@ -1,0 +1,16 @@
+#!/bin/bash
+
+# tom:summary=Bring back what is missing of your modules, asking an administrator
+# tom:args=[--yes]
+# tom:examples=tom modules apply
+
+set -euo pipefail
+
+# For the shell: --background returns once the change is on its way, and
+# --if-plan <digest> refuses anything but the plan that was agreed to.
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/modules.sh
+source "$ROOT/lib/tom/modules.sh"
+
+tom_catalog_change module apply "$@"

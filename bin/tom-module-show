@@ -1,0 +1,50 @@
+#!/bin/bash
+
+# tom:summary=Show details for one module
+# tom:args=<id>
+# tom:examples=tom module show dev
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/manifest.sh
+source "$ROOT/lib/tom/manifest.sh"
+# shellcheck source=../lib/tom/state.sh
+source "$ROOT/lib/tom/state.sh"
+# shellcheck source=../lib/tom/resolver.sh
+source "$ROOT/lib/tom/resolver.sh"
+
+if (($# != 1)); then
+  echo "tom: usage: tom module show <id>" >&2
+  exit 1
+fi
+
+id=$1
+tom_manifest_validate_id "$id" || exit 1
+
+tom_catalog_load || exit 1
+selected=$(tom_state_modules)
+active=$(tom_resolve_add "$selected" "")
+installed=no
+if tom_lines_contains "$active" "$id"; then
+  installed=yes
+fi
+
+printf 'id: %s\n' "$id"
+printf 'name: %s\n' "$(tom_manifest_field "$id" name "$id")"
+printf 'description: %s\n' "$(tom_manifest_field "$id" description "")"
+printf 'category: %s\n' "$(tom_manifest_field "$id" category other)"
+printf 'installed: %s\n' "$installed"
+printf 'hidden: %s\n' "$(tom_manifest_field "$id" hidden false)"
+printf 'offline: %s\n' "$(tom_manifest_field "$id" offline true)"
+printf 'recommended: %s\n' "$(tom_manifest_field "$id" recommended false)"
+printf 'size: %s\n' "$(tom_manifest_field "$id" size unknown)"
+printf 'requires: %s\n' "$(tom_lines_inline "$(tom_manifest_array "$id" requires)")"
+printf 'provides: %s\n' "$(tom_lines_inline "$(tom_manifest_array "$id" provides)")"
+printf 'conflicts: %s\n' "$(tom_lines_inline "$(tom_manifest_array "$id" conflicts)")"
+printf 'packages: %s\n' "$(tom_lines_inline "$(tom_manifest_array "$id" packages)")"
+printf 'fragments: %s\n' "$(tom_lines_inline "$(tom_manifest_array "$id" fragments)")"
+printf 'services.enable: %s\n' "$(tom_lines_inline "$(tom_manifest_service "$id" enable)")"
+printf 'services.disable: %s\n' "$(tom_lines_inline "$(tom_manifest_service "$id" disable)")"

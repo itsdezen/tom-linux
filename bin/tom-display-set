@@ -1,0 +1,18 @@
+#!/bin/bash
+
+# tom:summary=Choose the resolution and size of a display
+# tom:args=<display> <mode> <scale>
+# tom:examples=tom display set DP-1 preferred 1.25 | tom display set HDMI-A-1 1920x1080@60.00 1
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/displays.sh
+source "$ROOT/lib/tom/displays.sh"
+
+(($# == 3)) && [[ $1 != -* && $2 =~ ^(preferred|[0-9]+x[0-9]+(@[0-9.]+)?)$ && $3 =~ ^[0-9]+(\.[0-9]+)?$ ]] ||
+  tom_die "usage: tom display set <display> <mode> <scale> (run: tom display list)"
+
+tom_displays_init
+tom_displays_choose "$1" "$2" "$3" || exit
+echo "$1: $2 at scale $3"

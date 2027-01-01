@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "apps": [
+    {
+      "id": "inkscape",
+      "name": "Inkscape",
+      "description": "Vector graphics editor.",
+      "package": "inkscape",
+      "desktop": "inkscape.desktop",
+      "category": "graphics",
+      "size": "~180 MB",
+      "source": "extra",
+      "offline": true,
+      "recommended": false
+    },
+    {
+      "id": "thunderbird",
+      "name": "Thunderbird",
+      "description": "Email and calendar client.",
+      "package": "thunderbird",
+      "desktop": "thunderbird.desktop",
+      "category": "network",
+      "size": "~200 MB",
+      "source": "extra",
+      "offline": false,
+      "recommended": false
+    }
+  ]
+}

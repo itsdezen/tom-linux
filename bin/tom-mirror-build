@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# tom:summary=Assemble an offline per-architecture pacman mirror layout with a deterministic manifest.
+# tom:args=--output DIR [--platform PLATFORM...] [--package FILE...] [--fixture SPEC.json] [--sign-key KEY]
+# tom:hidden=true
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+exec python3 "$ROOT/lib/tom/repo_builder.py" mirror "$@"

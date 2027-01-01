@@ -1,0 +1,28 @@
+#!/bin/bash
+
+# tom:summary=Read ~/.XCompose and new input methods again by restarting fcitx5
+# tom:args=
+# tom:examples=tom restart xcompose
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+unit=tom-fcitx5.service
+
+(($# == 0)) || { echo "usage: tom restart xcompose" >&2; exit 2; }
+((EUID != 0)) || { echo "tom: run this in the desktop session, not as root" >&2; exit 1; }
+if ! command -v fcitx5 >/dev/null; then
+  echo "No input method is installed; apps read ~/.XCompose when they start."
+  exit 0
+fi
+[[ -n ${WAYLAND_DISPLAY:-} ]] || { echo "tom: run this in the desktop session" >&2; exit 1; }
+
+# config/hypr/input-method.sh is what starts it at login too. The unit replaces
+# an fcitx5 that was started without it.
+if systemctl --user cat "$unit" >/dev/null 2>&1; then
+  systemctl --user restart "$unit"
+  # A unit whose conditions fail is skipped without an error.
+  systemctl --user is-active --quiet "$unit" || { echo "tom: fcitx5 did not start; see: systemctl --user status $unit" >&2; exit 1; }
+else
+  setsid --fork bash "$ROOT/config/hypr/input-method.sh" run >/dev/null 2>&1
+fi

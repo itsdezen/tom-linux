@@ -1,0 +1,15 @@
+#!/bin/bash
+
+# tom:summary=Record how far the welcome has come, for example to skip it on a prepared account
+# tom:args=<started|closed|done> [<step>]
+# tom:examples=tom welcome record done
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/welcome.sh
+source "$ROOT/lib/tom/welcome.sh"
+
+(($# == 1 || $# == 2)) || tom_die "usage: tom welcome record <started|closed|done> [<step>]"
+tom_welcome_init
+tom_welcome_record "$@"

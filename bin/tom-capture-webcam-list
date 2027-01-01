@@ -1,0 +1,47 @@
+#!/bin/bash
+
+# tom:summary=List webcam devices that support video capture
+# tom:args=
+# tom:hidden=true
+
+set -uo pipefail
+
+dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=../lib/tom/hw.sh
+source "$dir/../lib/tom/hw.sh"
+
+v4l2_ctl=$(tom_hw_env_path TOM_V4L2_CTL v4l2-ctl)
+
+capture_capable() {
+  local device="$1"
+
+  # A node with the I/O MC capability (a Snapdragon's qcom-camss, an ISP's raw
+  # stream) is one stage of a media-controller pipeline: it has no picture of its
+  # own until the pipeline is configured, and plain apps cannot open it as a
+  # camera. The camera is the libcamera relay or loopback node built on top.
+  "$v4l2_ctl" --device "$device" --info 2>/dev/null | awk '
+    /^[[:space:]]*Device Caps[[:space:]]*:/ { inspect = 1; next }
+    inspect && /^[[:space:]]*Video Capture/ { found = 1 }
+    inspect && /^[[:space:]]*I\/O MC/ { io_mc = 1 }
+    END { exit !(found && !io_mc) }
+  '
+}
+
+name=""
+emitted=0
+
+while IFS= read -r line; do
+  if [[ -n $line && $line != [[:space:]]* ]]; then
+    name="$line"
+    emitted=0
+  elif (( ! emitted )); then
+    device="${line#"${line%%[![:space:]]*}"}"
+
+    if [[ $device == /dev/video* ]] && capture_capable "$device"; then
+      emitted=1
+      printf '%s  %s\n' "$device" "$name"
+    fi
+  fi
+done < <("$v4l2_ctl" --list-devices 2>/dev/null)
+
+exit 0

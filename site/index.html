@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Tom — a calm desktop</title>
+  <link rel="icon" href="assets/paw.png" type="image/png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <section class="hero">
+      <span class="wordmark" role="img" aria-label="Tom"></span>
+      <h1>A calm, simple Linux desktop.</h1>
+      <p class="lede">Arch-based, macOS-like flow, Tom's default interface. One focused desktop that updates inside Tom.</p>
+    </section>
+
+    <section class="card" aria-labelledby="download-title">
+      <div class="card-head">
+        <div>
+          <h2 id="download-title">Download Tom</h2>
+          <p class="muted" id="release-meta">Loading release…</p>
+        </div>
+        <span class="badge" id="release-arch">x86_64</span>
+      </div>
+      <div id="download-actions" class="actions">
+        <a class="button" href="https://github.com/itsdezen/tom-linux/releases" rel="noopener">Download ISO (x86_64)</a>
+      </div>
+      <p class="note">Only the x86_64 ISO is published for now. After installing, updates run inside Tom with <code>tom update apply</code>.</p>
+      <details id="download-details" hidden>
+        <summary>SHA-256 &amp; download help</summary>
+        <p class="muted mono" id="release-sha"></p>
+        <div id="release-parts"></div>
+      </details>
+    </section>
+
+    <section class="features">
+      <div><strong>Arch Linux base</strong><span>Rolling packages, Btrfs snapshots, LUKS2 by default.</span></div>
+      <div><strong>Tom's default interface</strong><span>Soft contrast, quiet surfaces, one functional blue accent.</span></div>
+      <div><strong>Updates in Tom</strong><span>Snapshots and rollback before and after package updates.</span></div>
+    </section>
+
+    <footer>
+      <a href="https://github.com/itsdezen/tom-linux" rel="noopener">GitHub</a>
+      <span>·</span>
+      <a href="https://github.com/itsdezen/tom-linux/releases" rel="noopener">Releases</a>
+    </footer>
+  </main>
+  <script src="site.js"></script>
+</body>
+</html>

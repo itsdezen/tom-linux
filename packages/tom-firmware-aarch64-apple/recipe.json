@@ -1,0 +1,23 @@
+{
+  "name": "tom-firmware-aarch64-apple",
+  "pkgrel": 1,
+  "description": "Tom Apple Silicon firmware meta package: generic, AVD and Asahi firmware extraction",
+  "url": "https://github.com/itsdezen/tom-linux",
+  "arch": [
+    "aarch64"
+  ],
+  "license": [
+    "MIT"
+  ],
+  "depends": [
+    "asahi-fwextract",
+    "avd-fw",
+    "linux-firmware"
+  ],
+  "provides": [
+    "tom-firmware-aarch64-apple-profile"
+  ],
+  "conflicts": [
+    "tom-firmware-aarch64-apple-git"
+  ]
+}

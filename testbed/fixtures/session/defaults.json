@@ -1,0 +1,90 @@
+{
+  "greetd": {
+    "terminal": [
+      "vt = 1",
+      "text_mode = false"
+    ],
+    "general": [
+      "service = \"tom-login\""
+    ],
+    "default_session": [
+      "command = \"bash /usr/share/tom/config/hypr/greeter.sh\"",
+      "user = \"greeter\""
+    ],
+    "autologin": [
+      "[initial_session]",
+      "command = \"bash /usr/share/tom/config/hypr/greeter.sh auto\"",
+      "user = \"{user}\""
+    ]
+  },
+  "session_files": [
+    {
+      "source": "default/uwsm/default",
+      "destination": "usr/share/tom/default/uwsm/default",
+      "mode": "0o644"
+    },
+    {
+      "source": "default/uwsm/env.d/10-tom",
+      "destination": "usr/share/tom/default/uwsm/env.d/10-tom",
+      "mode": "0o644"
+    },
+    {
+      "source": "default/uwsm/env.d/10-tom",
+      "destination": "usr/share/uwsm/env.d/10-tom",
+      "mode": "0o644"
+    },
+    {
+      "source": "default/wayland-sessions/tom.desktop",
+      "destination": "usr/share/wayland-sessions/tom.desktop",
+      "mode": "0o644"
+    },
+    {
+      "source": "etc/pam.d/greetd-greeter",
+      "destination": "etc/pam.d/greetd-greeter",
+      "mode": "0o644"
+    },
+    {
+      "source": "etc/pam.d/tom-login",
+      "destination": "etc/pam.d/tom-login",
+      "mode": "0o644"
+    },
+    {
+      "source": "default/splash/login-session.env",
+      "destination": "usr/share/tom/default/splash/login-session.env",
+      "mode": "0o644"
+    }
+  ],
+  "uwsm_env": {
+    "file": "default/uwsm/env.d/10-tom",
+    "expect": {
+      "TERMINAL": "xdg-terminal-exec",
+      "EDITOR": "nvim",
+      "HYPRLAND_NO_RT": "1",
+      "MESA_SHADER_CACHE_MAX_SIZE": "4G"
+    }
+  },
+  "wayland_session": {
+    "file": "default/wayland-sessions/tom.desktop",
+    "exec": "uwsm start -g -1 -e -D Hyprland hyprland.desktop",
+    "try_exec": "uwsm"
+  },
+  "pam": {
+    "etc/pam.d/tom-login": [
+      "include                     greetd",
+      "pam_env.so conffile=/usr/share/tom/default/splash/login-session.env readenv=0",
+      "pam_gnome_keyring.so",
+      "pam_gnome_keyring.so auto_start"
+    ],
+    "etc/pam.d/greetd-greeter": [
+      "include   greetd",
+      "pam_exec.so quiet /usr/bin/rm -f /run/tom-splash-progress /run/tom-splash-scale"
+    ]
+  },
+  "greeter_session": {
+    "script": "config/hypr/greeter-session.sh",
+    "text_fallback": "config/hypr/greeter-session.sh",
+    "identifier": "tom-session",
+    "command": "uwsm start -g -1 -e -D Hyprland hyprland.desktop",
+    "class": "user"
+  }
+}

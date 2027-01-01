@@ -1,0 +1,49 @@
+#!/bin/bash
+
+# tom:summary=Regenerate theme and style files from the current selection
+# tom:args=[--dry-run]
+# tom:examples=tom theme apply | tom theme apply --dry-run
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/theme-files.sh
+source "$ROOT/lib/tom/theme-files.sh"
+# shellcheck source=../lib/tom/theme.sh
+source "$ROOT/lib/tom/theme.sh"
+# shellcheck source=../lib/tom/style.sh
+source "$ROOT/lib/tom/style.sh"
+# shellcheck source=../lib/tom/theme-render.sh
+source "$ROOT/lib/tom/theme-render.sh"
+
+dry_run=0
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run) dry_run=1 ;;
+    *)
+      echo "tom: theme apply: unknown argument: $arg" >&2
+      exit 1
+      ;;
+  esac
+done
+
+tom_user_paths_init
+tom_work_dir_init
+# Unlike "set", an unusable selection is an error here: there is no new choice
+# that would repair it.
+style=$(tom_style_selected) || exit 1
+style=${style:-$TOM_DEFAULT_STYLE}
+style_file=$(tom_style_load "$style") || exit 1
+theme=$(tom_theme_selected) || exit 1
+if [[ -n $theme ]]; then
+  theme_file=$(tom_theme_load "$theme") || exit 1
+else
+  theme_file=$(tom_theme_effective "$style_file") || exit 1
+fi
+tom_appearance_stage "$theme_file" "$style_file" || exit 1
+tom_staged_commit "$dry_run" || exit 1
+if ((!dry_run)); then
+  echo "theme: $(tom_manifest_id "$theme_file"), style: $style"
+fi

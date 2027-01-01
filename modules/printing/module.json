@@ -1,0 +1,29 @@
+{
+  "id": "printing",
+  "name": "Printing",
+  "description": "CUPS printing stack, PDF printer, scanners and common printer drivers.",
+  "category": "system",
+  "provides": [
+    "printing.cups"
+  ],
+  "packages": [
+    "cups",
+    "cups-filters",
+    "cups-pdf",
+    "system-config-printer",
+    "ghostscript",
+    "gutenprint",
+    "sane",
+    "hplip"
+  ],
+  "services": {
+    "enable": [
+      "cups.service"
+    ],
+    "disable": []
+  },
+  "hooks": [],
+  "offline": true,
+  "size": "~250 MB",
+  "recommended": false
+}

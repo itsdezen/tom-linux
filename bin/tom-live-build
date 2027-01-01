@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# tom:summary=Build the live installer system of the Tom ISO (kernel, initramfs, squashfs root) from an Arch base and the offline mirror.
+# tom:args=--base-tar TAR --mirror DIR --platform ID --output DIR [--label LABEL] [--keyring-dir DIR] [--compression gzip|xz|lz4|zstd] [--dry-run]
+# tom:hidden=true
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+PYTHONDONTWRITEBYTECODE=1 exec python3 "$ROOT/lib/tom/live_build.py" "$@"

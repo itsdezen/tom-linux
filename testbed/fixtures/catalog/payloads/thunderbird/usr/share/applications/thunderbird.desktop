@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Thunderbird
+Comment=Email and calendar client
+Exec=thunderbird %u
+Icon=thunderbird
+Terminal=false
+Categories=Network;Email;

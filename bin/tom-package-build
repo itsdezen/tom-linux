@@ -1,0 +1,145 @@
+#!/bin/bash
+
+# tom:summary=Build a Tom Arch package with makepkg in an Arch container or VM.
+# tom:args=[--dry-run] [--out DIR] [--source-tar FILE] [package...]
+# tom:hidden=true
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+VERSION_RAW=$(cat "$ROOT/VERSION" 2>/dev/null || echo unknown)
+# As normalize_version in lib/tom/package_recipe.py: 0.1.0-rc1 is 0.1.0rc1.
+PKGVER=${VERSION_RAW/-/}
+PKGVER=${PKGVER//-/.}
+OUT_DIR="$ROOT/build/packages"
+DRY_RUN=0
+SOURCE_TAR=""
+CHECK_DEPS=0
+PACKAGES=()
+
+usage() {
+  cat <<'USAGE'
+Usage: tom-package-build [options] <package...>
+
+Stage a source tarball and run makepkg for one or more packages in packages/.
+This needs Arch makepkg (run it in an Arch container or VM); --dry-run validates
+the plan on any host without invoking makepkg.
+
+Options:
+  --dry-run          Validate recipes and print the build plan only
+  --out DIR          Write built packages to DIR (default: build/packages)
+  --source-tar FILE  Use this source tarball instead of git archive HEAD
+  --check-deps       Let makepkg verify runtime dependencies (default: --nodeps)
+  -h, --help         Show this help
+USAGE
+}
+
+die() {
+  echo "tom-package-build: $*" >&2
+  exit 1
+}
+
+while (($#)); do
+  case "$1" in
+    --dry-run) DRY_RUN=1 ;;
+    --out)
+      shift
+      (($#)) || die "--out requires a directory"
+      OUT_DIR=$1
+      ;;
+    --source-tar)
+      shift
+      (($#)) || die "--source-tar requires a file"
+      SOURCE_TAR=$1
+      ;;
+    --check-deps) CHECK_DEPS=1 ;;
+    -h | --help)
+      usage
+      exit 0
+      ;;
+    -*)
+      usage >&2
+      die "unknown option: $1"
+      ;;
+    *) PACKAGES+=("$1") ;;
+  esac
+  shift
+done
+
+((${#PACKAGES[@]} > 0)) || {
+  usage >&2
+  exit 2
+}
+
+for pkg in "${PACKAGES[@]}"; do
+  [[ $pkg =~ ^[a-z0-9][a-z0-9@._+-]*$ ]] || die "invalid package name: $pkg"
+  recipe="$ROOT/packages/$pkg/recipe.json"
+  pkgbuild="$ROOT/packages/$pkg/PKGBUILD"
+  [[ -f $recipe ]] || die "missing recipe: packages/$pkg/recipe.json"
+  [[ -f $pkgbuild ]] || die "missing generated PKGBUILD: packages/$pkg/PKGBUILD (run bin/tom-package-render $pkg)"
+  if command -v python3 >/dev/null 2>&1; then
+    python3 "$ROOT/lib/tom/package_recipe.py" "$ROOT" --check "$pkg" >/dev/null ||
+      die "packages/$pkg/PKGBUILD is out of sync with recipe.json"
+  fi
+done
+
+if [[ -n $SOURCE_TAR && ! -f $SOURCE_TAR ]]; then
+  die "source tarball not found: $SOURCE_TAR"
+fi
+if [[ $DRY_RUN == 0 ]]; then
+  command -v makepkg >/dev/null 2>&1 ||
+    die "makepkg not found: run this in an Arch container/VM (or use --dry-run)"
+fi
+if [[ $DRY_RUN == 0 && -z $SOURCE_TAR ]]; then
+  command -v git >/dev/null 2>&1 && git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1 ||
+    die "building without --source-tar requires a git checkout (or use --source-tar FILE)"
+fi
+
+mkdir -p "$OUT_DIR"
+OUT_DIR=$(cd -- "$OUT_DIR" && pwd)
+
+tar_name="tom-linux-${PKGVER}.tar.gz"
+for pkg in "${PACKAGES[@]}"; do
+  work="$ROOT/build/packages/$pkg"
+  if [[ $DRY_RUN == 1 ]]; then
+    echo "dry-run: $pkg"
+    echo "  recipe: packages/$pkg/recipe.json ($(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["name"])' "$ROOT/packages/$pkg/recipe.json" 2>/dev/null || echo "$pkg"))"
+    echo "  workdir: $work"
+    if [[ -n $SOURCE_TAR ]]; then
+      echo "  source: $SOURCE_TAR -> $tar_name"
+    else
+      echo "  source: git archive HEAD -> $tar_name"
+    fi
+    echo "  output: $OUT_DIR"
+    if [[ $CHECK_DEPS == 0 ]]; then
+      echo "  makepkg: --force --cleanbuild --nodeps"
+    else
+      echo "  makepkg: --force --cleanbuild"
+    fi
+    continue
+  fi
+
+  rm -rf "$work"
+  mkdir -p "$work" "$OUT_DIR"
+  cp "$ROOT/packages/$pkg/PKGBUILD" "$work/PKGBUILD"
+  for extra in "$ROOT/packages/$pkg"/*; do
+    [[ -f $extra ]] || continue
+    base=${extra##*/}
+    case "$base" in
+      PKGBUILD | recipe.json) continue ;;
+      *) cp "$extra" "$work/$base" ;;
+    esac
+  done
+  if [[ -n $SOURCE_TAR ]]; then
+    cp "$SOURCE_TAR" "$work/$tar_name"
+  else
+    git -C "$ROOT" archive --format=tar.gz --prefix="tom-linux-${PKGVER}/" HEAD >"$work/$tar_name"
+  fi
+
+  if [[ $CHECK_DEPS == 0 ]]; then
+    (cd "$work" && PKGDEST="$OUT_DIR" makepkg --force --cleanbuild --nodeps --noconfirm)
+  else
+    (cd "$work" && PKGDEST="$OUT_DIR" makepkg --force --cleanbuild --noconfirm)
+  fi
+  echo "built $pkg into $OUT_DIR"
+done

@@ -1,0 +1,17 @@
+[Plymouth Theme]
+Name=Tom
+Description=The Tom logo, and the question for the disk passphrase.
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/tom
+ScriptFile=/usr/share/plymouth/themes/tom/tom.script
+Font=Adwaita Sans 12
+MonospaceFont=Adwaita Mono 11
+ConsoleLogBackgroundColor=0x191b1f
+
+[script-env-vars]
+TextPassphrase=Enter the passphrase to unlock the disk
+TextPin=Enter the PIN to unlock the disk
+TextAgain=That did not work. Please try again.
+TextCapsLock=Caps Lock is on

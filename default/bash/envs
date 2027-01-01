@@ -1,0 +1,62 @@
+# shellcheck shell=bash
+# Default interactive bash environment. Sourced by a new user's ~/.bashrc
+# after Tom's env bootstrap is available. A value that is already set stays.
+
+# Editor used by CLI. Neovim is Tom's default editor, as in zsh and the
+# desktop session.
+if [ -z "${EDITOR:-}" ] && command -v nvim >/dev/null 2>&1; then
+  export EDITOR=nvim
+fi
+if [ -n "${EDITOR:-}" ]; then
+  export SUDO_EDITOR="${SUDO_EDITOR:-$EDITOR}"
+  export VISUAL="${VISUAL:-$EDITOR}"
+fi
+
+# Used by terminal programs (like gh) to open URLs detached from the terminal
+# process tree. Shell-scoped on purpose: exporting BROWSER session-wide makes
+# xdg-settings refuse to change the default browser.
+if [ -z "${BROWSER:-}" ] && command -v xdg-open >/dev/null 2>&1; then
+  export BROWSER=xdg-open
+fi
+
+# Color man pages with bat when it is installed.
+if command -v bat >/dev/null 2>&1; then
+  export BAT_THEME="${BAT_THEME:-ansi}"
+  export MANROFFOPT="${MANROFFOPT:--c}"
+  export MANPAGER="${MANPAGER:-sh -c 'col -bx | bat -l man -p'}"
+fi
+
+# Idempotent: re-source the bootstrap when this shell has not run it yet, for
+# example bash started over SSH as a non-login shell.
+tom_env_bootstrap="${TOM_PATH:-/usr/share/tom}/default/bash/env-bootstrap"
+if [ -z "${_TOM_ENV_BOOTSTRAPPED:-}" ] && [ -r "$tom_env_bootstrap" ]; then
+  # shellcheck disable=SC1090
+  . "$tom_env_bootstrap"
+fi
+unset tom_env_bootstrap
+
+# /etc/profile.d/locale.sh puts /etc/locale.conf into the environment, and it
+# only runs for login shells. Bash started by SSH or a remote tool misses it
+# and lands in the C locale, where printf emits \u/\U escapes literally instead
+# of the character. Mirror locale.sh for those sessions.
+if [ -z "${LANG:-}" ]; then
+  [ -r /etc/locale.conf ] && . /etc/locale.conf
+  LANG="${LANG:-C.UTF-8}"
+  export LANG LANGUAGE LC_CTYPE LC_NUMERIC LC_TIME LC_COLLATE LC_MONETARY \
+    LC_MESSAGES LC_PAPER LC_NAME LC_ADDRESS LC_TELEPHONE LC_MEASUREMENT \
+    LC_IDENTIFICATION
+fi
+
+# A herdr server started over SSH has no WAYLAND_DISPLAY, so its panes cannot
+# read the desktop clipboard once attached locally. Inherit the live graphical
+# session's Wayland display inside herdr panes only, not plain SSH sessions.
+if [ "${HERDR_ENV:-}" = 1 ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
+  _tom_wayland=$(systemctl --user show-environment 2>/dev/null | sed -n 's/^WAYLAND_DISPLAY=//p')
+  [ -n "$_tom_wayland" ] && [ -S "${XDG_RUNTIME_DIR:-/run/user/$UID}/$_tom_wayland" ] && export WAYLAND_DISPLAY="$_tom_wayland"
+  unset _tom_wayland
+fi
+
+case ":${PATH:-}:" in
+  *":$HOME/.local/bin:"*) ;;
+  *) PATH="${PATH:+$PATH:}$HOME/.local/bin"; export PATH ;;
+esac

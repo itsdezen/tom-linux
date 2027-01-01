@@ -1,0 +1,100 @@
+#!/bin/bash
+
+# tom:summary=Start the desktop without a password after the encrypted disk is unlocked
+# tom:args=status | on [USER] | off
+# tom:examples=tom autologin status | tom autologin off
+
+# With an encrypted disk the passphrase or PIN already keeps others out, so a
+# second password right after it adds little. Without encryption, or where the TPM
+# unlocks the disk without a question, anyone could walk in, so `on` is refused.
+# The login screen still comes after logging out, and the lock screen stays.
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+
+# Another system tree is for tests, never for root.
+system=""
+if [[ ${EUID:-$(id -u)} -ne 0 ]]; then system=${TOM_AUTOLOGIN_ROOT:-}; fi
+conf=$system/etc/greetd/config.toml
+
+usage() {
+  echo "tom: usage: tom-autologin status | on [USER] | off" >&2
+  exit 2
+}
+current() { # the user who is logged in at the start, if any
+  awk '/^[[:space:]]*\[/ { inside = ($0 ~ /^[[:space:]]*\[initial_session\]/) }
+    inside && /^[[:space:]]*user[[:space:]]*=/ { gsub(/^[^"]*"|"[^"]*$/, ""); print; exit }' "$conf" 2>/dev/null || true
+}
+disk_asks() {
+  local source types
+  if [[ -n $system ]]; then
+    [[ -e $system/encrypted ]] || return 1
+  else
+    source=$(findmnt -no SOURCE /) || return 1
+    # Btrfs adds the subvolume in brackets.
+    types=$(lsblk -nso TYPE "${source%%\[*}" 2>/dev/null) || return 1
+    [[ $'\n'$types$'\n' == *$'\ncrypt\n'* ]] || return 1
+  fi
+  # The boot asks for nothing if the TPM alone unlocks the disk.
+  [[ $(jq -r '.luks.unlock // empty' "$system/etc/tom/install.json" 2>/dev/null) != tpm2 ]]
+}
+
+(($# >= 1 && $# <= 2)) || usage
+action=$1
+case $action in
+  status)
+    (($# == 1)) || usage
+    user=$(current)
+    if [[ -n $user ]]; then echo "on: $user"; else echo "off"; fi
+    exit 0
+    ;;
+  off) (($# == 1)) || usage; user="" ;;
+  on)
+    user=${2:-${SUDO_USER:-$(id -un)}}
+    if [[ ! $user =~ ^[a-z_][a-z0-9_-]*$ || $user == root ]]; then
+      echo "tom: not a user who can log in: $user" >&2
+      exit 2
+    fi
+    if ! grep -q "^$user:" "$system/etc/passwd"; then
+      echo "tom: there is no user $user" >&2
+      exit 2
+    fi
+    if ! disk_asks; then
+      echo "tom: the disk is not encrypted, or is unlocked without a question; the login has to ask for the password" >&2
+      exit 3
+    fi
+    ;;
+  *) usage ;;
+esac
+[[ $(current) != "$user" ]] || exit 0
+
+if [[ -z $system && ${EUID:-$(id -u)} -ne 0 ]]; then
+  if command -v pkexec >/dev/null 2>&1; then
+    exec pkexec "$ROOT/bin/tom-autologin" "$action" ${user:+"$user"}
+  fi
+  echo "tom: changing the login needs an administrator (pkexec is not available)" >&2
+  exit 4
+fi
+if [[ ! -f $conf ]]; then
+  echo "tom: $conf is missing" >&2
+  exit 5
+fi
+
+new=$(mktemp "$system/etc/greetd/.config.toml.XXXXXX")
+trap 'rm -f "$new"' EXIT
+{
+  # Everything else stays; $( ) drops the empty lines at the end.
+  printf '%s\n' "$(awk '/^[[:space:]]*\[/ { skip = ($0 ~ /^[[:space:]]*\[initial_session\]/) } !skip' "$conf")"
+  if [[ -n $user ]]; then
+    printf '\n[initial_session]\ncommand = "bash /usr/share/tom/config/hypr/greeter.sh auto"\nuser = "%s"\n' "$user"
+  fi
+} >"$new"
+chmod 0644 "$new"
+mv -f "$new" "$conf"
+if [[ -n $user ]]; then
+  echo "$user is logged in when the computer starts, from the next start on"
+  echo "Apps may ask once for the password of the password store, which a login with a password opens."
+else
+  echo "The login asks for the password, from the next start on"
+fi

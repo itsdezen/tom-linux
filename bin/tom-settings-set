@@ -1,0 +1,36 @@
+#!/bin/bash
+
+# tom:summary=Change one setting
+# tom:args=[--dry-run] [--if-revision <revision>] <key> <value>
+# tom:examples=tom settings set keyboard.layout us,vn | tom settings set appearance.mode light | tom settings set --dry-run dock.autohide true
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/settings.sh
+source "$ROOT/lib/tom/settings.sh"
+
+usage="usage: tom settings set [--dry-run] [--if-revision <revision>] <key> <value>"
+dry_run=0
+revision=""
+# Options come first, so a value may start with "-".
+while (($#)); do
+  case "$1" in
+    --dry-run) dry_run=1 ;;
+    --if-revision)
+      (($# > 1)) || tom_die "$usage"
+      revision=$2
+      shift
+      ;;
+    -*) tom_die "settings set: unknown argument: $1" ;;
+    *) break ;;
+  esac
+  shift
+done
+(($# == 2)) || tom_die "$usage"
+
+tom_settings_init
+tom_settings_set "$dry_run" "$1" "$2" "$revision" || exit
+if ((!dry_run)); then
+  echo "$1: $2"
+fi

@@ -1,0 +1,25 @@
+#!/bin/bash
+
+# tom:summary=Detect whether the computer has an NVIDIA GPU with GSP firmware (Turing or newer).
+# tom:args=
+# tom:hidden=true
+
+# Turing is the first generation with GSP firmware, and the first to use device
+# IDs at 0x1e00 or above; Maxwell, Pascal, and Volta all sit below that line.
+dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=../lib/tom/hw.sh
+source "$dir/../lib/tom/hw.sh"
+pci_devices_path=$(tom_hw_env_path TOM_PCI_DEVICES_PATH "$(tom_hw_sys_path bus/pci/devices)")
+
+shopt -s nullglob
+
+for device in "$pci_devices_path"/*; do
+  [[ -r $device/vendor && -r $device/class && -r $device/device ]] || continue
+  [[ $(<"$device/vendor") == "0x10de" ]] || continue
+  [[ $(<"$device/class") == 0x03* ]] || continue
+  dev_id=$(<"$device/device")
+  [[ $dev_id =~ ^0x[0-9a-fA-F]+$ ]] || continue
+  (( dev_id >= 0x1e00 )) && exit 0
+done
+
+exit 1

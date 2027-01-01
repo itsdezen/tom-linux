@@ -1,0 +1,62 @@
+#!/bin/bash
+
+# tom:summary=Return settings to their defaults
+# tom:args=[--dry-run] [--if-revision <revision>] <key> | [--dry-run] [--yes] --page <page>
+# tom:examples=tom settings reset keyboard.layout | tom settings reset --page keyboard
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/settings.sh
+source "$ROOT/lib/tom/settings.sh"
+
+usage="usage: tom settings reset [--dry-run] [--if-revision <revision>] <key>
+       tom settings reset [--dry-run] [--yes] --page <page>"
+dry_run=0
+yes=0
+revision=""
+page=""
+while (($#)); do
+  case "$1" in
+    --dry-run) dry_run=1 ;;
+    --yes) yes=1 ;;
+    --if-revision | --page)
+      (($# > 1)) || tom_die "$usage"
+      if [[ $1 == --page ]]; then page=$2; else revision=$2; fi
+      shift
+      ;;
+    -*) tom_die "settings reset: unknown argument: $1" ;;
+    *) break ;;
+  esac
+  shift
+done
+
+tom_settings_init
+if [[ -z $page ]]; then
+  (($# == 1)) || tom_die "$usage"
+  tom_settings_known "$1" || exit 1
+  tom_settings_load || exit 1
+  tom_settings_reset "$dry_run" 0 "$revision" "$1" || exit
+  ((dry_run)) || echo "$1: default"
+  exit 0
+fi
+
+(($# == 0)) && [[ -z $revision ]] || tom_die "$usage"
+page=$(tom_settings_page "$page") || exit 1
+tom_settings_load || exit 1
+keys=()
+rows=$(tom_settings_resettable "$page") || exit 1
+if [[ -z $rows ]]; then
+  echo "no changes"
+  exit 0
+fi
+while IFS=$'\t' read -r key value default; do
+  keys+=("$key")
+  ((dry_run)) || printf '%s: %s -> %s\n' "$key" "$value" "$default"
+done <<<"$rows"
+if ((!dry_run && !yes)); then
+  [[ -t 0 ]] || tom_die "not reset; add --yes to confirm"
+  read -r -p "Reset these settings? A backup is kept. [y/N] " answer
+  [[ $answer == [yY]* ]] || tom_die "not reset"
+fi
+tom_settings_reset "$dry_run" 1 "" "${keys[@]}" || exit

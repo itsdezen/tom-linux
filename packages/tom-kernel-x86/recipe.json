@@ -1,0 +1,22 @@
+{
+  "name": "tom-kernel-x86",
+  "pkgrel": 1,
+  "description": "Tom x86_64 kernel meta package: running kernel and initramfs",
+  "url": "https://github.com/itsdezen/tom-linux",
+  "arch": [
+    "x86_64"
+  ],
+  "license": [
+    "MIT"
+  ],
+  "depends": [
+    "linux-tom",
+    "mkinitcpio"
+  ],
+  "provides": [
+    "tom-kernel-x86-profile"
+  ],
+  "conflicts": [
+    "tom-kernel-x86-git"
+  ]
+}

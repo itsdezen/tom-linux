@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# tom:summary=Generate deterministic catalog metadata from local M2e repository/mirror metadata and module manifests.
+# tom:args=--mirror DIR | --repo DIR --arch x86_64|aarch64 [--out DIR] [--check]
+# tom:hidden=true
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+exec python3 "$ROOT/lib/tom/repo_catalog.py" "$@"

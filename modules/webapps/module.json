@@ -1,0 +1,20 @@
+{
+  "id": "webapps",
+  "name": "Web apps",
+  "description": "Web App Manager with Firefox for installing sites as standalone web apps.",
+  "category": "network",
+  "provides": [
+    "webapps.runtime"
+  ],
+  "packages": [
+    "webapp-manager"
+  ],
+  "services": {
+    "enable": [],
+    "disable": []
+  },
+  "hooks": [],
+  "offline": true,
+  "size": "~50 MB",
+  "recommended": false
+}

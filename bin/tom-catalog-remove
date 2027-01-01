@@ -1,0 +1,16 @@
+#!/bin/bash
+
+# tom:summary=Remove an app of the catalog, asking an administrator
+# tom:args=[--yes] <id>
+# tom:examples=tom catalog remove inkscape | tom catalog remove --yes inkscape
+
+set -euo pipefail
+
+# For the shell: --background returns once the change is on its way, and
+# --if-plan <digest> refuses anything but the plan that was agreed to.
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/catalog-jobs.sh
+source "$ROOT/lib/tom/catalog-jobs.sh"
+
+tom_catalog_change app remove "$@"

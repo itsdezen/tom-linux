@@ -1,0 +1,25 @@
+{
+  "name": "tom-boot",
+  "pkgrel": 2,
+  "description": "Tom boot chain, root/ISO image builders, terminal installer, installer profiles and initramfs/UKI rebuild helpers",
+  "url": "https://github.com/itsdezen/tom-linux",
+  "arch": [
+    "any"
+  ],
+  "license": [
+    "MIT"
+  ],
+  "depends": [
+    "tom",
+    "bash",
+    "mkinitcpio",
+    "systemd",
+    "python"
+  ],
+  "provides": [
+    "tom-boot-config"
+  ],
+  "conflicts": [
+    "tom-boot-git"
+  ]
+}

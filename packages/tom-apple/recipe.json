@@ -1,0 +1,23 @@
+{
+  "name": "tom-apple",
+  "pkgrel": 1,
+  "description": "Tom Apple Silicon runtime integration entrypoints",
+  "url": "https://github.com/itsdezen/tom-linux",
+  "arch": [
+    "aarch64"
+  ],
+  "license": [
+    "MIT"
+  ],
+  "depends": [
+    "tom",
+    "tom-hw",
+    "bash"
+  ],
+  "provides": [
+    "tom-apple-runtime"
+  ],
+  "conflicts": [
+    "tom-apple-git"
+  ]
+}

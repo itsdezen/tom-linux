@@ -1,0 +1,16 @@
+#!/bin/bash -p
+
+# tom:summary=Detect whether the CPU is x86_64.
+# tom:args=
+# tom:hidden=true
+
+if [[ $- != *p* ]]; then
+  echo "Refusing an unsafe Bash startup." >&2
+  exit 126
+fi
+
+if (( EUID == 0 )); then
+  [[ $(/usr/bin/uname -m) == "x86_64" ]]
+else
+  [[ $(uname -m) == "x86_64" ]]
+fi

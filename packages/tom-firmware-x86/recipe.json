@@ -1,0 +1,23 @@
+{
+  "name": "tom-firmware-x86",
+  "pkgrel": 1,
+  "description": "Tom x86_64 firmware meta package: generic, Intel DSP and Marvell Wi-Fi firmware",
+  "url": "https://github.com/itsdezen/tom-linux",
+  "arch": [
+    "x86_64"
+  ],
+  "license": [
+    "MIT"
+  ],
+  "depends": [
+    "linux-firmware",
+    "linux-firmware-marvell",
+    "sof-firmware"
+  ],
+  "provides": [
+    "tom-firmware-x86-profile"
+  ],
+  "conflicts": [
+    "tom-firmware-x86-git"
+  ]
+}

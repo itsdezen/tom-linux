@@ -1,0 +1,12 @@
+#!/bin/bash
+
+# tom:summary=Detect whether the computer is a Framework Laptop 16.
+# tom:args=
+# tom:hidden=true
+
+dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=../lib/tom/hw.sh
+source "$dir/../lib/tom/hw.sh"
+dmi_dir=$(tom_hw_env_path TOM_DMI_PATH "$(tom_hw_sys_path class/dmi/id)")
+[[ -r $dmi_dir/sys_vendor && $(<"$dmi_dir/sys_vendor") == "Framework" ]] || exit 1
+"$dir/tom-hw-match" "Laptop 16"

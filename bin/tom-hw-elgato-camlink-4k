@@ -1,0 +1,15 @@
+#!/bin/bash
+
+# tom:summary=Detect whether an Elgato Cam Link 4K is plugged in.
+# tom:args=
+# tom:hidden=true
+
+dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=../lib/tom/hw.sh
+source "$dir/../lib/tom/hw.sh"
+usb_devices_path=$(tom_hw_env_path TOM_USB_DEVICES_PATH "$(tom_hw_sys_path bus/usb/devices)")
+shopt -s nullglob
+for product in "$usb_devices_path"/*/product; do
+  [[ -r $product && $(<"$product") == "Cam Link 4K" ]] && exit 0
+done
+exit 1

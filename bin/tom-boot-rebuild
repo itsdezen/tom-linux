@@ -1,0 +1,49 @@
+#!/bin/bash
+
+# tom:summary=Rebuild initramfs and UKI boot images after hardware changes
+# tom:args=[--dry-run] [--force]
+# tom:hidden=true
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+# shellcheck source=../lib/tom/boot.sh
+source "$ROOT/lib/tom/boot.sh"
+
+usage() {
+  echo "Usage: tom-boot-rebuild [--dry-run] [--force]"
+}
+
+dry_run=0
+force=0
+while (($#)); do
+  case "$1" in
+    -n | --dry-run) dry_run=1 ;;
+    --force) force=1 ;;
+    -h | --help) usage; exit 0 ;;
+    *)
+      echo "Error: unknown option: $1" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+  shift
+done
+
+prefix=$(tom_boot_root_prefix "$ROOT")
+if (( EUID != 0 )) && [[ -z $prefix ]]; then
+  echo "Error: tom-boot-rebuild must run as root (or use a fixture root via TOM_ROOT/TOM_IMAGE_ROOT/TOM_TARGET_ROOT)" >&2
+  exit 1
+fi
+
+if (( dry_run && force )); then
+  tom_boot_rebuild_run "$ROOT" --dry-run --force
+elif (( dry_run )); then
+  tom_boot_rebuild_run "$ROOT" --dry-run
+elif (( force )); then
+  tom_boot_rebuild_run "$ROOT" --force
+else
+  tom_boot_rebuild_run "$ROOT"
+fi

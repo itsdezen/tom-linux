@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tom.example/schemas/module.schema.json",
+  "title": "Tom module manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "description"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9.-]*$",
+      "maxLength": 48,
+      "description": "Stable module identifier; matches directory name."
+    },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "description": { "type": "string", "minLength": 1, "maxLength": 400 },
+    "category": {
+      "type": "string",
+      "enum": ["system", "hardware", "desktop", "work", "development", "multimedia", "gaming", "network", "security", "accessibility", "language", "other"]
+    },
+    "requires": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.-]*$" },
+      "description": "Module ids or capability names (for example graphics.vulkan)."
+    },
+    "conflicts": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.-]*$" }
+    },
+    "provides": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.-]*$" },
+      "description": "Capabilities this module or hardware family provides."
+    },
+    "architectures": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 1,
+      "items": { "type": "string", "enum": ["x86_64", "aarch64"] },
+      "description": "CPU architectures this module supports; absent means every architecture."
+    },
+    "platforms": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 1,
+      "items": { "type": "string", "enum": ["x86", "aarch64", "aarch64-apple", "aarch64-qualcomm", "aarch64-n1x", "aarch64-gb10"] },
+      "description": "Platform families this module supports; absent means every platform of its architectures."
+    },
+    "packages": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "aur": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9@._+-]*$" },
+      "description": "Those of the packages that are built from the Arch User Repository unless the package lists have them. No other package is ever looked for there."
+    },
+    "choices": {
+      "type": "object",
+      "description": "Named exclusive-choice groups (pick one package/variant).",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["description", "options"],
+        "additionalProperties": false,
+        "properties": {
+          "description": { "type": "string" },
+          "options": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["id", "packages"],
+              "additionalProperties": false,
+              "properties": {
+                "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+                "label": { "type": "string" },
+                "packages": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "fragments": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^fragments/[A-Za-z0-9_][A-Za-z0-9._-]*(/[A-Za-z0-9_][A-Za-z0-9._-]*)*$" },
+      "description": "Paths relative to the module directory of standalone config fragments."
+    },
+    "services": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enable": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+        "disable": { "type": "array", "uniqueItems": true, "items": { "type": "string" } }
+      }
+    },
+    "hooks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["event", "script"],
+        "additionalProperties": false,
+        "properties": {
+          "event": { "type": "string", "enum": ["install", "remove", "updated", "first-login"] },
+          "script": { "type": "string", "pattern": "^hooks/[^./][^/]*\\.sh$" }
+        }
+      }
+    },
+    "offline": { "type": "boolean", "default": true },
+    "size": { "type": "string", "pattern": "^~?[0-9]+(\\.[0-9]+)? ?(KB|MB|GB)$" },
+    "recommended": { "type": "boolean", "default": false },
+    "hidden": { "type": "boolean", "default": false }
+  }
+}

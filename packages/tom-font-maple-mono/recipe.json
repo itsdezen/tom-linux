@@ -1,0 +1,23 @@
+{
+  "name": "tom-font-maple-mono",
+  "pkgrel": 1,
+  "description": "Maple Mono, a rounded monospace font with Vietnamese letters (version 7.9, SIL Open Font License)",
+  "url": "https://github.com/subframe7536/maple-font",
+  "arch": [
+    "any"
+  ],
+  "license": [
+    "OFL-1.1"
+  ],
+  "sources": [
+    {
+      "url": "https://github.com/subframe7536/maple-font/releases/download/v7.9/MapleMono-TTF.zip",
+      "sha256": "3a35f8f0669bef3dded9df208cc4526a6f7573210e134816e9084a8981271d75"
+    }
+  ],
+  "depends": [],
+  "provides": [
+    "ttf-maple-mono"
+  ],
+  "conflicts": []
+}

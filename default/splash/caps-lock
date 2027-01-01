@@ -1,0 +1,19 @@
+#!/usr/bin/ash
+# Prints 1 while any keyboard Caps Lock light is on and 0 while it is off.
+# The splash shell reads it as a line stream so the prompt can say Caps Lock.
+# /usr/share/tom/default/splash/LICENSE.MIT).
+
+last=""
+while :; do
+  state=0
+  for led in /sys/class/leds/input*::capslock/brightness; do
+    [ -r "$led" ] || continue
+    value=$(cat "$led" 2>/dev/null) || continue
+    [ "$value" = 0 ] || state=1
+  done
+  if [ "$state" != "$last" ]; then
+    printf '%s\n' "$state"
+    last=$state
+  fi
+  sleep 0.2
+done

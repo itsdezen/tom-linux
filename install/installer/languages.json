@@ -1,0 +1,626 @@
+{
+  "default": "en",
+  "options": [
+    {
+      "id": "en",
+      "name": "English",
+      "detail": "English",
+      "locale": "en_US.UTF-8",
+      "formatLocale": "en-US",
+      "layout": "us",
+      "keyboard": "English (US)"
+    },
+    {
+      "id": "af",
+      "name": "Afrikaans",
+      "detail": "Afrikaans",
+      "locale": "af_ZA.UTF-8",
+      "formatLocale": "af-ZA",
+      "layout": "za",
+      "keyboard": "English (South Africa)"
+    },
+    {
+      "id": "az",
+      "name": "Azərbaycan",
+      "detail": "Azerbaijani",
+      "locale": "az_AZ.UTF-8",
+      "formatLocale": "az-AZ",
+      "layout": "az",
+      "keyboard": "Azerbaijani"
+    },
+    {
+      "id": "id",
+      "name": "Bahasa Indonesia",
+      "detail": "Indonesian",
+      "locale": "id_ID.UTF-8",
+      "formatLocale": "id-ID",
+      "layout": "us",
+      "keyboard": "English (US)"
+    },
+    {
+      "id": "ms",
+      "name": "Bahasa Melayu",
+      "detail": "Malay",
+      "locale": "ms_MY.UTF-8",
+      "formatLocale": "ms-MY",
+      "layout": "us",
+      "keyboard": "English (US)"
+    },
+    {
+      "id": "bs",
+      "name": "Bosanski",
+      "detail": "Bosnian",
+      "locale": "bs_BA.UTF-8",
+      "formatLocale": "bs-BA",
+      "layout": "ba",
+      "keyboard": "Bosnian"
+    },
+    {
+      "id": "ca",
+      "name": "Català",
+      "detail": "Catalan",
+      "locale": "ca_ES.UTF-8",
+      "formatLocale": "ca-ES",
+      "layout": "es",
+      "keyboard": "Spanish"
+    },
+    {
+      "id": "cs",
+      "name": "Čeština",
+      "detail": "Czech",
+      "locale": "cs_CZ.UTF-8",
+      "formatLocale": "cs-CZ",
+      "layout": "cz",
+      "keyboard": "Czech"
+    },
+    {
+      "id": "cy",
+      "name": "Cymraeg",
+      "detail": "Welsh",
+      "locale": "cy_GB.UTF-8",
+      "formatLocale": "cy-GB",
+      "layout": "gb",
+      "keyboard": "English (UK)"
+    },
+    {
+      "id": "da",
+      "name": "Dansk",
+      "detail": "Danish",
+      "locale": "da_DK.UTF-8",
+      "formatLocale": "da-DK",
+      "layout": "dk",
+      "keyboard": "Danish"
+    },
+    {
+      "id": "de",
+      "name": "Deutsch",
+      "detail": "German",
+      "locale": "de_DE.UTF-8",
+      "formatLocale": "de-DE",
+      "layout": "de",
+      "keyboard": "German"
+    },
+    {
+      "id": "et",
+      "name": "Eesti",
+      "detail": "Estonian",
+      "locale": "et_EE.UTF-8",
+      "formatLocale": "et-EE",
+      "layout": "ee",
+      "keyboard": "Estonian"
+    },
+    {
+      "id": "es",
+      "name": "Español",
+      "detail": "Spanish",
+      "locale": "es_ES.UTF-8",
+      "formatLocale": "es-ES",
+      "layout": "es",
+      "keyboard": "Spanish"
+    },
+    {
+      "id": "eu",
+      "name": "Euskara",
+      "detail": "Basque",
+      "locale": "eu_ES.UTF-8",
+      "formatLocale": "eu-ES",
+      "layout": "es",
+      "keyboard": "Spanish"
+    },
+    {
+      "id": "fil",
+      "name": "Filipino",
+      "detail": "Filipino",
+      "locale": "fil_PH.UTF-8",
+      "formatLocale": "fil-PH",
+      "layout": "us",
+      "keyboard": "English (US)"
+    },
+    {
+      "id": "fr",
+      "name": "Français",
+      "detail": "French",
+      "locale": "fr_FR.UTF-8",
+      "formatLocale": "fr-FR",
+      "layout": "fr",
+      "keyboard": "French"
+    },
+    {
+      "id": "ga",
+      "name": "Gaeilge",
+      "detail": "Irish",
+      "locale": "ga_IE.UTF-8",
+      "formatLocale": "ga-IE",
+      "layout": "ie",
+      "keyboard": "Irish"
+    },
+    {
+      "id": "gl",
+      "name": "Galego",
+      "detail": "Galician",
+      "locale": "gl_ES.UTF-8",
+      "formatLocale": "gl-ES",
+      "layout": "es",
+      "keyboard": "Spanish"
+    },
+    {
+      "id": "hr",
+      "name": "Hrvatski",
+      "detail": "Croatian",
+      "locale": "hr_HR.UTF-8",
+      "formatLocale": "hr-HR",
+      "layout": "hr",
+      "keyboard": "Croatian"
+    },
+    {
+      "id": "is",
+      "name": "Íslenska",
+      "detail": "Icelandic",
+      "locale": "is_IS.UTF-8",
+      "formatLocale": "is-IS",
+      "layout": "is",
+      "keyboard": "Icelandic"
+    },
+    {
+      "id": "it",
+      "name": "Italiano",
+      "detail": "Italian",
+      "locale": "it_IT.UTF-8",
+      "formatLocale": "it-IT",
+      "layout": "it",
+      "keyboard": "Italian"
+    },
+    {
+      "id": "sw",
+      "name": "Kiswahili",
+      "detail": "Swahili",
+      "locale": "sw_KE.UTF-8",
+      "formatLocale": "sw-KE",
+      "layout": "ke",
+      "keyboard": "Swahili (Kenya)"
+    },
+    {
+      "id": "lv",
+      "name": "Latviešu",
+      "detail": "Latvian",
+      "locale": "lv_LV.UTF-8",
+      "formatLocale": "lv-LV",
+      "layout": "lv",
+      "keyboard": "Latvian"
+    },
+    {
+      "id": "lt",
+      "name": "Lietuvių",
+      "detail": "Lithuanian",
+      "locale": "lt_LT.UTF-8",
+      "formatLocale": "lt-LT",
+      "layout": "lt",
+      "keyboard": "Lithuanian"
+    },
+    {
+      "id": "hu",
+      "name": "Magyar",
+      "detail": "Hungarian",
+      "locale": "hu_HU.UTF-8",
+      "formatLocale": "hu-HU",
+      "layout": "hu",
+      "keyboard": "Hungarian"
+    },
+    {
+      "id": "nl",
+      "name": "Nederlands",
+      "detail": "Dutch",
+      "locale": "nl_NL.UTF-8",
+      "formatLocale": "nl-NL",
+      "layout": "us",
+      "keyboard": "English (US)"
+    },
+    {
+      "id": "nb",
+      "name": "Norsk bokmål",
+      "detail": "Norwegian",
+      "locale": "nb_NO.UTF-8",
+      "formatLocale": "nb-NO",
+      "layout": "no",
+      "keyboard": "Norwegian"
+    },
+    {
+      "id": "uz",
+      "name": "Oʻzbekcha",
+      "detail": "Uzbek",
+      "locale": "uz_UZ.UTF-8",
+      "formatLocale": "uz-UZ",
+      "layout": "uz",
+      "keyboard": "Uzbek"
+    },
+    {
+      "id": "pl",
+      "name": "Polski",
+      "detail": "Polish",
+      "locale": "pl_PL.UTF-8",
+      "formatLocale": "pl-PL",
+      "layout": "pl",
+      "keyboard": "Polish"
+    },
+    {
+      "id": "pt",
+      "name": "Português",
+      "detail": "Portuguese",
+      "locale": "pt_PT.UTF-8",
+      "formatLocale": "pt-PT",
+      "layout": "pt",
+      "keyboard": "Portuguese"
+    },
+    {
+      "id": "pt-br",
+      "name": "Português (Brasil)",
+      "detail": "Portuguese (Brazil)",
+      "locale": "pt_BR.UTF-8",
+      "formatLocale": "pt-BR",
+      "layout": "br",
+      "keyboard": "Portuguese (Brazil)"
+    },
+    {
+      "id": "ro",
+      "name": "Română",
+      "detail": "Romanian",
+      "locale": "ro_RO.UTF-8",
+      "formatLocale": "ro-RO",
+      "layout": "ro",
+      "keyboard": "Romanian"
+    },
+    {
+      "id": "sq",
+      "name": "Shqip",
+      "detail": "Albanian",
+      "locale": "sq_AL.UTF-8",
+      "formatLocale": "sq-AL",
+      "layout": "al",
+      "keyboard": "Albanian"
+    },
+    {
+      "id": "sk",
+      "name": "Slovenčina",
+      "detail": "Slovak",
+      "locale": "sk_SK.UTF-8",
+      "formatLocale": "sk-SK",
+      "layout": "sk",
+      "keyboard": "Slovak"
+    },
+    {
+      "id": "sl",
+      "name": "Slovenščina",
+      "detail": "Slovenian",
+      "locale": "sl_SI.UTF-8",
+      "formatLocale": "sl-SI",
+      "layout": "si",
+      "keyboard": "Slovenian"
+    },
+    {
+      "id": "fi",
+      "name": "Suomi",
+      "detail": "Finnish",
+      "locale": "fi_FI.UTF-8",
+      "formatLocale": "fi-FI",
+      "layout": "fi",
+      "keyboard": "Finnish"
+    },
+    {
+      "id": "sv",
+      "name": "Svenska",
+      "detail": "Swedish",
+      "locale": "sv_SE.UTF-8",
+      "formatLocale": "sv-SE",
+      "layout": "se",
+      "keyboard": "Swedish"
+    },
+    {
+      "id": "vi",
+      "name": "Tiếng Việt",
+      "detail": "Vietnamese",
+      "locale": "vi_VN.UTF-8",
+      "formatLocale": "vi-VN",
+      "layout": "us",
+      "keyboard": "English (US)"
+    },
+    {
+      "id": "tr",
+      "name": "Türkçe",
+      "detail": "Turkish",
+      "locale": "tr_TR.UTF-8",
+      "formatLocale": "tr-TR",
+      "layout": "tr",
+      "keyboard": "Turkish"
+    },
+    {
+      "id": "el",
+      "name": "Ελληνικά",
+      "detail": "Greek",
+      "locale": "el_GR.UTF-8",
+      "formatLocale": "el-GR",
+      "layout": "gr",
+      "keyboard": "Greek"
+    },
+    {
+      "id": "be",
+      "name": "Беларуская",
+      "detail": "Belarusian",
+      "locale": "be_BY.UTF-8",
+      "formatLocale": "be-BY",
+      "layout": "by",
+      "keyboard": "Belarusian"
+    },
+    {
+      "id": "bg",
+      "name": "Български",
+      "detail": "Bulgarian",
+      "locale": "bg_BG.UTF-8",
+      "formatLocale": "bg-BG",
+      "layout": "bg",
+      "keyboard": "Bulgarian"
+    },
+    {
+      "id": "kk",
+      "name": "Қазақша",
+      "detail": "Kazakh",
+      "locale": "kk_KZ.UTF-8",
+      "formatLocale": "kk-KZ",
+      "layout": "kz",
+      "keyboard": "Kazakh"
+    },
+    {
+      "id": "mk",
+      "name": "Македонски",
+      "detail": "Macedonian",
+      "locale": "mk_MK.UTF-8",
+      "formatLocale": "mk-MK",
+      "layout": "mk",
+      "keyboard": "Macedonian"
+    },
+    {
+      "id": "mn",
+      "name": "Монгол",
+      "detail": "Mongolian",
+      "locale": "mn_MN.UTF-8",
+      "formatLocale": "mn-MN",
+      "layout": "mn",
+      "keyboard": "Mongolian"
+    },
+    {
+      "id": "ru",
+      "name": "Русский",
+      "detail": "Russian",
+      "locale": "ru_RU.UTF-8",
+      "formatLocale": "ru-RU",
+      "layout": "ru",
+      "keyboard": "Russian"
+    },
+    {
+      "id": "sr",
+      "name": "Српски",
+      "detail": "Serbian",
+      "locale": "sr_RS.UTF-8",
+      "formatLocale": "sr-RS",
+      "layout": "rs",
+      "keyboard": "Serbian (Cyrillic)"
+    },
+    {
+      "id": "uk",
+      "name": "Українська",
+      "detail": "Ukrainian",
+      "locale": "uk_UA.UTF-8",
+      "formatLocale": "uk-UA",
+      "layout": "ua",
+      "keyboard": "Ukrainian"
+    },
+    {
+      "id": "ka",
+      "name": "ქართული",
+      "detail": "Georgian",
+      "locale": "ka_GE.UTF-8",
+      "formatLocale": "ka-GE",
+      "layout": "ge",
+      "keyboard": "Georgian"
+    },
+    {
+      "id": "hy",
+      "name": "Հայերեն",
+      "detail": "Armenian",
+      "locale": "hy_AM.UTF-8",
+      "formatLocale": "hy-AM",
+      "layout": "am",
+      "keyboard": "Armenian"
+    },
+    {
+      "id": "he",
+      "name": "עברית",
+      "detail": "Hebrew",
+      "locale": "he_IL.UTF-8",
+      "formatLocale": "he-IL",
+      "layout": "il",
+      "keyboard": "Hebrew"
+    },
+    {
+      "id": "ar",
+      "name": "العربية",
+      "detail": "Arabic",
+      "locale": "ar_SA.UTF-8",
+      "formatLocale": "ar-SA",
+      "layout": "ara",
+      "keyboard": "Arabic"
+    },
+    {
+      "id": "fa",
+      "name": "فارسی",
+      "detail": "Persian",
+      "locale": "fa_IR.UTF-8",
+      "formatLocale": "fa-IR",
+      "layout": "ir",
+      "keyboard": "Persian"
+    },
+    {
+      "id": "ur",
+      "name": "اردو",
+      "detail": "Urdu",
+      "locale": "ur_PK.UTF-8",
+      "formatLocale": "ur-PK",
+      "layout": "pk",
+      "keyboard": "Urdu (Pakistan)"
+    },
+    {
+      "id": "hi",
+      "name": "हिन्दी",
+      "detail": "Hindi",
+      "locale": "hi_IN.UTF-8",
+      "formatLocale": "hi-IN",
+      "layout": "in",
+      "keyboard": "Indian (Devanagari)"
+    },
+    {
+      "id": "mr",
+      "name": "मराठी",
+      "detail": "Marathi",
+      "locale": "mr_IN.UTF-8",
+      "formatLocale": "mr-IN",
+      "layout": "in",
+      "keyboard": "Indian (Devanagari)"
+    },
+    {
+      "id": "ne",
+      "name": "नेपाली",
+      "detail": "Nepali",
+      "locale": "ne_NP.UTF-8",
+      "formatLocale": "ne-NP",
+      "layout": "np",
+      "keyboard": "Nepali"
+    },
+    {
+      "id": "bn",
+      "name": "বাংলা",
+      "detail": "Bangla",
+      "locale": "bn_BD.UTF-8",
+      "formatLocale": "bn-BD",
+      "layout": "bd",
+      "keyboard": "Bangla"
+    },
+    {
+      "id": "ta",
+      "name": "தமிழ்",
+      "detail": "Tamil",
+      "locale": "ta_IN.UTF-8",
+      "formatLocale": "ta-IN",
+      "layout": "in",
+      "keyboard": "Indian (Devanagari)"
+    },
+    {
+      "id": "te",
+      "name": "తెలుగు",
+      "detail": "Telugu",
+      "locale": "te_IN.UTF-8",
+      "formatLocale": "te-IN",
+      "layout": "in",
+      "keyboard": "Indian (Devanagari)"
+    },
+    {
+      "id": "si",
+      "name": "සිංහල",
+      "detail": "Sinhala",
+      "locale": "si_LK.UTF-8",
+      "formatLocale": "si-LK",
+      "layout": "lk",
+      "keyboard": "Sinhala (phonetic)"
+    },
+    {
+      "id": "th",
+      "name": "ไทย",
+      "detail": "Thai",
+      "locale": "th_TH.UTF-8",
+      "formatLocale": "th-TH",
+      "layout": "th",
+      "keyboard": "Thai"
+    },
+    {
+      "id": "lo",
+      "name": "ລາວ",
+      "detail": "Lao",
+      "locale": "lo_LA.UTF-8",
+      "formatLocale": "lo-LA",
+      "layout": "la",
+      "keyboard": "Lao"
+    },
+    {
+      "id": "my",
+      "name": "မြန်မာ",
+      "detail": "Burmese",
+      "locale": "my_MM.UTF-8",
+      "formatLocale": "my-MM",
+      "layout": "mm",
+      "keyboard": "Burmese"
+    },
+    {
+      "id": "km",
+      "name": "ខ្មែរ",
+      "detail": "Khmer",
+      "locale": "km_KH.UTF-8",
+      "formatLocale": "km-KH",
+      "layout": "kh",
+      "keyboard": "Khmer (Cambodia)"
+    },
+    {
+      "id": "ko",
+      "name": "한국어",
+      "detail": "Korean",
+      "locale": "ko_KR.UTF-8",
+      "formatLocale": "ko-KR",
+      "layout": "kr",
+      "keyboard": "Korean"
+    },
+    {
+      "id": "ja",
+      "name": "日本語",
+      "detail": "Japanese",
+      "locale": "ja_JP.UTF-8",
+      "formatLocale": "ja-JP",
+      "layout": "jp",
+      "keyboard": "Japanese"
+    },
+    {
+      "id": "zh-cn",
+      "name": "简体中文",
+      "detail": "Chinese (Simplified)",
+      "locale": "zh_CN.UTF-8",
+      "formatLocale": "zh-CN",
+      "layout": "us",
+      "keyboard": "English (US)"
+    },
+    {
+      "id": "zh-tw",
+      "name": "繁體中文",
+      "detail": "Chinese (Traditional)",
+      "locale": "zh_TW.UTF-8",
+      "formatLocale": "zh-TW",
+      "layout": "us",
+      "keyboard": "English (US)"
+    }
+  ]
+}

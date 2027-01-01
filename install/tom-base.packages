@@ -1,0 +1,140 @@
+# Tom minimal hardware-independent core package list.
+#
+# This is the base set every Tom machine gets, independent of CPU/GPU/Wi-Fi or
+# other hardware. Hardware-specific drivers, firmware and quirks live ONLY in
+# tom-hardware-candidates.packages and the x86_64/aarch64 candidate lists, and
+# are selected by install/hardware/* leaves; they must never be added here.
+# Platform-wide non-hardware defaults live in tom-<arch|platform>.packages and
+# are composed by bin/tom-pkg-defaults. Every entry has a trailing comment
+# explaining why it is in the core.
+
+# --- Base, kernel, boot and filesystems ---
+base                          # Arch base meta-package: filesystem layout, pacman, glibc, bash and coreutils
+linux-tom                     # Default Tom kernel package (platform lists add kernel variants where needed)
+linux-firmware                # Generic firmware set; device-specific firmware stays in candidate/platform lists
+mkinitcpio                    # initramfs generator for the kernel and early boot hooks
+systemd                       # init system, services, logind and device management
+systemd-sysvcompat            # sysvinit compatibility and shutdown/reboot target links
+efibootmgr                    # UEFI boot entry management used by the boot configuration
+limine                        # UEFI boot loader for the alternative Limine backend, installed offline when selected
+dosfstools                    # FAT/ESP formatting and repair for UEFI boot partitions
+btrfs-progs                   # Btrfs filesystem tools (subvolumes, snapshots, scrub)
+plymouth                      # boot splash, which also asks for the passphrase of the disk
+tom-splash                    # Tom theme of the boot splash
+zram-generator                # compressed swap in memory; the low-memory hardware step configures it
+snapper                       # Btrfs snapshot management and rollback
+snap-pac                      # automatic Snapper snapshots around pacman transactions
+pacman-contrib                # checkupdates and pacman helper scripts for update checks
+fakeroot                      # checkupdates refuses to work without it, but does not depend on it
+tom-boot                      # Tom boot configuration and UKI/bootloader helper package
+tom-boot-secure               # signed UEFI Secure Boot boot chain; skipped on Apple Silicon, which uses tom-apple-boot
+tom-keyring                   # Tom package signing keyring and pacman keyring configuration
+tom                           # Tom command center and runtime libraries (bin/tom, lib/tom)
+util-linux                    # block devices, mount, lsblk, hwclock and related tools
+e2fsprogs                     # ext2/3/4 filesystem tools for separate boot or data partitions
+exfatprogs                    # exFAT support for removable media
+udisks2                       # removable storage, mounting and disk information D-Bus service
+gvfs                          # virtual filesystem, trash and mount helpers for the file manager
+sudo                          # privilege escalation for installer, settings and updates
+
+# --- Networking ---
+networkmanager                # NetworkManager service for wired and wireless networking
+wpa_supplicant                # WPA/WPA2/WPA3 supplicant used by NetworkManager for Wi-Fi
+wireless-regdb                # wireless regulatory domain database
+avahi                         # mDNS/DNS-SD discovery service
+nss-mdns                      # nsswitch mDNS resolution for .local names
+iproute2                      # ip/ss networking and routing tools
+iputils                       # ping and related network probes
+inetutils                     # basic network utilities expected by scripts
+ufw                           # firewall: nothing comes in unasked, everything goes out
+curl                          # HTTPS client used by tooling and updates
+
+# --- Audio ---
+pipewire                      # PipeWire multimedia server
+pipewire-pulse                # PulseAudio-compatible PipeWire server for applications
+pipewire-alsa                 # ALSA compatibility layer for PipeWire
+pipewire-jack                 # JACK applications play through PipeWire instead of a second sound server
+gst-plugin-pipewire           # GStreamer PipeWire capture/playback plugin
+wireplumber                   # PipeWire session and policy manager
+alsa-utils                    # ALSA mixer and control utilities
+rtkit                         # realtime scheduling privileges for audio processes
+
+# --- Desktop session, shell and Wayland services ---
+hyprland                      # Wayland compositor and window manager (window management stays here)
+uwsm                          # Universal Wayland Session Manager
+quickshell                    # Quickshell desktop shell runtime
+greetd                        # minimal display/login manager
+gnome-keyring                 # stores the passwords of apps; unlocked by the login
+xdg-desktop-portal            # desktop portal host service
+xdg-desktop-portal-hyprland   # Hyprland portal backend for screencast and file picker integration
+xdg-desktop-portal-gtk        # GTK portal backend fallback for non-Hyprland protocols
+xdg-user-dirs                 # standard user folder names and XDG user directories update
+xdg-terminal-exec             # default terminal launcher protocol used by the shell
+mesa                          # Mesa OpenGL/Vulkan userspace and software rendering fallback
+vulkan-icd-loader             # Vulkan ICD loader; device ICD packages are installed from hardware candidates
+libinput                      # input device handling library used by the compositor
+brightnessctl                 # backlight and brightness control helper
+hyprsunset                    # warmer colors for Night Light in the Action Center and Settings
+hyprpicker                    # Wayland color picker utility
+grim                          # Wayland screenshot capture utility
+slurp                         # Wayland region selection for screenshots
+zbar                          # QR/barcode decoder used by tom capture qr (zbarimg)
+qrencode                      # QR code generator used for Wi-Fi sharing codes
+wl-clipboard                  # Wayland clipboard read/write utilities
+cliphist                      # clipboard history, off until turned on in Settings
+libnotify                     # notify-send, with which screenshots and the shell report results
+bluez                         # Bluetooth stack daemon and core libraries
+bluez-utils                   # Bluetooth control utilities such as bluetoothctl
+upower                        # battery and power device reporting service
+power-profiles-daemon         # power profile service (balanced/performance/powersave)
+
+# --- Fonts and toolkit theming ---
+fontconfig                    # font discovery and cache
+noto-fonts                    # broad Latin/Greek/Cyrillic font coverage
+noto-fonts-emoji              # color emoji font
+ttf-fantasque-nerd            # Fantasque Sans Mono Nerd Font (OFL, official Nerd Fonts build)
+inter-font                    # Inter, the interface font of the themes (OFL)
+adw-gtk-theme                 # GTK 3 theme that follows the colors of the themes
+qt6ct                         # gives Qt apps the colors and fonts of the themes
+
+# --- Desktop essentials: terminal, file manager, browser, editor and basic apps ---
+foot                          # default Wayland terminal emulator on every architecture
+nautilus                      # default graphical file manager
+firefox                       # default and only web browser
+neovim                        # default terminal text editor
+file-roller                   # archive manager for the default desktop
+gnome-calculator              # calculator for the default desktop
+gnome-calendar                # calendar and events for the default desktop
+gnome-clocks                  # clocks, alarms, timers and stopwatch for the default desktop
+gnome-text-editor             # graphical text editor for the default desktop
+gnome-weather                 # weather forecast for the default desktop
+loupe                         # image viewer for the default desktop
+papers                        # PDF and document viewer for the default desktop
+
+# --- Tom desktop core packages ---
+tom-desktop                   # default Tom Hyprland/Quickshell desktop configuration
+tom-hw                        # hardware layer runtime and install/hardware leaves
+tom-settings                  # Tom Settings app and settings backend
+tom-cursors                   # Tom cursor theme (Hyprcursor + XCursor)
+
+# --- Everyday CLI tools ---
+git                           # version control
+jq                            # JSON query tool used by Tom scripts and user configs
+ripgrep                       # fast recursive search (rg)
+fd                            # fast file finder
+bat                           # syntax-highlighted file viewer
+less                          # pager
+man-db                        # man page reader and index
+zsh                           # shell of new users; scripts and root keep bash
+bash-completion               # bash completion definitions
+fzf                           # fuzzy finder for files and history in the shell
+zoxide                        # cd that remembers folders
+fastfetch                     # system information with a logo
+lazygit                       # terminal interface for git
+eza                           # modern ls with icons and git
+
+# --- Template tools with default user configs (config/user-defaults -> /etc/skel) ---
+btop                          # resource monitor with ~/.config/btop/btop.conf
+starship                      # shell prompt with ~/.config/starship.toml
+superfile                     # terminal file manager with ~/.config/superfile/*
+tmux                          # terminal multiplexer with ~/.tmux.conf

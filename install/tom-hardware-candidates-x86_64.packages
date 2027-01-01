@@ -1,0 +1,10 @@
+# x86_64-only hardware candidate packages carried by the Tom offline mirror.
+# Composed only for the x86 platform so aarch64 images never see them; never
+# part of a core package list. Same syntax and uniqueness rules as
+# tom-hardware-candidates.packages.
+
+# Broadcom STA Wi-Fi (wl) driver and matching kernel headers for DKMS builds.
+# Selected by install/hardware/fix-bcm43xx.sh only when a supported Broadcom
+# chip (BCM4360/BCM4352/BCM4331 family) is detected on x86_64.
+broadcom-wl-dkms
+linux-headers

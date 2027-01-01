@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Settings
+Comment=Tom settings and system configuration
+Exec=/usr/bin/tom settings show
+TryExec=/usr/bin/tom
+Terminal=false
+Categories=Settings;System;
+Icon=tom-settings
+StartupNotify=true

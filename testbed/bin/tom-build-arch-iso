@@ -1,0 +1,99 @@
+#!/bin/bash
+# Build a Tom Arch install ISO from a Tom root image and offline mirror.
+#
+# The Alpine-based Tom Preview (testbed/bin/tom-build-preview) and `play` /
+# `run preview` remain the separate visible prototype; this wrapper drives the
+# Arch ISO/installer path (bin/tom-iso-build). Fixture/dry-run builds work on
+# macOS without real Arch inputs; a complete ISO needs a Tom root image, the
+# M2e offline mirror, a UEFI stub and a live kernel+initramfs or UKI.
+
+set -euo pipefail
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+
+TESTBED_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+PROJECT_ROOT=$(cd -- "$TESTBED_DIR/.." && pwd)
+CACHE_DIR=${TOM_TESTBED_CACHE:-$TESTBED_DIR/cache}
+
+die() { echo "tom-build-arch-iso: $*" >&2; exit 1; }
+
+orig_args=(${1+"$@"})
+fixture=0
+dry_run=0
+has_output=0
+has_iso=0
+root=""
+while (($#)); do
+  case "$1" in
+    --fixture) fixture=1 ;;
+    --dry-run) dry_run=1 ;;
+    --output)
+      (($# >= 2)) || die "--output needs a directory"
+      has_output=1
+      shift
+      ;;
+    --output=*) has_output=1 ;;
+    --root)
+      (($# >= 2)) || die "--root needs a directory"
+      root=$2
+      shift
+      ;;
+    --root=*) root=${1#--root=} ;;
+    --iso)
+      (($# >= 2)) || die "--iso needs a file"
+      has_iso=1
+      shift
+      ;;
+    --iso=*) has_iso=1 ;;
+    -h | --help)
+      cat <<'EOF'
+Usage: tom-build-arch-iso --root DIR --mirror DIR [options]
+
+Assemble the Arch-based Tom install ISO staging tree (and optionally a UEFI
+El Torito ISO) from a Tom root built by tom-root-build and an M2e offline
+mirror. Adds --output / --iso defaults for the cache when omitted:
+
+  --output DIR        staging output directory (default: testbed/cache/tom-arch-iso)
+  --iso FILE          build a UEFI El Torito ISO (real builds default to
+                      testbed/cache/tom-arch-<arch>.iso)
+  --fixture           deterministic stub boot payloads (non-dry-run fixture
+                      builds require --output so cache previews stay untouched)
+  --dry-run           validate and print the plan without writing
+  --boot BACKEND      systemd-boot (UKI) or limine
+  --efi-stub FILE     UEFI boot stub (not needed with --fixture)
+  --uki FILE          live UKI (systemd-boot) or --kernel FILE --initramfs FILE
+  -h, --help          show this help
+
+Everything else is passed to bin/tom-iso-build. The Alpine Tom Preview
+(`tom-build-preview`, `tom-testbed play`, `run preview`) is unchanged.
+EOF
+      exit 0
+      ;;
+  esac
+  shift
+done
+
+args=(${orig_args[@]+"${orig_args[@]}"})
+if ((!has_output)); then
+  if ((fixture && !dry_run)); then
+    die "fixture builds need an explicit --output DIR (preview cache is untouched)"
+  fi
+  args+=(--output "$CACHE_DIR/tom-arch-iso")
+fi
+if ((!has_iso && !fixture && !dry_run)); then
+  if [[ -n $root && -f $root/etc/tom/image-build.json ]]; then
+    arch=$(python3 - "$root/etc/tom/image-build.json" <<'PY'
+import json, sys
+try:
+    data = json.load(open(sys.argv[1]))
+    print(data.get("arch", "aarch64"))
+except Exception:
+    print("aarch64")
+PY
+)
+  else
+    arch=aarch64
+  fi
+  args+=(--iso "$CACHE_DIR/tom-arch-$arch.iso")
+fi
+
+exec "$PROJECT_ROOT/bin/tom-iso-build" ${args[@]+"${args[@]}"}

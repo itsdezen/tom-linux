@@ -1,0 +1,27 @@
+#!/bin/bash
+
+# tom:summary=Lock the screen
+# tom:args=
+# tom:examples=tom lock
+
+set -euo pipefail
+
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$ROOT/lib/tom/common.sh"
+
+(($# == 0)) || tom_die "usage: tom lock"
+command -v quickshell >/dev/null || tom_die "the screen is NOT locked: the desktop shell is not installed (quickshell)"
+
+call() { quickshell ipc -p "$ROOT/shell" call shell "$@" 2>/dev/null; }
+
+# Success only once the compositor has confirmed that every screen is covered.
+call lock || tom_die "the screen is NOT locked: the desktop shell is not running"
+for ((try = 0; try < 50; try++)); do
+  case "$(call status)" in
+    *'"lock":"locked"'* | *'"lock":"checking"'*) exit 0 ;;
+    *'"lock":"unlocked"'*) break ;;
+  esac
+  sleep 0.1
+done
+tom_die "the screen is NOT locked: the desktop refused"

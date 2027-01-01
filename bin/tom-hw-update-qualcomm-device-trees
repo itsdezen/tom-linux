@@ -1,0 +1,13 @@
+#!/bin/bash
+
+# tom:summary=List the kernel's Snapdragon device trees for the UKI.
+# tom:args=[--install]
+# tom:hidden=true
+
+set -euo pipefail
+dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=../lib/tom/common.sh
+source "$dir/../lib/tom/common.sh"
+# shellcheck source=../lib/tom/hw.sh
+source "$dir/../lib/tom/hw.sh"
+tom_hw_update_qualcomm_device_trees "$@"
