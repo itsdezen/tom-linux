@@ -181,7 +181,8 @@ names = {package["name"] for package in manifest["packages"]}
 defaults = set(subprocess.run([project + "/bin/tom-pkg-defaults", "aarch64"], text=True, check=True,
                               stdout=subprocess.PIPE).stdout.split())
 assert defaults - names == {"linux-tom", "tom-boot-secure"}, defaults - names
-assert "docker" in names and "fcitx5" not in names, "Docker is a default; optional modules are not"
+assert not names & {"docker", "docker-compose", "docker-buildx", "lazydocker", "tailscale", "fcitx5"}, \
+    "optional module packages are not part of the default"
 assert manifest["packages_mode"] == "pacman" and manifest["package_set"]["complete"] is True
 assert set(manifest["package_set"]["fallbacks"]) == {"linux-tom", "tom-boot-secure"}
 installed = {entry["name"] for entry in manifest["installed"]}

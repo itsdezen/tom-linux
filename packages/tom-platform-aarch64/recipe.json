@@ -1,6 +1,6 @@
 {
   "name": "tom-platform-aarch64",
-  "pkgrel": 2,
+  "pkgrel": 3,
   "description": "Tom generic aarch64 platform profile: documented default desktop and hardware runtime set",
   "url": "https://github.com/itsdezen/tom-linux",
   "arch": [
@@ -24,9 +24,6 @@
     "cliphist",
     "curl",
     "direnv",
-    "docker",
-    "docker-buildx",
-    "docker-compose",
     "dosfstools",
     "e2fsprogs",
     "efibootmgr",
@@ -60,7 +57,6 @@
     "iproute2",
     "iputils",
     "jq",
-    "lazydocker",
     "lazygit",
     "less",
     "libinput",
@@ -101,7 +97,6 @@
     "superfile",
     "systemd",
     "systemd-sysvcompat",
-    "tailscale",
     "tmux",
     "tom",
     "tom-boot",

@@ -1,6 +1,6 @@
 {
   "name": "tom-platform-aarch64-apple",
-  "pkgrel": 2,
+  "pkgrel": 3,
   "description": "Tom Apple Silicon platform profile: documented default Apple/Aarch64 desktop and hardware runtime set",
   "url": "https://github.com/itsdezen/tom-linux",
   "arch": [
@@ -26,9 +26,6 @@
     "cliphist",
     "curl",
     "direnv",
-    "docker",
-    "docker-buildx",
-    "docker-compose",
     "dosfstools",
     "e2fsprogs",
     "efibootmgr",
@@ -62,7 +59,6 @@
     "iproute2",
     "iputils",
     "jq",
-    "lazydocker",
     "lazygit",
     "less",
     "libinput",
@@ -104,7 +100,6 @@
     "superfile",
     "systemd",
     "systemd-sysvcompat",
-    "tailscale",
     "tmux",
     "tom",
     "tom-apple",

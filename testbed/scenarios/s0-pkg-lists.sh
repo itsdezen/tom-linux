@@ -179,37 +179,24 @@ arm_defaults=$("$PROJECT_ROOT/bin/tom-pkg-defaults" aarch64)
 for defaults in "$x86_defaults" "$arm_defaults"; do
   assert_contains "$defaults" "foot" "foot default terminal"
   assert_contains "$defaults" "firefox" "Firefox preinstalled browser"
-  for package in starship btop superfile tmux fzf zoxide fastfetch lazygit eza neovim mise github-cli direnv shellcheck lazydocker docker docker-compose docker-buildx tailscale; do
+  for package in starship btop superfile tmux fzf zoxide fastfetch lazygit eza neovim mise github-cli direnv shellcheck; do
     assert_contains "$defaults" "$package" "default tool $package"
   done
   for package in opencode herdr; do
     assert_not_contains "$defaults" "$package" "no AI/herdr agent installed by default: $package"
   done
+  for package in docker docker-compose docker-buildx lazydocker tailscale; do
+    assert_not_contains "$defaults" "$package" "optional module tool is not a default: $package"
+  done
 done
-assert_contains "$x86_defaults" "cloudflare-warp-bin" "x86_64 keeps Cloudflare WARP"
-assert_not_contains "$arm_defaults" "cloudflare-warp-bin" "aarch64 skips x86-only Cloudflare WARP"
-assert_eq "$(printf '%s\n' "$x86_defaults" | grep -vxF cloudflare-warp-bin)" "$arm_defaults" \
-  "x86_64 and aarch64 defaults otherwise agree with foot as the only terminal"
+assert_eq "$x86_defaults" "$arm_defaults" "x86_64 and aarch64 defaults agree with foot as the only terminal"
 for mux in screen zellij byobu; do
   assert_not_contains "$x86_defaults" "$mux" "tmux stays the only default multiplexer"
 done
 for package in ollama llama-cpp aider-chat gemini-cli; do
   assert_not_contains "$x86_defaults" "$package" "no AI agent installed by default: $package"
 done
-python3 - "$PROJECT_ROOT" <<'PY'
-import importlib.util, sys
-sys.path.insert(0, sys.argv[1] + "/lib/tom")
-import package_set
-assert "cloudflare-warp-bin" in package_set.FALLBACKS
-assert package_set.FALLBACKS["cloudflare-warp-bin"]
-spec = importlib.util.spec_from_file_location(
-    "package_closure", sys.argv[1] + "/testbed/lib/package-closure.py")
-closure = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(closure)
-assert "cloudflare-warp-bin" in closure.EXTERNAL_FALLBACKS
-print("ok - x86-only Cloudflare WARP is an explicit fallback when the mirror lacks it")
-PY
-if grep -qE '^(firefox|fzf|zoxide|fastfetch|lazygit|eza|foot|docker|docker-compose|docker-buildx|mise|github-cli|lazydocker|tailscale)[[:space:]]' "$PROJECT_ROOT"/install/tom-modules*.packages; then
+if grep -qE '^(firefox|fzf|zoxide|fastfetch|lazygit|eza|foot|mise|github-cli|direnv|shellcheck)[[:space:]]' "$PROJECT_ROOT"/install/tom-modules*.packages; then
   fail "default apps/tools must not be duplicated in module carriers"
 fi
 pass "Firefox only, foot the only default terminal, CLI tools in base and no AI agents/herdr"

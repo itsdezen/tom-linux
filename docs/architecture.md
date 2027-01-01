@@ -61,8 +61,7 @@ core.os: Arch base, kernel, firmware, boot, filesystem, systemd, network, audio
 
 - Package recipes are metadata-driven (`packages/<name>/recipe.json` + generated/checked `PKGBUILD`); `bin/tom-package-render --check` validates them.
 - Core/platform lists (`install/tom-base.packages`, `install/tom-<platform>.packages`, `install/tom-x86_64-only.packages`) and hardware candidates are disjoint from modules and each other where required.
-- Defaults include the desktop apps and everyday CLI tools (mise, GitHub CLI, direnv, shellcheck, lazydocker, Docker Engine/Compose/BuildKit and Tailscale); optional agents are not defaults and `tmux` is the only default multiplexer.
-- `cloudflare-warp-bin` is an x86_64-only default with no official Arch package or Tom recipe: aarch64 skips it through `tom-x86_64-only.packages`, root builds and offline closure treat it as an explicit fallback when it is absent, and the user migration skips it until it becomes available.
+- Defaults include the desktop apps and everyday CLI tools (mise, GitHub CLI, direnv, shellcheck, lazygit and the shell tools); optional agents and container stacks such as Docker stay in modules, and `tmux` is the only default multiplexer.
 - `tom-package-build` plans or builds with `makepkg`; `tom-repo-build` builds a signed pacman repository; `tom-mirror-build` assembles per-architecture offline mirrors (core/extra/multilib + Tom packages); `tom-repo-catalog-index` generates catalog metadata.
 - The offline mirror carries the full hardware candidate universe; only matched packages are installed by leaves/defaults.
 - Release keyring and signing live in `packages/tom-keyring/`; private keys stay outside the repository.

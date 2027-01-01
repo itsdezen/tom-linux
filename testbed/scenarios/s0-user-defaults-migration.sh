@@ -74,10 +74,10 @@ chmod +x "$TMP/bin/pacman"
 
 defaults=$("$PROJECT_ROOT/bin/tom-pkg-defaults" x86)
 printf '%s\n' "$defaults" >"$TMP/defaults"
-grep -vxF cloudflare-warp-bin "$TMP/defaults" >"$AVAILABLE"
-missing_available=(mise docker tmux github-cli)
+grep -vxF shellcheck "$TMP/defaults" >"$AVAILABLE"
+missing_available=(mise github-cli tmux direnv)
 printf '%s\n' "$defaults" | grep -vxF \
-  -e cloudflare-warp-bin -e mise -e docker -e tmux -e github-cli >"$INSTALLED"
+  -e shellcheck -e mise -e github-cli -e tmux -e direnv >"$INSTALLED"
 printf 'user-app\nother-tool\n' >>"$INSTALLED"
 
 snapshot() {
@@ -175,10 +175,10 @@ assert_contains "$s_line" "--needed --noconfirm --" "package install is additive
 for pkg in "${missing_available[@]}"; do
   assert_contains "$s_line" "$pkg" "missing default installed: $pkg"
 done
-assert_not_contains "$s_line" "cloudflare-warp-bin" "unavailable package is not requested"
+assert_not_contains "$s_line" "shellcheck" "unavailable package is not requested"
 assert_not_contains "$s_line" "user-app" "unrelated installed package untouched"
 assert_not_contains "$s_line" "other-tool" "other installed package untouched"
-if grep -q -- 'cloudflare-warp-bin' <<<"$s_line"; then
+if grep -q -- 'shellcheck' <<<"$s_line"; then
   fail "unavailable package must be skipped"
 fi
 if grep -Eq '^-R|^-Syu| -R| -Syu' "$PACMAN_LOG"; then
@@ -203,7 +203,7 @@ assert_eq "$after" "$before" "second run leaves every home file unchanged"
 if grep -q '^-S ' "$PACMAN_LOG"; then
   fail "second run must not install packages again"
 fi
-assert_contains "$(cat "$TMP/run2.err")" "skipped: cloudflare-warp-bin" \
+assert_contains "$(cat "$TMP/run2.err")" "skipped: shellcheck" \
   "still-unavailable package stays skipped"
 pass "migration is idempotent on a second direct run"
 

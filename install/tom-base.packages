@@ -136,12 +136,6 @@ mise                          # polyglot runtime manager with ~/.config/mise/con
 github-cli                    # GitHub CLI (gh) for repository workflows
 direnv                        # per-project environment loader for the shell
 shellcheck                    # shell script static analysis
-lazydocker                    # terminal UI for Docker
-docker                        # Docker Engine daemon and CLI
-docker-compose                # Compose plugin for multi-container apps
-docker-buildx                 # BuildKit builder plugin for Docker
-tailscale                     # mesh VPN; package installed, sign-in stays manual
-cloudflare-warp-bin           # Cloudflare WARP client; x86_64 only, not in official Arch repos or Tom mirror (skipped where unavailable)
 
 # --- Template tools with default user configs (config/user-defaults -> /etc/skel) ---
 btop                          # resource monitor with ~/.config/btop/btop.conf

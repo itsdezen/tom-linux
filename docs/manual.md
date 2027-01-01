@@ -41,7 +41,7 @@ Tom has one fixed default desktop interface over Hyprland and Quickshell; there 
 
 ## Default apps, tools and user files
 
-Tom installs one terminal (`foot`), one file manager (`nautilus`), one browser (Firefox), Neovim, settings and the default desktop. Everyday tools included by default are mise, GitHub CLI, direnv, shellcheck, lazydocker, Docker Engine/Compose/BuildKit packages (service and daemon config through the `containers` module) and Tailscale. `tmux` is the only default multiplexer, and no AI agent is installed by default.
+Tom installs one terminal (`foot`), one file manager (`nautilus`), one browser (Firefox), Neovim, settings and the default desktop. Everyday tools included by default are mise, GitHub CLI, direnv, shellcheck and lazygit. Docker Engine/Compose/BuildKit and the other container tools are provided by the optional `containers` module. `tmux` is the only default multiplexer, and no AI agent is installed by default.
 
 New users get real default files from `/etc/skel`: `~/.zshenv` and `~/.zshrc` (shared zsh defaults with zinit plugins and local environment loading), `~/.tmux.conf` without a plugin manager, `~/.config/mise/config.toml`, LazyVim Neovim bootstrap files, and starship, btop and superfile configs. AI agent configs, git identity and secrets are never seeded.
 
@@ -106,7 +106,6 @@ The selected final Tom logo is `concept-paw-beans` (`selected_concept: concept-p
 - Bare-metal hardware validation (x86_64, Apple Silicon, Wi-Fi/Bluetooth/GPU/audio/suspend/lid/touchpad, TPM2/PIN, Secure Boot) is pending.
 - QML runtime tests need `TOM_QML_PYTHON` with PySide6.
 - Some UI and media limits remain: OCR can misread highlighted words, screen recording has no audio, external-display brightness is unsupported, and the installer has no GUI.
-- `cloudflare-warp-bin` is listed as an x86_64-only default but has no official Arch package or Tom recipe; root builds, offline closure and the user migration treat it as a fallback and skip it when unavailable, and aarch64 does not list it. Install it from the AUR if wanted.
 - `tom reinstall configs` restores shipped defaults; clipboard history and some shell polish items remain open.
 
 ## Command reference

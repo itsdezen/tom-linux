@@ -17,6 +17,9 @@ python-pip  # Python package installer
 nodejs  # JavaScript runtime
 npm  # JavaScript package manager
 shfmt  # shell script formatter
+docker  # Docker Engine daemon and CLI
+docker-compose  # Compose plugin for multi-container apps
+docker-buildx  # BuildKit builder plugin
 libreoffice-fresh  # LibreOffice office suite
 hunspell  # spell checking engine
 hunspell-en_us  # English United States dictionary
