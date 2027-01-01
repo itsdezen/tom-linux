@@ -65,23 +65,23 @@ ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 # installer reads that theme file when it is present and falls back to this
 # only on an old or incomplete tree.
 FALLBACK_COLORS = {
-    "background": "#191b1f",
-    "surface": "#1f2328",
-    "surface_raised": "#272b32",
-    "border": "#2e323a",
-    "foreground": "#d9dde3",
-    "muted": "#8e959f",
+    "background": "#181818",
+    "surface": "#1e1e1e",
+    "surface_raised": "#262626",
+    "border": "#323232",
+    "foreground": "#e6e6e6",
+    "muted": "#9b9b9b",
     "accent": "#5b9bff",
     "accent_foreground": "#ffffff",
-    "selection": "#2b3f5f",
-    "selection_foreground": "#f2f5f8",
-    "cursor": "#d9dde3",
+    "selection": "#3b3b3b",
+    "selection_foreground": "#f0f0f0",
+    "cursor": "#e6e6e6",
     "red": "#e5776f",
     "green": "#74b392",
     "yellow": "#dcb865",
     "blue": "#7fa9dc",
     "cyan": "#74bdbb",
-    "bright_white": "#f3f5f8",
+    "bright_white": "#f3f3f3",
 }
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 THEME_REL = Path("themes/tom-dark/theme.json")

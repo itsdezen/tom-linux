@@ -159,9 +159,17 @@ kmscon_args=$(cat "$TMP/kmscon/args")
 assert_contains "$kmscon_args" "--font-engine=pango" "kmscon pango font engine"
 assert_contains "$kmscon_args" "FantasqueSansM Nerd Font Mono" "kmscon Tom mono font"
 assert_contains "$kmscon_args" "--font-size=17" "kmscon font size from framebuffer"
-assert_contains "$kmscon_args" "--palette-background=25, 27, 31" "kmscon palette background token"
-assert_contains "$kmscon_args" "--palette-foreground=217, 221, 227" "kmscon palette foreground token"
-assert_contains "$kmscon_args" "--palette-light-blue=155, 192, 236" "kmscon palette bright blue token"
+theme_rgb() {
+  python3 - "$PROJECT_ROOT/themes/tom-dark/theme.json" "$1" <<'PY'
+import json, sys
+theme, role = sys.argv[1:]
+value = json.load(open(theme))["colors"][role]
+print(", ".join(str(int(value[i:i + 2], 16)) for i in (1, 3, 5)))
+PY
+}
+assert_contains "$kmscon_args" "--palette-background=$(theme_rgb background)" "kmscon palette background token"
+assert_contains "$kmscon_args" "--palette-foreground=$(theme_rgb foreground)" "kmscon palette foreground token"
+assert_contains "$kmscon_args" "--palette-light-blue=$(theme_rgb bright_blue)" "kmscon palette bright blue token"
 assert_eq "$(cat "$TMP/kmscon/colorterm")" "truecolor" "kmscon truecolor for the TUI"
 cat >"$TMP/installer-env" <<'SH'
 #!/bin/bash
