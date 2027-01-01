@@ -220,6 +220,7 @@ def live_apply(group, items, active=None):
     if state not in ("1", "2"):
         return
     try:
+        sys.dont_write_bytecode = True
         sys.path.insert(0, str(ROOT / "default/input-methods"))
         import configure as setup
         layout = group.get("Default Layout") or system_layout()

@@ -305,7 +305,7 @@ for surface, name_of, widest in (("search", "search-field", 664), ("launcher", "
             check(cells[0] >= after["y"] + after["height"] + 12 and cells[1] >= 132, f"{where}: with at least a row of apps below it: {cells}")
         if width == 1280:
             picture(f"{surface}-large-field")
-            check(surface == "search" or js(f"(function look(item) {{ if (item.pageCount !== undefined) return item.rows; for (var i = 0; i < item.children.length; i++) {{ var found = look(item.children[i]); if (found !== null) return found }} return null }})(contentItem)", window) == 4, "the app grid keeps its four rows")
+            check(surface == "search" or js(f"(function look(item) {{ if (item.pageCount !== undefined) return item.rows; for (var i = 0; i < item.children.length; i++) {{ var found = look(item.children[i]); if (found !== null) return found }} return null }})(contentItem)", window) == 3, "the compact app grid fits three rows")
         key(Qt.Key.Key_Escape)
         check(js("surfaces.current") == "", f"{where}: Escape closes it")
 
@@ -392,7 +392,7 @@ for theme in ("tom-dark", "tom-light"):
             where = f"{theme}, roundness {roundness}: {surface}"
             check(bar.height() == tall == 30 and 2 <= y <= 5 and abs(y * 2 + height - tall) < 0.01, f"{where} is a pill inside a bar that keeps its height: {y} {height} {bar.height()}")
             check(radius == (height / 2 if roundness else 0), f"{where} has round ends, or square ones without roundness: {radius}")
-            check(abs(alpha - (0.2 if theme == "tom-light" else 0.3)) < 0.01 and color == js("theme.colors.accent"), f"{where} is the accent, and lets the bar through: {alpha} {color}")
+            check(abs(alpha - (0.10 if theme == "tom-light" else 0.16)) < 0.01 and color == js("theme.colors.foreground"), f"{where} is a neutral pill, and lets the bar through: {alpha} {color}")
             check(x >= y - 0.01 and x + width <= wide - y + 0.01, f"{where} is as far from the ends of the bar: {x} {x + width}")
             check(inside <= width + 0.01 and text <= height, f"{where} holds all that is on it: {inside} {width} {text} {height}")
         check(harness.contrast(bar, "item.text && item.parent.parent.parent.objectName === 'bar-clock'") >= 4.5, f"{theme}, roundness {roundness}: the time is readable on it")

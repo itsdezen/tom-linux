@@ -189,6 +189,9 @@ Row {
       id: inputItem
       objectName: "bar-input-source"
       readonly property var sources: root.shell.inputSources
+      readonly property string glyph: inputButton.glyph
+      readonly property string label: sources.label
+      Accessible.name: inputButton.Accessible.name
       width: inputButton.width
       height: root.height
 

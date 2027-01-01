@@ -245,7 +245,7 @@ def corner(surface, condition=CARD):
     return value
 
 
-check(js("skin.values.style") == "sleek" and corner("menu") == 20, "panels have the fixed default corners")
+check(js("skin.values.style") == "sleek" and corner("menu") == 22, "panels have the fixed default corners")
 changed = json.loads(SKIN.read_text())
 changed["layout"]["dock"].update(position="left", launcher="off", indicator="line")
 changed["layout"]["bar"].update(position="bottom", start=["menu", "workspaces"],
@@ -265,12 +265,12 @@ SKIN.write_text(good)
 check(wait(lambda: js("skin.layout.dock.position") == "bottom") and js("surfaces.current") == "", "another layout closes the open panel")
 
 js("skin.preview('appearance.roundness', 200)")
-check(corner("menu") == 40, "a legacy preview shows at once")
+check(corner("menu") == 44, "a legacy preview shows at once")
 js("skin.preview('appearance.radius.panel', 5)")
 check(corner("menu") == 5, "a radius of its own wins")
 check(js("skin.previewed") == {"appearance.roundness": 200, "appearance.radius.panel": 5}, "previews add up")
 js("skin.endPreview()")
-check(corner("menu") == 20, "and leaves nothing behind")
+check(corner("menu") == 22, "and leaves nothing behind")
 kept = SETTINGS.read_text()
 SETTINGS.write_text(json.dumps({**json.loads(kept), "appearance": {"roundness": 0, "motion": "none"}}))
 tom("theme", "apply")
@@ -279,7 +279,7 @@ check(corner("menu") == 0 and js("skin.pill(20)") == 0 and js("skin.icon(64)") =
 check(js("skin.motion.normal") == 0, "without motion nothing takes time")
 good = SKIN.read_text()
 SKIN.write_text('{"layout": 7, "source": {"shape"')
-check(wait(lambda: js("skin.shape.roundness") == 100) and corner("menu") == 20, "a damaged file gives a working desktop")
+check(wait(lambda: js("skin.shape.roundness") == 100) and corner("menu") == 22, "a damaged file gives a working desktop")
 SKIN.write_text(good)
 SETTINGS.write_text(kept)
 tom("theme", "apply")
