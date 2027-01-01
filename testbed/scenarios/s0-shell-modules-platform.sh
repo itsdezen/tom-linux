@@ -124,7 +124,8 @@ const t = (key, values, fallback) => I18n.translate(strings, key, values, fallba
 // --- metadata parsing ----------------------------------------------------------
 const metaText = fs.readFileSync(`${root}/catalog/modules.json`, "utf8")
 const meta = Catalog.parseMetadata(metaText)
-assert.equal(Object.keys(meta).length, 18, "all shipped modules have metadata")
+const shippedIds = fs.readdirSync(`${root}/modules`).filter(id => fs.existsSync(`${root}/modules/${id}/module.json`))
+assert.equal(Object.keys(meta).length, shippedIds.length, "all shipped modules have metadata")
 assert.deepEqual(meta.gaming.architectures, ["x86_64"])
 assert.equal(meta.gaming.platforms, undefined)
 assert.equal(meta.dev.architectures, undefined)
@@ -314,7 +315,7 @@ assert.equal(places.find(row => row.id === "modules").count, 6, "the Modules cou
 const shipped = JSON.parse(fs.readFileSync(process.env.SHIPPED_LIST, "utf8"))
 const shippedX86 = Catalog.modules(shipped, meta, "x86")
 const shippedArm = Catalog.modules(shipped, meta, "aarch64-apple")
-assert.equal(shippedX86.filter(m => !m.hidden).length, 18)
+assert.equal(shippedX86.filter(m => !m.hidden).length, shippedIds.length)
 assert.deepEqual(shippedX86.filter(m => m.compatible === false).map(m => m.id), [],
   "all shipped modules are compatible on x86")
 assert.deepEqual(shippedArm.filter(m => m.compatible === false).map(m => m.id), ["gaming"],
