@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 
-// One screen of the splash: Tom's wordmark centred, the unlock field 40px
+// One screen of the splash: Tom's mark centred, the unlock field 40px
 // under it with the lock to its left, and the progress bar where the field
 // was. Clicking the eye inside the field's right edge (or pressing Tab)
 // toggles showing the password instead of dots, and the keyboard in the
@@ -68,13 +68,15 @@ PanelWindow {
   Logo {
     id: logo
     anchors.centerIn: parent
-    // Tom's 566x156 wordmark lockup, narrower on a portrait screen at scale 2.
-    width: Math.min(810, parent.width - 80)
-    height: width * 156 / 566
+    // The mark alone, around 120px on a 900px-high screen and smaller on
+    // short or narrow screens. The generated logo is 246x202.
+    width: Math.min(120, parent.width - 80, parent.height * 0.2)
+    height: width * 202 / 246
     color: window.colors.accent
   }
 
   Item {
+    objectName: "splash-field"
     id: field
     visible: window.shell.phase === "password"
     onVisibleChanged: if (!visible) {
@@ -87,6 +89,7 @@ PanelWindow {
     y: logo.y + logo.height + 40
 
     readonly property color color: window.password.failed ? window.colors.error : window.colors.foreground
+    readonly property color fill: Qt.tint(window.colors.background, Qt.alpha(window.colors.foreground, 0.06))
     // Where the dots or the shown password stop, 8px before the eye.
     readonly property real contentEnd: width - eye.anchors.rightMargin - eye.width - 8
 
@@ -100,8 +103,9 @@ PanelWindow {
     }
 
     Rectangle {
+      objectName: "splash-field-frame"
       anchors.fill: parent
-      color: Qt.rgba(0, 0, 0, 0.05)
+      color: field.fill
       border.width: 2
       border.color: field.color
     }
@@ -114,7 +118,7 @@ PanelWindow {
       height: 14
       color: field.color
       // The field's own shade, over which it is drawn.
-      cutout: Qt.tint(window.colors.background, Qt.rgba(0, 0, 0, 0.05))
+      cutout: field.fill
       crossed: !window.password.revealed
 
       MouseArea {
@@ -224,16 +228,20 @@ PanelWindow {
   }
 
   Rectangle {
+    objectName: "splash-progress"
     visible: window.shell.phase === "progress"
-    width: 300
-    height: 10
+    width: 200
+    height: 4
+    radius: height / 2
     x: (parent.width - width) / 2
     y: field.y + (field.height - height) / 2
     color: Qt.tint(window.colors.background, Qt.alpha(window.colors.foreground, 0.1))
 
     Rectangle {
+      objectName: "splash-progress-fill"
       width: Math.max(1, Math.round(parent.width * window.shell.progress))
       height: parent.height
+      radius: height / 2
       color: window.colors.foreground
     }
   }

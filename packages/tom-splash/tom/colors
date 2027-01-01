@@ -1,5 +1,5 @@
-background=#181818
-foreground=#e6e6e6
+background=#000000
+foreground=#ffffff
 muted=#9b9b9b
-accent=#5b9bff
+accent=#ffffff
 error=#e5776f

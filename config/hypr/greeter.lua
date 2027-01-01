@@ -27,7 +27,7 @@ hl.config({
     disable_hyprland_logo = true,
     disable_splash_rendering = true,
     disable_watchdog_warning = true,
-    background_color = "rgb(16161a)",
+    background_color = "rgb(000000)",
   },
   ecosystem = { no_update_news = true, no_donation_nag = true },
 })

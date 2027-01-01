@@ -158,6 +158,9 @@ else
 fi
 
 # --- the configuration ----------------------------------------------------------
+assert_contains "$(cat config/hypr/greeter.lua)" 'background_color = "rgb(000000)"' \
+  "greeter background is pure black"
+assert_not_contains "$(cat config/hypr/greeter.lua)" 'rgb(16161a)' "old greeter background is gone"
 LUA=$(command -v lua || command -v luajit || true)
 if [[ -n $LUA ]]; then
   # shellcheck disable=SC2016 # Lua
@@ -165,6 +168,10 @@ if [[ -n $LUA ]]; then
 record.events["hyprland.start"]() print(count, record.commands[1])' >"$TMP/script.lua"
   assert_eq "$(TOM_PATH="$PROJECT_ROOT" "$LUA" config/hypr/tests/hl.lua config/hypr/greeter.lua "$TMP/script.lua")" \
     "0	bash '$PROJECT_ROOT/$script' ask" "nothing can be pressed but the login"
+  # shellcheck disable=SC2016 # Lua
+  echo 'print(record.config["misc.background_color"])' >"$TMP/background.lua"
+  assert_eq "$(TOM_PATH="$PROJECT_ROOT" "$LUA" config/hypr/tests/hl.lua config/hypr/greeter.lua "$TMP/background.lua")" \
+    "rgb(000000)" "the login background is black"
   pass "login configuration"
 else
   skip "login configuration" "no Lua interpreter"
