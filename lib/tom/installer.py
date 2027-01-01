@@ -37,6 +37,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import traceback
 import uuid as uuidlib
 import zoneinfo
 from pathlib import Path
@@ -154,6 +155,14 @@ class _InstallCapture:
         while data:
             data = data[os.write(self.fd, data):]
 
+    def _scrub(self, data):
+        for secret in self.secrets:
+            data = data.replace(secret, b"*" * len(secret))
+        return data
+
+    def scrub(self, text):
+        return self._scrub(text.encode("utf-8", "replace")).decode("utf-8", "replace")
+
     def redact(self):
         if not self.secrets:
             return
@@ -161,9 +170,7 @@ class _InstallCapture:
         if end <= 0:
             return
         data = os.pread(self.fd, end, 0)
-        cleaned = data
-        for secret in self.secrets:
-            cleaned = cleaned.replace(secret, b"*" * len(secret))
+        cleaned = self._scrub(data)
         if cleaned != data:
             os.pwrite(self.fd, cleaned, 0)
 
@@ -507,6 +514,7 @@ FALLBACK_TEXTS = {
     "installer.tui.install.starting": "Getting ready…",
     "installer.tui.install.done": "Tom is installed.",
     "installer.tui.install.progress": "{done} of {total} ({percent}%)",
+    "installer.tui.install.details": "Details: Ctrl+Alt+F2, /var/log/tom-installer.log",
     "installer.tui.install.step.prepare-disk": "Preparing the disk…",
     "installer.tui.install.step.enroll-tpm2": "Enrolling the TPM2 key…",
     "installer.tui.install.step.install-root": "Assembling the system…",
@@ -1777,7 +1785,13 @@ def execute_plan(plan, passphrase=None, pin=None):
     except BaseException as exc:
         if capture is not None:
             try:
-                setattr(exc, "install_failure", capture.info(failed_step, str(exc)))
+                unexpected = not isinstance(exc, (InstallerError, KeyboardInterrupt))
+                if unexpected:
+                    capture.write(traceback.format_exc())
+                    capture.redact()
+                message = capture.scrub(str(exc))
+                setattr(exc, "install_message", message)
+                setattr(exc, "install_failure", capture.info(failed_step, message))
             except Exception:
                 pass
         raise
@@ -2081,7 +2095,8 @@ def main(argv=None):
         print(json.dumps(plan, indent=2, sort_keys=True))
         return 0
     except InstallerError as exc:
-        report_install_failure(f"tom-installer: {exc}", getattr(exc, "install_failure", None))
+        message = getattr(exc, "install_message", str(exc))
+        report_install_failure(f"tom-installer: {message}", getattr(exc, "install_failure", None))
         return 1
     except KeyboardInterrupt as exc:
         report_install_failure("tom-installer: interrupted", getattr(exc, "install_failure", None))
@@ -2090,7 +2105,8 @@ def main(argv=None):
         failure = getattr(exc, "install_failure", None)
         if failure is None:
             raise
-        report_install_failure(f"tom-installer: {exc}", failure)
+        message = getattr(exc, "install_message", None) or failure.get("error") or str(exc)
+        report_install_failure(f"tom-installer: {message}", failure)
         return 1
 
 

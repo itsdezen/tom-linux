@@ -76,7 +76,7 @@ BACKENDS = ("systemd-boot", "limine")
 # serial port, which such firmware adds by itself, would turn the splash off.
 # `plymouth.enable=0` on the command line brings the text console back.
 SPLASH_TOKENS = ["splash", "plymouth.ignore-serial-consoles"]
-CONSOLE_TOKENS = ["quiet", *SPLASH_TOKENS, "console=tty0"]
+CONSOLE_TOKENS = ["quiet", "loglevel=3", *SPLASH_TOKENS, "console=tty0"]
 SPLASH_CONFIG = "etc/plymouth/plymouthd.conf"
 SPLASH_FILES = (
     "usr/lib/initcpio/install/plymouth", "usr/lib/initcpio/install/tom-splash",

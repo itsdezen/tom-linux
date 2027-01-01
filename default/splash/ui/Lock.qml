@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 
 // The padlock from the Tom Plymouth theme (default/plymouth/lock.png),
-// drawn so it takes the theme's colors. Laid out on that image's 84x96 grid.
+// drawn so it takes the neutral boot palette. Laid out on that image's 84x96 grid.
 Item {
   id: lock
 

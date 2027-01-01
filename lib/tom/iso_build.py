@@ -405,7 +405,7 @@ def write_boot_files(iso_tree, args, root_manifest, epoch):
             f"{root_manifest['boot_backend']!r}"
         )
     efi_name = "BOOTX64.EFI" if arch == "x86_64" else "BOOTAA64.EFI"
-    cmdline = "quiet " + ("console=ttyS0" if arch == "x86_64" else "console=ttyAMA0")
+    cmdline = "quiet loglevel=3 " + ("console=ttyS0" if arch == "x86_64" else "console=ttyAMA0")
     if args.live:
         # The last console is /dev/console: messages belong on the screen.
         cmdline = (f"tom_live={args.label or 'TOM_ARCH'} {cmdline} "

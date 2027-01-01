@@ -1,6 +1,6 @@
 {
   "name": "tom-boot",
-  "pkgrel": 2,
+  "pkgrel": 3,
   "description": "Tom boot chain, root/ISO image builders, terminal installer, installer profiles and initramfs/UKI rebuild helpers",
   "url": "https://github.com/itsdezen/tom-linux",
   "arch": [

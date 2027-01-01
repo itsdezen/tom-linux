@@ -218,7 +218,7 @@ assert_file "$lim/boot/limine.conf"
 assert_contains "$(cat "$lim/boot/limine.conf")" "default_entry: 1" "limine default entry"
 assert_contains "$(cat "$lim/boot/limine.conf")" "path: boot():/boot/vmlinuz-tom" "limine entry kernel"
 assert_contains "$(cat "$lim/boot/limine.conf")" "module_path: boot():/boot/initramfs-tom.img" "limine entry initramfs"
-assert_contains "$(cat "$lim/boot/limine.conf")" "kernel_cmdline: quiet console=ttyAMA0" "limine entry cmdline"
+assert_contains "$(cat "$lim/boot/limine.conf")" "kernel_cmdline: quiet loglevel=3 console=ttyAMA0" "limine entry cmdline"
 python3 - "$lim/tom/manifest.json" <<'PY'
 import json, sys
 m = json.load(open(sys.argv[1]))
@@ -317,7 +317,7 @@ assert m["boot"]["backend"] == "systemd-boot" and m["boot"]["type"] == "uki"
 assert f"rd.luks.name={luks_uuid}=cryptroot" in m["boot"]["cmdline"]
 assert "rd.luks.options=discard" in m["boot"]["cmdline"]
 assert f"root=UUID={root_uuid}" in m["boot"]["cmdline"]
-assert m["boot"]["cmdline"].endswith("rootflags=subvol=@,x-systemd.device-timeout=0 rw quiet splash plymouth.ignore-serial-consoles console=tty0")
+assert m["boot"]["cmdline"].endswith("rootflags=subvol=@,x-systemd.device-timeout=0 rw quiet loglevel=3 splash plymouth.ignore-serial-consoles console=tty0")
 assert m["boot"]["crypttab"] == f"cryptroot UUID={luks_uuid} none luks,discard"
 assert m["boot"]["crypttab_path"] == "/etc/crypttab.initramfs"
 assert "/etc/crypttab.initramfs" in m["boot"]["expected_images"]

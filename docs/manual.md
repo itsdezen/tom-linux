@@ -25,6 +25,8 @@ Check host readiness on Linux with `tom hw preflight --json`.
 
 The terminal installer (`tom installer`) offers Recommended, Custom and Full profiles. Interactive installs use LUKS2 encryption, Btrfs subvolumes, a user account and either systemd-boot/UKI or Limine. Automation uses `tom installer --config FILE [--plan|--execute]`.
 
+Boot, the splash and the installer use a neutral white-on-black presentation with Tom's mark alone (no wordmark); boot cmdlines include `quiet loglevel=3`, hiding normal kernel error lines (critical/panic and systemd failures or delays are not suppressed by these flags, though the splash may cover them and panic visibility depends on the graphics driver). During the full-screen install, step output is written to the private `/var/log/tom-installer.log` (mode 0600, secrets redacted), and the progress screen shows `Details: Ctrl+Alt+F2, /var/log/tom-installer.log`. On failure the screen shows the failed step, the last log lines (including a redacted traceback for unexpected errors) and the log path; Ctrl+Alt+F2 opens a root shell on the second console. Line mode keeps install output visible and unexpected errors keep their full traceback.
+
 Apple Silicon preparation can plan or write a target with `tom macos installer --target vm|disk-image|usb [--execute --disk PATH]`. Destructive actions require explicit confirmation; secrets are never stored in plans.
 
 ## First login and Welcome

@@ -144,7 +144,7 @@ iso="$TMP/out/iso"
 assert_eq "$(cat "$iso/EFI/BOOT/BOOTX64.EFI")" "MZ limine x64" "boot loader of the medium"
 [[ ! -e $iso/EFI/BOOT/BOOTAA64.EFI ]] || fail "no ARM boot loader on an x86_64 medium"
 assert_contains "$(cat "$iso/boot/limine.conf")" \
-  "kernel_cmdline: tom_live=TOM_ARCH quiet console=ttyS0 splash plymouth.ignore-serial-consoles console=tty0 nomodeset" "live cmdline"
+  "kernel_cmdline: tom_live=TOM_ARCH quiet loglevel=3 console=ttyS0 splash plymouth.ignore-serial-consoles console=tty0 nomodeset" "live cmdline"
 "$PROJECT_ROOT/bin/tom-iso-build" --verify "$TMP/out" >/dev/null
 pass "the x86_64 ISO boots its own kernel through BOOTX64.EFI"
 

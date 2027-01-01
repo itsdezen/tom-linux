@@ -185,7 +185,7 @@ assert_contains "$(cat "$PROJECT_ROOT/packages/tom-splash/recipe.json")" '"pytho
 python3 - "$PROJECT_ROOT/packages/tom-splash/recipe.json" <<'RECIPE'
 import json, sys
 recipe = json.load(open(sys.argv[1]))
-assert recipe["pkgrel"] >= 2, "tom-splash needs a higher pkgrel so updates replace the broken build"
+assert recipe["pkgrel"] >= 3, "tom-splash needs a higher pkgrel so updates replace the broken build"
 print("ok - tom-splash pkgrel is raised for the update path")
 RECIPE
 assert_contains "$(cat "$STAGE/usr/lib/tom-splash/systemd/tom-splash-plymouth.socket")" \

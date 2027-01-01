@@ -1,6 +1,6 @@
 {
   "name": "tom-splash",
-  "pkgrel": 2,
+  "pkgrel": 3,
   "description": "Tom boot splash: QML logo, progress and drive-unlock prompt with a Plymouth fallback",
   "url": "https://github.com/itsdezen/tom-linux",
   "arch": [

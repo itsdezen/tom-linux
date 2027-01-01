@@ -432,6 +432,7 @@ form.answer("Erase /dev/null", LEFT + ENTER)
 result(form)
 assert "Installing Tom" in form.output, form.output[-2000:]
 assert "Assembling the system" in form.output and "Copying Tom to the disk" in form.output, form.output[-2000:]
+assert "Details: Ctrl+Alt+F2, /var/log/tom-installer.log" in form.output, form.output[-2000:]
 assert "Tip:" in form.output and re.search(r"\d+%", form.output), form.output[-2000:]
 print("ok - welcome screen, resize redraws and install progress/status with tips work" + (" (gum)" if GUM else ""))
 PY
@@ -652,6 +653,93 @@ print("ok - install log is 0600 and redacts passphrase and PIN")
 PY
 pass "quiet install log is private and secret-free"
 
+# Unexpected install exceptions keep a redacted traceback in the quiet log/tail.
+python3 - "$PROJECT_ROOT" "$TMP" <<'PY'
+import os, stat, subprocess, sys, tempfile
+from pathlib import Path
+project, base = Path(sys.argv[1]), Path(sys.argv[2])
+sys.path.insert(0, str(project / "lib/tom"))
+import installer
+work = Path(tempfile.mkdtemp(dir=base))
+log = work / "unexpected.log"
+secret_passphrase = "correct horse battery"
+secret_pin = "2468"
+disk = work / "disk"
+disk.write_text("")
+plan = {
+    "disk": str(disk), "mountpoint": str(work / "mnt"), "encrypted": True,
+    "manifest": {"root": {"source": "base-tar"}},
+    "steps": [{"id": "copy-root", "source": str(work / "root"), "target": str(work / "mnt")}],
+}
+def explode(source, target):
+    raise KeyError(f"unexpected copy failure {secret_passphrase}/{secret_pin}")
+old_copy, old_path = installer.copy_root, os.environ.get("TOM_INSTALLER_LOG")
+os.environ["TOM_INSTALLER_LOG"] = str(log)
+installer.copy_root = explode
+installer.os.geteuid = lambda: 0
+saved = installer.set_progress_sink(lambda event, **values: None)
+failure = message = None
+try:
+    try:
+        installer.execute_plan(plan, secret_passphrase, secret_pin)
+    except KeyError as exc:
+        failure = getattr(exc, "install_failure", None)
+        message = getattr(exc, "install_message", "")
+    else:
+        raise AssertionError("an unexpected copy error must propagate")
+finally:
+    installer.copy_root = old_copy
+    installer.set_progress_sink(None if saved is None else saved)
+    if old_path is None:
+        os.environ.pop("TOM_INSTALLER_LOG", None)
+    else:
+        os.environ["TOM_INSTALLER_LOG"] = old_path
+assert failure and failure["step"] == "copy-root" and failure["path"] == str(log), failure
+assert log.is_file() and stat.S_IMODE(log.stat().st_mode) == 0o600
+text = log.read_text(encoding="utf-8")
+tail = "\n".join(failure["tail"])
+for part in ("Traceback (most recent call last)", "KeyError", "unexpected copy failure"):
+    assert part in text and part in tail, (part, text, failure)
+for secret in (secret_passphrase, secret_pin):
+    assert secret not in text and secret not in tail, (secret, text, failure)
+    assert secret not in (failure.get("error") or "") and secret not in message, failure
+    assert "*" * len(secret) in tail, tail
+print("ok - unexpected install failures keep a redacted traceback in the log and tail")
+
+# Outside the full-screen TUI the unexpected traceback still reaches the terminal.
+script = work / "line-error.py"
+script.write_text(
+    "import sys\n"
+    "from pathlib import Path\n"
+    "sys.path.insert(0, sys.argv[1] + '/lib/tom')\n"
+    "import installer\n"
+    "work = Path(sys.argv[2])\n"
+    "installer.os.geteuid = lambda: 0\n"
+    "installer.bundled_root = lambda: None\n"
+    "installer.normalize_and_validate = lambda cfg: {'disk': '/dev/null', 'encrypt': False, 'base_tar': None}\n"
+    "installer.check_disk_size = lambda disk: None\n"
+    "installer.verify_bundled_root = lambda *args, **kwargs: None\n"
+    "installer.notices = lambda info: []\n"
+    "installer.build_plan = lambda info: {\n"
+    "    'disk': '/dev/null', 'mountpoint': str(work / 'mnt'), 'encrypted': False,\n"
+    "    'manifest': {'root': {'source': 'base-tar'}},\n"
+    "    'steps': [{'id': 'copy-root', 'source': str(work / 'root'), 'target': str(work / 'mnt')}],\n"
+    "}\n"
+    "def explode(source, target):\n"
+    "    raise KeyError('boom copy-root')\n"
+    "installer.copy_root = explode\n"
+    "config = work / 'config.json'\n"
+    "config.write_text('{\"format\": 1}')\n"
+    "raise SystemExit(installer.main(['--execute', '--config', str(config)]))\n")
+proc = subprocess.run([sys.executable, str(script), str(project), str(work)],
+                      capture_output=True, text=True)
+assert proc.returncode == 1, (proc.returncode, proc.stdout, proc.stderr)
+assert "Traceback (most recent call last)" in proc.stderr and "KeyError" in proc.stderr, proc.stderr
+assert "boom copy-root" in proc.stderr, proc.stderr
+print("ok - line mode keeps the full traceback for an unexpected install error")
+PY
+pass "unexpected install failures keep a redacted traceback"
+
 line_log="$TMP/line-mode.log"
 line_out=$(TOM_INSTALLER_LOG="$line_log" python3 - "$PROJECT_ROOT" "$TMP" 2>&1 <<'PY'
 import os, sys, tempfile
@@ -802,6 +890,8 @@ for lang, wanted in (
     text = "\n".join(installer.install_failure_lines(failure))
     for item in wanted:
         assert item in text, (lang, item, text)
+    details = installer.tr("installer.tui.install.details")
+    assert "Ctrl+Alt+F2" in details and "/var/log/tom-installer.log" in details, (lang, details)
 os.environ.pop("TOM_LANG", None)
 assert installer.install_failure_lines(None) == []
 assert installer.INSTALL_LOG == "/var/log/tom-installer.log"
@@ -825,7 +915,7 @@ for locale in ("en", "vi"):
         "installer.tui.key." + name for name in ("back", "cancel", "choose", "mark", "next")} | {
         key for key in re.findall(r'"(installer\.[a-z0-9_.]+[a-z0-9])"', source + "\n" + core)}
     assert wanted <= set(strings), wanted - set(strings)
-    for key in ("installer.tui.failure.title", "installer.tui.failure.step",
+    for key in ("installer.tui.install.details", "installer.tui.failure.title", "installer.tui.failure.step",
                 "installer.tui.failure.log", "installer.tui.failure.tail", "installer.tui.failure.hint"):
         assert key in strings and strings[key], (locale, key)
 print("ok - English and Vietnamese have every text of the form and failure summary")

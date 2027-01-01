@@ -141,8 +141,10 @@ done
   -x $live/usr/local/bin/tom-installer ]] || fail "live installer commands must be executable"
 assert_contains "$(cat "$live/usr/lib/tom-live/tom-installer-console")" "--font-name=" "kmscon mono font"
 assert_contains "$(cat "$live/usr/lib/tom-live/tom-installer-console")" "--palette-background=" "kmscon Tom palette"
-assert_contains "$(cat "$live/usr/lib/tom-live/tom-installer-console")" "theme_color background" "kmscon palette from theme tokens"
-# The launcher sizes the mono font and reads the palette from the theme tokens.
+assert_contains "$(cat "$live/usr/lib/tom-live/tom-installer-console")" "theme_color background" "kmscon neutral palette"
+assert_not_contains "$(cat "$live/usr/lib/tom-live/tom-installer-console")" "TOM_INSTALLER_THEME" \
+  "kmscon palette ignores the desktop theme"
+# The launcher sizes the mono font and always uses the neutral black/white palette.
 mkdir -p "$TMP/kmscon"
 touch "$TMP/kmscon/card0"
 printf '1920,1080\n' >"$TMP/fb.size"
@@ -159,17 +161,15 @@ kmscon_args=$(cat "$TMP/kmscon/args")
 assert_contains "$kmscon_args" "--font-engine=pango" "kmscon pango font engine"
 assert_contains "$kmscon_args" "FantasqueSansM Nerd Font Mono" "kmscon Tom mono font"
 assert_contains "$kmscon_args" "--font-size=17" "kmscon font size from framebuffer"
-theme_rgb() {
-  python3 - "$PROJECT_ROOT/themes/tom-dark/theme.json" "$1" <<'PY'
-import json, sys
-theme, role = sys.argv[1:]
-value = json.load(open(theme))["colors"][role]
-print(", ".join(str(int(value[i:i + 2], 16)) for i in (1, 3, 5)))
-PY
-}
-assert_contains "$kmscon_args" "--palette-background=$(theme_rgb background)" "kmscon palette background token"
-assert_contains "$kmscon_args" "--palette-foreground=$(theme_rgb foreground)" "kmscon palette foreground token"
-assert_contains "$kmscon_args" "--palette-light-blue=$(theme_rgb bright_blue)" "kmscon palette bright blue token"
+assert_contains "$kmscon_args" "--palette-background=0, 0, 0" "kmscon palette background is black"
+assert_contains "$kmscon_args" "--palette-foreground=255, 255, 255" "kmscon palette foreground is white"
+assert_contains "$kmscon_args" "--palette-blue=255, 255, 255" "kmscon palette blue is neutral white"
+assert_contains "$kmscon_args" "--palette-light-blue=255, 255, 255" "kmscon palette light blue is neutral white"
+assert_contains "$kmscon_args" "--palette-red=229, 119, 111" "kmscon palette red is only for errors"
+assert_contains "$kmscon_args" "--palette-dark-grey=154, 154, 154" "kmscon palette muted grey"
+for old in "91, 155, 255" "127, 169, 220" "155, 192, 236"; do
+  assert_not_contains "$kmscon_args" "$old" "kmscon has no blue accent: $old"
+done
 assert_eq "$(cat "$TMP/kmscon/colorterm")" "truecolor" "kmscon truecolor for the TUI"
 cat >"$TMP/installer-env" <<'SH'
 #!/bin/bash
@@ -336,7 +336,7 @@ iso_build() {
 iso_build --live "$TMP/live" >/dev/null
 iso="$TMP/out/iso"
 conf=$(cat "$iso/boot/limine.conf")
-assert_contains "$conf" "kernel_cmdline: tom_live=TOM_ARCH quiet console=ttyAMA0 splash plymouth.ignore-serial-consoles console=tty0" "live cmdline"
+assert_contains "$conf" "kernel_cmdline: tom_live=TOM_ARCH quiet loglevel=3 console=ttyAMA0 splash plymouth.ignore-serial-consoles console=tty0" "live cmdline"
 assert_contains "$conf" "editor_enabled: no" "live boot editor off"
 assert_eq "$(cat "$iso/boot/initramfs-tom.img")" "live initramfs" "live initramfs on the ESP"
 assert_eq "$(cat "$iso/EFI/BOOT/BOOTAA64.EFI")" "MZ limine" "boot loader taken from the root image"

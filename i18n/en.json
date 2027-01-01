@@ -260,6 +260,7 @@
     "installer.tui.install.starting": "Getting ready…",
     "installer.tui.install.done": "Tom is installed.",
     "installer.tui.install.progress": "{done} of {total} ({percent}%)",
+    "installer.tui.install.details": "Details: Ctrl+Alt+F2, /var/log/tom-installer.log",
     "installer.tui.install.step.prepare-disk": "Preparing the disk…",
     "installer.tui.install.step.enroll-tpm2": "Enrolling the TPM2 key…",
     "installer.tui.install.step.install-root": "Assembling the system…",

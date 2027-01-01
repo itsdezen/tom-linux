@@ -260,6 +260,7 @@
     "installer.tui.install.starting": "Đang chuẩn bị…",
     "installer.tui.install.done": "Đã cài đặt xong Tom.",
     "installer.tui.install.progress": "{done}/{total} ({percent}%)",
+    "installer.tui.install.details": "Chi tiết: Ctrl+Alt+F2, /var/log/tom-installer.log",
     "installer.tui.install.step.prepare-disk": "Đang chuẩn bị ổ đĩa…",
     "installer.tui.install.step.enroll-tpm2": "Đang ghi khóa TPM2…",
     "installer.tui.install.step.install-root": "Đang tạo hệ thống…",

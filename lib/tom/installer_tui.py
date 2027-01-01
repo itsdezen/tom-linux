@@ -686,6 +686,7 @@ class Screen:
         lines.append(self.centered_line("header", label, columns))
         lines.append(self.progress_bar(current, count, columns))
         lines.append(self.centered_line("dim", detail, columns))
+        lines.append(self.centered_line("dim", self.text("installer.tui.install.details"), columns))
         lines += ["", self.centered_line("dim", self.tip_line(columns), columns)]
         self.draw_screen(lines)
 

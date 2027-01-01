@@ -5,7 +5,7 @@ import Quickshell.Io
 
 // The boot splash and drive-unlock prompt. It runs in the initramfs under sway
 // (see packages/tom-splash/tom-splash.install-hook) and replaces Plymouth, so
-// it draws Tom's logo, unlock field and progress bar in the theme's colors.
+// it draws Tom's mark, unlock field and progress bar in the neutral boot palette.
 //
 // Two request sources feed the same UI:
 //   - the initramfs `plymouth` stand-in (default/splash/plymouth), used by
@@ -69,7 +69,7 @@ ShellRoot {
     }
   }
 
-  // The theme's colors, generated from themes/tom-dark/theme.json.
+  // The neutral boot palette, generated into SplashColors.qml.
   readonly property var colors: theme.colors
 
   // Only once: each `seat` command configures sway's devices anew.
