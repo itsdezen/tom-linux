@@ -162,7 +162,9 @@ check(wait(lambda: js("config.user.dockAutohide") is False and state(dock, "reve
 check(wait(lambda: dock.width() < 1280), "and it hugs the shelf again")
 QTest.mouseMove(dock, QPoint(4, 4))
 tom("settings", "set", "dock.autohide", "true")
-check(wait(lambda: js("config.user.dockAutohide") is True and hidden(dock)), "turning auto-hide on hides it again")
+check(wait(lambda: js("config.user.dockAutohide") is True and hidden(dock) and dock.width() == 1280),
+      "turning auto-hide on hides it again and spans the edge")
+QTest.qWait(50)
 
 # A click on a hidden item never reaches it; a click on the edge only reveals.
 before = len(quickshell.commands)
