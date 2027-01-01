@@ -9,6 +9,8 @@ set -euo pipefail
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 # shellcheck source=../lib/tom/settings.sh
 source "$ROOT/lib/tom/settings.sh"
+# shellcheck source=../lib/tom/files-bookmarks.sh
+source "$ROOT/lib/tom/files-bookmarks.sh"
 
 dry_run=0
 for arg in "$@"; do
@@ -31,6 +33,7 @@ for part in theme keyboard; do
     "$ROOT/bin/tom-$part-apply" >/dev/null || status=1
   fi
 done
+tom_files_bookmarks_stage || status=1
 tom_staged_commit "$dry_run" || status=1
 ((status || dry_run)) || echo "settings applied"
 exit "$status"

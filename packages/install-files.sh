@@ -165,7 +165,7 @@ case "$package" in
       [[ -f $path ]] || continue
       install_bin_script "${path#"$src_root"/}"
     done
-    for lib in settings.sh config-edit.sh config-helpers.sh displays.sh; do
+    for lib in settings.sh config-edit.sh config-helpers.sh displays.sh files-bookmarks.sh; do
       install_lib "$lib"
     done
     for path in "$src_root"/lib/tom/settings-*.sh; do
@@ -230,6 +230,10 @@ case "$package" in
       etc/skel/.config/nvim/lua/plugins/example.lua 0644
     install_file config/user-defaults/mise/config.toml \
       etc/skel/.config/mise/config.toml 0644
+    install_file config/user-defaults/gtk-3.0/bookmarks \
+      etc/skel/.config/gtk-3.0/bookmarks 0644
+    install_file config/user-defaults/gtk-4.0/bookmarks \
+      etc/skel/.config/gtk-4.0/bookmarks 0644
     for file in "$src_root"/packages/tom-desktop/migrations/*.sh; do
       [[ -f $file ]] || continue
       install_file "packages/tom-desktop/migrations/${file##*/}" \

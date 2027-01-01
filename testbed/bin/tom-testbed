@@ -771,6 +771,7 @@ cmd_run() {
       run_scenario s0-keyboard
       run_scenario s0-shell-models
       run_scenario s0-shell-entries
+      run_scenario s0-files-bookmarks
       run_scenario s0-shell-qml
       run_scenario s0-settings-engine
       run_scenario s0-settings-mimeapps
@@ -882,6 +883,7 @@ cmd_run() {
       run_scenario s0-keyboard
       run_scenario s0-shell-models
       run_scenario s0-shell-entries
+      run_scenario s0-files-bookmarks
       run_scenario s0-shell-qml
       run_scenario s0-settings-engine
       run_scenario s0-settings-mimeapps

@@ -241,6 +241,16 @@ for rel in (
     assert bytes_match("etc/skel/.config/nvim/" + rel, source), rel
     assert bytes_match("usr/share/tom/config/user-defaults/nvim/.config/nvim/" + rel, source), rel
 
+# Files (Nautilus) sidebar bookmark seeds land in /etc/skel with a read-only
+# reference copy; both GTK 3 (Nautilus) and GTK 4 (file dialogs) match.
+for version in (3, 4):
+    rel = f"config/user-defaults/gtk-{version}.0/bookmarks"
+    source = root / rel
+    assert bytes_match(f"etc/skel/.config/gtk-{version}.0/bookmarks", source), rel
+    assert bytes_match("usr/share/tom/" + rel, source), rel
+    assert owner_by_dest.get(f"etc/skel/.config/gtk-{version}.0/bookmarks") == "tom-desktop", rel
+    assert (stage / f"etc/skel/.config/gtk-{version}.0/bookmarks").stat().st_mode & 0o777 == 0o644, rel
+
 # Tom's default user files: real files in /etc/skel, no AI agent/git identity
 # or secret files, tmux without a plugin manager, and the migration installed.
 assert bytes_match("etc/skel/.zshenv", root / "config/zsh/user.zshenv")
@@ -343,6 +353,10 @@ assert has("tom", "usr/share/tom/docs/manual.md")
 assert not has("tom", "usr/share/tom/shell/shell.qml")
 assert has("tom-settings", "usr/share/tom/bin/tom-settings-refresh")
 assert has("tom-settings", "usr/share/tom/lib/tom/config-helpers.sh")
+assert has("tom-settings", "usr/share/tom/lib/tom/files-bookmarks.sh")
+assert has("tom-desktop", "etc/skel/.config/gtk-3.0/bookmarks")
+assert has("tom-desktop", "etc/skel/.config/gtk-4.0/bookmarks")
+assert has("tom-desktop", "usr/share/tom/config/user-defaults/gtk-3.0/bookmarks")
 assert has("tom-settings", "usr/share/applications/tom-settings.desktop")
 assert has("tom-desktop", "usr/share/tom/shell/shell.qml")
 assert has("tom-desktop", "usr/share/tom/shell/models/UiStateModel.js")
