@@ -1,15 +1,16 @@
-"""The dock's auto-hide state machine, divider and Trash/Downloads opening against stubs.
+"""The dock's layout, auto-hide state machine, places and minimized windows against stubs.
 
 Usage: dock.py <repository> <temporary directory> [<screenshot directory>]
 """
 
 import json
 
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QPoint, Qt, QUrl
+from PySide6.QtQml import QQmlComponent
 from PySide6.QtTest import QTest
 
 import harness
-from harness import check, finish, js, name, names, panels, quickshell, search, tom, wait
+from harness import check, engine, finish, js, name, names, panels, quickshell, search, tom, wait
 
 POSITION = "bottom"
 
@@ -42,6 +43,21 @@ def middle(window, condition):
 
 def named(object_name):
     return f"item.objectName === '{object_name}'"
+
+
+def count(window, object_name):
+    return js(f"(function count(item) {{ var n = item.visible && item.objectName === '{object_name}' ? 1 : 0;"
+              " for (var i = 0; i < item.children.length; i++) n += count(item.children[i]); return n })(contentItem)", window)
+
+
+def probe(code):
+    component = QQmlComponent(engine)
+    component.setData(f"import QtQuick; import Quickshell; {code}".encode(), QUrl())
+    made = component.create()
+    component.setParent(engine)
+    made.setParent(engine)
+    check(made is not None, "the probe loads" + component.errorString())
+    return made
 
 
 def press(window, condition, button=Qt.MouseButton.LeftButton):
@@ -96,20 +112,41 @@ wait(lambda: js("config.user.dockPosition") == "bottom" and js("config.user.dock
      and js("config.user.dockAutohide") is False)
 dock = panel("dock")
 
-# --- normal dock: divider and geometry stay as before -------------------------
+# --- normal dock: one divider, neutral material and distinct places ----------
 check(state(dock, "mask.item.objectName") == "dock-shelf", "without auto-hide the input region is the shelf")
 check(dock.width() < 1280, "without auto-hide the dock window hugs the shelf")
-check(search(dock, named("dock-line"), "true") is not None, "a divider stands before Downloads and Trash")
+check(count(dock, "dock-line") == 1, "exactly one divider stands before Downloads and Trash")
 line_x = search(dock, named("dock-line"), "item.mapToItem(null, item.width / 2, 0).x")
 foot_x = search(dock, named("dock-foot"), "item.mapToItem(null, item.width / 2, 0).x")
 places_x = search(dock, named("dock-downloads"), "item.mapToItem(null, item.width / 2, 0).x")
 check(foot_x < line_x < places_x, f"the divider is between apps and places: {foot_x} {line_x} {places_x}")
+check(search(dock, named("dock-shelf"), "item.border.width") == 0, "the dock shelf has no border")
+check(search(dock, named("place-glyph-downloads"), "item.name") == "folder-download",
+      "Downloads has its own folder and download glyph")
+check(search(dock, named("place-glyph-trash"), "item.name") == "trash", "Trash keeps its glyph")
+check(search(dock, named("dock-mark") + " && item.visible && item.parent.app === 'web'", "String(item.color)")
+      == js("String(theme.colors.foreground)"), "the active app mark uses the neutral foreground")
 open_trash = ["bash", str(harness.REPO / "shell/services/open-trash.sh"), js("dockPlaces.trashPath")]
 press(dock, named("dock-trash"))
 check(quickshell.commands[-1] == open_trash, "Trash opens through the file-manager helper, never xdg-open")
 downloads = js("dockPlaces.downloadsPath")
 press(dock, named("dock-downloads"))
 check(quickshell.commands[-1] == ["xdg-open", downloads], "Downloads still opens its folder")
+
+# A minimized window belongs to its app icon; clicking cycles to and restores it.
+hypr = probe("import Quickshell.Hyprland; import Quickshell.Wayland;"
+             "QtObject { property var hypr: Hyprland; property var tops: ToplevelManager.toplevels.values }")
+js("hypr.dispatched = []; hypr.toplevels.values[1].workspace = hypr.workspaces.values[0]", hypr)
+QTest.qWait(60)
+check(js("windows.forApp('web')[1].minimized") is True, "the app's second window is minimized")
+before = len(quickshell.commands)
+press(dock, named("dock-web"))
+check(js("hypr.dispatched[hypr.dispatched.length - 1]", hypr) == 'hl.dsp.focus({ window = "address:0xb2" })',
+      "a click on the app icon restores its minimized window")
+check(js("tops[1].activated", hypr) is False and len(quickshell.commands) == before,
+      "and does not only ask the compositor to activate the hidden window")
+js("hypr.toplevels.values[1].workspace = hypr.workspaces.values[2]; hypr.dispatched = []", hypr)
+QTest.qWait(60)
 
 # --- auto-hide: hidden, edge trigger, corridor and first click ----------------
 QTest.mouseMove(dock, QPoint(4, 4))
@@ -118,6 +155,14 @@ check(wait(lambda: js("config.user.dockAutohide") is True and hidden(dock)), "au
 check(wait(lambda: dock.width() == 1280), "auto-hide spans the screen edge so the whole edge triggers it")
 check(wait(lambda: search(dock, named("dock-shelf"), "item.opacity") == 0), "the hidden shelf is faded out")
 check(search(dock, named("dock-shelf"), "item.enabled") is False, "the hidden shelf takes no clicks")
+tom("settings", "set", "dock.autohide", "false")
+check(wait(lambda: js("config.user.dockAutohide") is False and state(dock, "revealed") is True
+           and state(dock, "mask.item.objectName") == "dock-shelf"),
+      "turning auto-hide off reveals the dock at once")
+check(wait(lambda: dock.width() < 1280), "and it hugs the shelf again")
+QTest.mouseMove(dock, QPoint(4, 4))
+tom("settings", "set", "dock.autohide", "true")
+check(wait(lambda: js("config.user.dockAutohide") is True and hidden(dock)), "turning auto-hide on hides it again")
 
 # A click on a hidden item never reaches it; a click on the edge only reveals.
 before = len(quickshell.commands)
@@ -175,8 +220,10 @@ check(wait(lambda: hidden(dock), 2), "leaving again hides it after the grace")
 # Keyboard focus keeps it revealed.
 js("surfaces.open('dock', null)")
 dock.requestActivate()
-check(wait(lambda: revealed(dock) and js("activeFocusItem && activeFocusItem.objectName === 'dock-launcher'", dock)),
-      "keyboard focus reveals the auto-hide dock")
+check(wait(lambda: revealed(dock) and js("activeFocusItem && activeFocusItem.objectName"
+           " && activeFocusItem.objectName.indexOf('dock-') === 0"
+           " && activeFocusItem.objectName !== 'dock-line'", dock)),
+      "keyboard focus reveals the auto-hide dock on its first item")
 QTest.mouseMove(dock, away(dock))
 QTest.qWait(600)
 check(revealed(dock), "keyboard focus keeps it revealed")

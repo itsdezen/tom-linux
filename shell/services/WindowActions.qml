@@ -54,6 +54,15 @@ Scope {
     Hyprland.refreshToplevels()
   }
 
+  // Bring a window forward; a minimized one comes back from its app's icon.
+  function focus(handle) {
+    if (!handle) return false
+    var now = info(handle)
+    if (now.minimized && now.address !== "") return run("focus", now.address)
+    handle.activate()
+    return true
+  }
+
   function run(action, address, value) {
     var request = Model.request(action, address, value)
     if (!request) return false

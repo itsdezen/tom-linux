@@ -286,6 +286,15 @@ focus(window=0x4)
 -
 2
 0" "quit, windows of one app, minimize and restore"
+assert_eq "$(hypr 'local function window(address, class, workspace, age)
+  return { address = address, class = class, tags = {}, workspace = { name = workspace }, focus_history_id = age }
+end
+world.windows = { window("0x5", "web", "special:minimized", 1) }
+record.events["workspace.active"]({ id = 3, name = "3", windows = 0 })
+world.workspace = { id = -98, name = "special:minimized", windows = 0 }
+print(press("SUPER + SHIFT + M"))')" \
+  "window.move(follow=false window=0x5 workspace=3)
+focus(window=0x5)" "restoring a minimized window while a special workspace is active returns it to the last normal workspace"
 assert_eq "$(hypr 'world.workspace = { id = 4, windows = 2 } print(press("SUPER + D"))
 world.workspace = { id = 7, windows = 0 } print(press("SUPER + D")) print("[" .. press("SUPER + D") .. "]")')" \
   $'focus(workspace=empty)\nfocus(workspace=4)\n[]' "show the desktop and go back"

@@ -266,9 +266,14 @@ actions["window.next"] = switch(true)
 actions["window.previous"] = switch(false)
 
 local MINIMIZED = "special:minimized"
+local last_workspace
 
 local function is_minimized(window)
   return window.workspace ~= nil and window.workspace.name == MINIMIZED
+end
+
+local function is_special(workspace)
+  return workspace ~= nil and tostring(workspace.name or ""):match("^special:") ~= nil
 end
 
 local function cycle_app(step)
@@ -326,6 +331,7 @@ end
 
 local function restore(window)
   local workspace = hl.get_active_workspace()
+  if is_special(workspace) then workspace = last_workspace end
   if not workspace then return end
   hl.dispatch(hl.dsp.window.move({ workspace = workspace, follow = false, window = window }))
   hl.dispatch(hl.dsp.focus({ window = window }))
@@ -390,6 +396,7 @@ end
 local current_workspace, previous_workspace
 hl.on("workspace.active", function(workspace)
   if not workspace then return end
+  if not is_special(workspace) then last_workspace = workspace end
   if current_workspace and workspace.id ~= current_workspace then previous_workspace = current_workspace end
   current_workspace = workspace.id
 end)
