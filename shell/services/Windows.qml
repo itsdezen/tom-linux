@@ -32,14 +32,20 @@ Scope {
     return Model.recent(list.map(function(window) { return Object.assign({}, window, root.actions.info(window.handle)) }), order)
   }
 
+  // An app's windows by last use, minimized ones last, with the compositor's
+  // state so a click can restore one.
   function forApp(id) {
-    return list.filter(function(window) { return window.app === id })
+    var mine = list.filter(function(window) { return window.app === id })
+    if (mine.length === 0) return []
+    return Model.recent(mine.map(function(window) {
+      return Object.assign({}, window, root.actions.info(window.handle))
+    }), order)
   }
 
   // Do something with a window, by handle; see WindowModel.request().
   function act(action, handle, value) {
     if (!handle) return false
-    if (action === "focus") handle.activate()
+    if (action === "focus") return actions.focus(handle)
     else if (action === "close") handle.close()
     else if (action === "left-half" || action === "right-half") return actions.half(handle, action === "right-half")
     else return actions.run(action, actions.info(handle).address, value)

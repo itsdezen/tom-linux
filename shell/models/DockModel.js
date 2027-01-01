@@ -50,26 +50,29 @@ function items(apps, pins, windows) {
   return result
 }
 
+// Legacy styles may still ask for the app grid button; disabled, none and
+// empty all mean no button.
+function launcherOf(value) {
+  return value === "start" || value === "end" ? value : "off"
+}
+
 // The style's dock with the user's choices.
 function settings(layout, user) {
   function own(value, fallback) { return value === null || value === undefined ? fallback : value }
   return {
     enabled: own(user.dockEnabled, layout.enabled), position: own(user.dockPosition, layout.position),
     autohide: own(user.dockAutohide, layout.autohide), icon_size: own(user.dockIconSize, layout.icon_size),
-    magnification: own(user.dockMagnification, layout.magnification), launcher: layout.launcher, indicator: layout.indicator
+    magnification: own(user.dockMagnification, layout.magnification), launcher: launcherOf(layout.launcher),
+    indicator: layout.indicator
   }
 }
 
-// What stands in the dock, in order: "launcher", app ids as "app:<id>", then
-// the Downloads and Trash places at the end. One "line" parts the pinned apps
-// from the others that run, and another parts the apps from the places.
+// What stands in the dock, in order: the legacy launcher if asked for, pinned
+// apps then running apps as "app:<id>", one "line", then Downloads and Trash.
 function keys(items, launcher) {
-  var result = launcher === "start" ? ["launcher"] : []
-  items.forEach(function(item, index) {
-    if (index > 0 && !item.pinned && items[index - 1].pinned) result.push("line")
-    result.push("app:" + item.id)
-  })
-  if (launcher === "end") result.push("launcher")
+  var place = launcherOf(launcher), result = place === "start" ? ["launcher"] : []
+  items.forEach(function(item) { result.push("app:" + item.id) })
+  if (place === "end") result.push("launcher")
   if (result.some(function(key) { return key.indexOf("app:") === 0 })) result.push("line")
   return result.concat(["downloads", "trash"])
 }
@@ -122,12 +125,16 @@ function pinAt(keys, size, gap, at) {
   }).length
 }
 
-// Which of an app's windows a click brings forward: the first one, or the
-// next one when the app is already in front. -1 means start the app.
+// Which of an app's windows a click brings forward: the next one when the app
+// is in front, otherwise a visible one if there is one, or the first minimized
+// one to bring it back. -1 means start the app.
 function clickTarget(windows) {
-  if (windows.length === 0) return -1
+  if (!windows || windows.length === 0) return -1
   for (var i = 0; i < windows.length; i++) {
-    if (windows[i].active) return (i + 1) % windows.length
+    if (windows[i].active && !windows[i].minimized) return (i + 1) % windows.length
+  }
+  for (i = 0; i < windows.length; i++) {
+    if (!windows[i].minimized) return i
   }
   return 0
 }
@@ -172,6 +179,13 @@ function joinPath(directory, name) {
   return base + "/" + String(name || "")
 }
 
+// The glyph of a place in the dock.
+function placeGlyph(kind, trashFull) {
+  if (kind === "trash") return trashFull ? "trash-full" : "trash"
+  if (kind === "downloads") return "folder-download"
+  return "grid"
+}
+
 // The menu of the Trash in the dock.
 function trashMenu(full, t) {
   function msg(key, fallback) { return typeof t === "function" ? t(key, {}, fallback) : fallback }
@@ -208,6 +222,8 @@ function ownMenu(settings, t) {
 
 if (typeof module !== "undefined") {
   module.exports = {
+    launcherOf: launcherOf,
+    placeGlyph: placeGlyph,
     effectivePins: effectivePins,
     items: items,
     settings: settings,

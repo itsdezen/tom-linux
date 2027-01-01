@@ -151,12 +151,23 @@ assert.equal(Dock.clickTarget([]), -1)
 assert.equal(Dock.clickTarget([{ active: false }, { active: false }]), 0)
 assert.equal(Dock.clickTarget([{ active: false }, { active: true }]), 0)
 assert.equal(Dock.clickTarget([{ active: true }, { active: false }]), 1)
+assert.equal(Dock.clickTarget([{ active: true }, { minimized: true }]), 1, "the next window can be a minimized one")
+assert.equal(Dock.clickTarget([{ minimized: true }, { active: false }]), 1, "a visible window comes before a minimized one")
+assert.equal(Dock.clickTarget([{ minimized: true }, { minimized: true }]), 0, "all minimized: bring back the first")
 assert.deepEqual(Dock.togglePin(["a", "b"], "a"), ["b"])
 assert.deepEqual(Dock.togglePin(["a"], "b"), ["a", "b"])
-assert.deepEqual(Dock.keys(items, "start"), ["launcher", "app:web", "line", "app:cafe", "line", "downloads", "trash"])
-assert.deepEqual(Dock.keys(items, "end"), ["app:web", "line", "app:cafe", "launcher", "line", "downloads", "trash"])
+assert.deepEqual(Dock.keys(items, "start"), ["launcher", "app:web", "app:cafe", "line", "downloads", "trash"])
+assert.deepEqual(Dock.keys(items, "end"), ["app:web", "app:cafe", "launcher", "line", "downloads", "trash"])
+assert.deepEqual([Dock.keys(items, "off"), Dock.keys(items, "none"), Dock.keys(items, "")],
+  [["app:web", "app:cafe", "line", "downloads", "trash"],
+    ["app:web", "app:cafe", "line", "downloads", "trash"],
+    ["app:web", "app:cafe", "line", "downloads", "trash"]], "disabled launcher and one divider only")
 assert.deepEqual([Dock.keys([], "start"), Dock.keys([], "off")], [["launcher", "downloads", "trash"], ["downloads", "trash"]],
   "no divider when there are no apps before the places")
+assert.deepEqual(Dock.keys([{ id: "a", pinned: true }, { id: "b", pinned: false }], "none"),
+  ["app:a", "app:b", "line", "downloads", "trash"], "no divider between pinned and running apps")
+assert.deepEqual([Dock.placeGlyph("downloads", false), Dock.placeGlyph("trash", false), Dock.placeGlyph("trash", true), Dock.placeGlyph("", false)],
+  ["folder-download", "trash", "trash-full", "grid"], "Downloads has its own folder and arrow glyph")
 const places = Dock.parsePlaces("T\t1\t/home/ada/.local/share/Trash/files\t/home/ada/Downloads\tnew.pdf\told file.txt")
 assert.deepEqual(places, {
   trashFull: true, trashPath: "/home/ada/.local/share/Trash/files", downloadsPath: "/home/ada/Downloads",
@@ -295,8 +306,16 @@ assert.deepEqual(Dock.menu(app, [], [{ id: "p", name: "Private" }]).map(row => r
 const dockLayout = { enabled: false, position: "bottom", autohide: true, icon_size: 40, magnification: 100, launcher: "start", indicator: "dot" }
 assert.deepEqual(Dock.settings(dockLayout, { dockEnabled: null, dockPosition: null, dockAutohide: null, dockIconSize: null, dockMagnification: null }), dockLayout)
 assert.deepEqual(Object.values(Dock.settings(dockLayout, { dockEnabled: true, dockPosition: "left", dockAutohide: false, dockIconSize: 50, dockMagnification: 150 })).slice(0, 5), [true, "left", false, 50, 150])
+const autoUser = { dockEnabled: null, dockPosition: null, dockAutohide: null, dockIconSize: null, dockMagnification: null }
+assert.equal(Dock.settings(dockLayout, autoUser).autohide, true, "a style can default to auto-hide")
+assert.equal(Dock.settings(dockLayout, { ...autoUser, dockAutohide: false }).autohide, false, "and the user can turn it off")
+assert.equal(Dock.settings({ ...dockLayout, autohide: false }, { ...autoUser, dockAutohide: true }).autohide, true, "or turn it on")
+for (const launcher of ["off", "none", "disabled", "", null, undefined]) {
+  assert.equal(Dock.settings({ ...dockLayout, launcher }, autoUser).launcher, "off", `launcher ${String(launcher)}`)
+}
+assert.equal(Dock.settings({ ...dockLayout, launcher: "end" }, autoUser).launcher, "end", "legacy launcher values still work")
 const shelf = [{ id: "a", pinned: true }, { id: "b", pinned: true }, { id: "c", pinned: false }]
-assert.deepEqual(Dock.keys(shelf, "start"), ["launcher", "app:a", "app:b", "line", "app:c", "line", "downloads", "trash"])
+assert.deepEqual(Dock.keys(shelf, "start"), ["launcher", "app:a", "app:b", "app:c", "line", "downloads", "trash"])
 assert.deepEqual([Dock.keys(shelf.slice(2), "end"), Dock.keys([], "off")], [["app:c", "launcher", "line", "downloads", "trash"], ["downloads", "trash"]])
 assert.deepEqual(Dock.keys([{ id: "a", pinned: true }], "start"), ["launcher", "app:a", "line", "downloads", "trash"])
 assert.deepEqual(Dock.places(["launcher", "line", "app:c"], 40, 10), { centers: [20, 55, 90], length: 110 })

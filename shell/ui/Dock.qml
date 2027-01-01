@@ -4,9 +4,10 @@ import Quickshell
 import Quickshell.Wayland
 import "../models/DockModel.js" as DockModel
 
-// The floating dock: a button for all apps, pinned apps and other running ones.
-// Click starts an app or moves through its windows, as the wheel does; a middle
-// click opens one more; a right click opens a menu; dragging changes the order.
+// The floating dock: pinned apps then other running ones, with Downloads and
+// Trash after one divider. A click starts an app or moves through its windows,
+// including minimized ones; the wheel does the same, a middle click opens one
+// more, a right click opens a menu and dragging changes the order.
 Variants {
   id: root
 
@@ -36,7 +37,7 @@ Variants {
     var windows = shell.windows.forApp(id)
     var target = DockModel.clickTarget(windows)
     if (target < 0) launch(id)
-    else windows[target].handle.activate()
+    else shell.windows.act("focus", windows[target].handle)
   }
 
   function set(key, value) {
@@ -96,7 +97,7 @@ Variants {
     readonly property int gap: root.shell.skin.window.gaps_out / 2
     readonly property int pad: theme.geometry.spacing
     // Beside the shelf, so that nothing of its corners and shadow is cut off.
-    readonly property int air: 24
+    readonly property int air: root.shell.skin.space.xl
     // Easy to hit along the screen edge, still small enough to pass clicks by.
     readonly property int trigger: root.shell.skin.space.s
     // Short grace after the pointer leaves, before hiding again.
@@ -260,7 +261,7 @@ Variants {
         var id = window.asked.id
         if (window.keyed) root.shell.surfaces.close()
         switch (entry.id) {
-        case "window": window.askedWindows[entry.index].handle.activate(); break
+        case "window": root.shell.windows.act("focus", window.askedWindows[entry.index].handle); break
         case "new": root.launch(id); break
         case "action": root.launch(id, entry.action); break
         case "pin": root.shell.config.savePins(DockModel.togglePin(root.pins, id)); break
@@ -318,9 +319,9 @@ Variants {
       visible: root.shell.skin.window.shadow
       opacity: shelf.opacity
       radius: shelf.radius
-      blur: 18
-      offset.y: 3
-      color: Qt.alpha("black", 0.28)
+      blur: Math.max(8, Math.round(window.theme.effects.shadow.range * 2 / 3))
+      offset.y: Math.max(2, Math.round(window.theme.effects.shadow.offset_y * 0.4))
+      color: Qt.alpha(window.theme.effects.shadow.color, window.theme.effects.shadow.opacity * 0.85)
     }
     Rectangle {
       id: shelf
@@ -331,8 +332,7 @@ Variants {
       y: window.vertical ? (parent.height - height) / 2 : window.room
       radius: Math.min(root.shell.skin.radius.dock, window.thickness / 2)
       color: Qt.alpha(window.theme.colors.surface, root.shell.skin.material.dock.opacity)
-      border.width: window.theme.geometry.border_width
-      border.color: window.theme.colors.border
+      border.width: 0
       enabled: window.revealed
       opacity: window.revealed ? 1 : 0
       Behavior on opacity { NumberAnimation { duration: root.shell.skin.motion.normal; easing.type: Easing.OutQuad } }
@@ -397,9 +397,10 @@ Variants {
         objectName: "dock-line"
         visible: place.line
         anchors.centerIn: parent
-        width: window.vertical ? window.iconSize * 0.7 : 1
-        height: window.vertical ? 1 : window.iconSize * 0.7
-        color: window.theme.colors.border
+        width: window.vertical ? window.iconSize * 0.5 : 1
+        height: window.vertical ? 1 : window.iconSize * 0.5
+        radius: width / 2
+        color: Qt.alpha(window.theme.colors.foreground, 0.16)
       }
 
       Pressable {
@@ -411,7 +412,8 @@ Variants {
         height: window.iconSize
         anchors.centerIn: parent
         radius: root.shell.skin.inner(root.shell.skin.radius.dock, window.pad)
-        scale: place.zoom * (hovered && !window.grows && root.shell.skin.motion.move ? 1.08 : 1)
+        hoverColor: Qt.alpha(window.theme.colors.foreground, window.theme.mode === "light" ? 0.08 : 0.1)
+        scale: place.zoom * (hovered && !window.grows && root.shell.skin.motion.move ? 1.05 : 1)
         Behavior on scale { enabled: !window.grows; NumberAnimation { duration: root.shell.skin.motion.fast } }
         opacity: !place.dragging ? 1 : window.leaving ? 0.25 : 0.8
         Accessible.name: place.item ? place.item.name + (place.waiting > 0 ? ", " + (place.waiting === 1 ? root.shell.i18n.t("shell.dock.waiting_one", {}, "1 notification") : root.shell.i18n.t("shell.dock.waiting_many", { count: place.waiting }, place.waiting + " notifications")) : "") : place.app ? "" : place.label
@@ -509,8 +511,7 @@ Variants {
           objectName: "place-glyph-" + (place.kind || "launcher")
           visible: place.app === ""
           anchors.centerIn: parent
-          name: place.kind === "trash" ? (root.shell.dockPlaces.trashFull ? "trash-full" : "trash")
-            : place.kind === "downloads" ? "folder" : "grid"
+          name: DockModel.placeGlyph(place.kind, root.shell.dockPlaces.trashFull)
           size: window.iconSize * 0.5
           color: window.theme.colors.foreground
         }
@@ -528,7 +529,7 @@ Variants {
         x: root.settings.position === "left" ? -width - 1 : root.settings.position === "right" ? parent.width + 1 : (parent.width - width) / 2
         y: window.vertical ? (parent.height - height) / 2 : parent.height + 1
         radius: thick / 2
-        color: active ? window.theme.colors.accent : window.theme.colors.muted
+        color: active ? window.theme.colors.foreground : window.theme.colors.muted
       }
     }
   }
