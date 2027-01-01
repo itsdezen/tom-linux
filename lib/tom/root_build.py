@@ -1964,7 +1964,7 @@ def create_user(root, user, full_name, password_hash, groups, epoch, chown_enabl
         raise RootBuildError(f"home directory must not be a symlink: home/{user}")
     write_file(root, SUDOERS_REL, SUDOERS, 0o440, epoch)
     copy_skel(root / "etc/skel", home, uid, gid, chown_enabled, epoch)
-    # A ready workspace folder for a new user, like the dotfiles-era default.
+    # A ready workspace folder for a new user.
     developer = home / "Developer"
     developer.mkdir(parents=True, exist_ok=True)
     if chown_enabled:

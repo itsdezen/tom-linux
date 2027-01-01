@@ -14,8 +14,8 @@ PartOf=graphical-session.target
 # fcitx5 started there would reach no client and stay active, so that the next
 # login could not start a working one.
 ConditionEnvironment=WAYLAND_DISPLAY
-# fcitx5 comes with an optional module. Without it Restart= below would try
-# again forever.
+# Fcitx5 is a base package; without it Restart= below would try again
+# forever.
 ConditionPathExists=/usr/bin/fcitx5
 
 [Service]

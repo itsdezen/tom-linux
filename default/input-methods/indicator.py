@@ -174,7 +174,7 @@ class ProfileWatch:
 
   The file is located once per Fcitx process, from that process's environment.
   The watch follows renamed saves; inotify resolves a linked directory when the
-  watch is added, so relinking the dotfiles while Fcitx runs is picked up at
+  watch is added, so relinking the configuration while Fcitx runs is picked up at
   its next start.
   """
 
@@ -186,7 +186,7 @@ class ProfileWatch:
   def bind(self, owner):
     for monitor in self.monitors:
       monitor.cancel()
-    # A profile linked into dotfiles is saved by replacing the link's target.
+    # A profile linked into a user configuration directory is saved by replacing the link's target.
     path = profile_path(owner)
     self.monitors = [Gio.File.new_for_path(watched).monitor_file(Gio.FileMonitorFlags.WATCH_MOVES, None)
                      for watched in dict.fromkeys([path, os.path.realpath(path)])]
