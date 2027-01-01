@@ -104,6 +104,10 @@ MIN_DISK_BYTES = 8 * 10**9
 TPM2_CLASS = Path("/sys/class/tpmrm")
 # Full-screen install progress sink while execute_plan runs (None otherwise).
 _PROGRESS_SINK = None
+# Private install log while the full-screen progress screen is active.
+INSTALL_LOG = "/var/log/tom-installer.log"
+INSTALL_LOG_TAIL = 20
+_CAPTURE = None
 
 
 def set_progress_sink(sink):
@@ -120,6 +124,91 @@ def report_progress(event, **values):
             sink(event, **values)
         except Exception:
             pass
+
+
+def install_log_path():
+    return Path(os.environ.get("TOM_INSTALLER_LOG") or INSTALL_LOG)
+
+
+class _InstallCapture:
+    """Private log for quiet install steps; secrets are scrubbed as it grows."""
+
+    def __init__(self, path, secrets=()):
+        self.path = Path(path)
+        flags = os.O_RDWR | os.O_CREAT | os.O_TRUNC
+        if hasattr(os, "O_NOFOLLOW"):
+            flags |= os.O_NOFOLLOW
+        self.fd = os.open(self.path, flags, 0o600)
+        try:
+            os.fchmod(self.fd, 0o600)
+        except OSError:
+            pass
+        values = {secret.encode("utf-8", "replace") for secret in secrets if secret}
+        self.secrets = sorted(values, key=len, reverse=True)
+
+    def stream(self):
+        return self.fd
+
+    def write(self, text):
+        data = text.encode("utf-8", "replace")
+        while data:
+            data = data[os.write(self.fd, data):]
+
+    def redact(self):
+        if not self.secrets:
+            return
+        end = os.lseek(self.fd, 0, os.SEEK_CUR)
+        if end <= 0:
+            return
+        data = os.pread(self.fd, end, 0)
+        cleaned = data
+        for secret in self.secrets:
+            cleaned = cleaned.replace(secret, b"*" * len(secret))
+        if cleaned != data:
+            os.pwrite(self.fd, cleaned, 0)
+
+    def tail(self, count=INSTALL_LOG_TAIL):
+        self.redact()
+        end = os.lseek(self.fd, 0, os.SEEK_CUR)
+        text = os.pread(self.fd, end, 0).decode("utf-8", "replace") if end > 0 else ""
+        return text.splitlines()[-count:] if count else text.splitlines()
+
+    def info(self, step, error):
+        return {"step": step or "", "path": str(self.path), "tail": self.tail(), "error": error}
+
+    def close(self):
+        if self.fd is not None:
+            try:
+                self.redact()
+            finally:
+                os.close(self.fd)
+                self.fd = None
+
+
+def open_install_capture(passphrase=None, pin=None):
+    path = install_log_path()
+    try:
+        return _InstallCapture(path, secrets=(passphrase, pin))
+    except OSError as exc:
+        override = os.environ.get("TOM_INSTALLER_LOG")
+        if override or path != Path(INSTALL_LOG):
+            raise InstallerError(f"cannot write the install log {path}: {exc}") from exc
+        fallback = Path(tempfile.gettempdir()) / path.name
+        try:
+            return _InstallCapture(fallback, secrets=(passphrase, pin))
+        except OSError:
+            raise InstallerError(f"cannot write the install log {path}: {exc}") from exc
+
+
+def command_output():
+    capture = _CAPTURE
+    return capture.stream() if capture is not None else None
+
+
+def redact_capture():
+    capture = _CAPTURE
+    if capture is not None:
+        capture.redact()
 
 
 class InstallerError(Exception):
@@ -426,6 +515,11 @@ FALLBACK_TEXTS = {
     "installer.tui.install.step.install-bootloader": "Installing the boot loader…",
     "installer.tui.install.step.write-manifest": "Writing the installation record…",
     "installer.tui.install.step.close-disk": "Finishing up…",
+    "installer.tui.failure.title": "Installation failed",
+    "installer.tui.failure.step": "Failed step: {step}",
+    "installer.tui.failure.log": "Log: {path}",
+    "installer.tui.failure.tail": "Last log lines:",
+    "installer.tui.failure.hint": "Switch to the second console with Ctrl+Alt+F2 for a root shell.",
 }
 
 
@@ -1525,7 +1619,12 @@ def run_in_target(mountpoint, command):
     except target_chroot.ChrootError as exc:
         raise InstallerError(str(exc))
     env = target_chroot.safe_environment(os.environ)
-    status = subprocess.run(wrapped, env=env).returncode
+    output = command_output()
+    options = {"stdout": output, "stderr": output} if output is not None else {}
+    try:
+        status = subprocess.run(wrapped, env=env, **options).returncode
+    finally:
+        redact_capture()
     if status != 0:
         raise InstallerError(f"command failed in the target (exit {status}): {' '.join(command)}")
 
@@ -1541,7 +1640,12 @@ def run_tool(command, passphrase=None, secrets=None):
             raise InstallerError("an encrypted install needs a passphrase")
         stdin = {"input": (passphrase + "\n").encode("utf-8")}
     env = {**os.environ, **secrets} if secrets else None
-    status = subprocess.run([tool, *command[1:]], env=env, **stdin).returncode
+    output = command_output()
+    options = {"stdout": output, "stderr": output} if output is not None else {}
+    try:
+        status = subprocess.run([tool, *command[1:]], env=env, **options, **stdin).returncode
+    finally:
+        redact_capture()
     if status != 0:
         raise InstallerError(f"command failed (exit {status}): {' '.join(command)}")
 
@@ -1611,48 +1715,79 @@ def close_disk(commands):
     for command in commands:
         tool = shutil.which(command[0])
         if tool:
-            subprocess.run([tool, *command[1:]], stdin=subprocess.DEVNULL,
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            output = command_output()
+            target = output if output is not None else subprocess.DEVNULL
+            try:
+                subprocess.run([tool, *command[1:]], stdin=subprocess.DEVNULL,
+                               stdout=target, stderr=target)
+            finally:
+                redact_capture()
 
 
 def execute_plan(plan, passphrase=None, pin=None):
-    if os.geteuid() != 0:
-        raise InstallerError("--execute requires root (use --plan/--dry-run to inspect the plan)")
-    disk = plan["disk"]
-    if not Path(disk).exists():
-        raise InstallerError(f"target disk does not exist: {disk}")
-    prepares = any(step["id"] == "prepare-disk" for step in plan["steps"])
-    if prepares:
-        if plan["encrypted"] and passphrase is None:
-            raise InstallerError("an encrypted install needs a passphrase")
-        if any(step["id"] == "enroll-tpm2" for step in plan["steps"]):
-            if not tpm2_present():
-                raise InstallerError("this computer has no TPM 2.0 that Linux can use (set luks.unlock to passphrase)")
-            if not shutil.which("systemd-cryptenroll"):
-                raise InstallerError("required tool not found: systemd-cryptenroll")
-            if plan["luks"]["unlock"] == "tpm2-pin" and not pin:
-                raise InstallerError("unlocking with a TPM2 PIN needs the PIN")
-        if plan["manifest"]["root"]["source"] == "fixture":
-            raise InstallerError("refusing to install the test fixture root on a disk (use --base-tar FILE)")
-        mounts = disk_mounts(disk)
-        if mounts:
-            raise InstallerError(f"target disk is in use, mounted at: {', '.join(mounts)}")
-        if os.path.ismount(plan["mountpoint"]):
-            raise InstallerError(f"target mountpoint is in use: {plan['mountpoint']}")
-    close_commands = next((s["commands"] for s in plan["steps"] if s["id"] == "close-disk"), [])
-    steps = plan["steps"]
-    report_progress("start", step="", index=0, total=len(steps))
+    global _CAPTURE
+    capture = None
+    previous_capture = _CAPTURE
+    failed_step = ""
     try:
-        for index, step in enumerate(steps):
-            report_progress("step", step=step["id"], index=index, total=len(steps))
-            print(f"tom-installer: {step['id']}", file=sys.stderr, flush=True)
-            execute_step(plan, step, passphrase, pin)
-        report_progress("done", step="done", index=len(steps), total=len(steps))
-    except BaseException:
+        if _PROGRESS_SINK is not None:
+            capture = open_install_capture(passphrase, pin)
+            _CAPTURE = capture
+        if os.geteuid() != 0:
+            raise InstallerError("--execute requires root (use --plan/--dry-run to inspect the plan)")
+        disk = plan["disk"]
+        if not Path(disk).exists():
+            raise InstallerError(f"target disk does not exist: {disk}")
+        prepares = any(step["id"] == "prepare-disk" for step in plan["steps"])
         if prepares:
-            close_disk(close_commands)
+            if plan["encrypted"] and passphrase is None:
+                raise InstallerError("an encrypted install needs a passphrase")
+            if any(step["id"] == "enroll-tpm2" for step in plan["steps"]):
+                if not tpm2_present():
+                    raise InstallerError("this computer has no TPM 2.0 that Linux can use (set luks.unlock to passphrase)")
+                if not shutil.which("systemd-cryptenroll"):
+                    raise InstallerError("required tool not found: systemd-cryptenroll")
+                if plan["luks"]["unlock"] == "tpm2-pin" and not pin:
+                    raise InstallerError("unlocking with a TPM2 PIN needs the PIN")
+            if plan["manifest"]["root"]["source"] == "fixture":
+                raise InstallerError("refusing to install the test fixture root on a disk (use --base-tar FILE)")
+            mounts = disk_mounts(disk)
+            if mounts:
+                raise InstallerError(f"target disk is in use, mounted at: {', '.join(mounts)}")
+            if os.path.ismount(plan["mountpoint"]):
+                raise InstallerError(f"target mountpoint is in use: {plan['mountpoint']}")
+        close_commands = next((s["commands"] for s in plan["steps"] if s["id"] == "close-disk"), [])
+        steps = plan["steps"]
+        report_progress("start", step="", index=0, total=len(steps))
+        try:
+            for index, step in enumerate(steps):
+                failed_step = step["id"]
+                report_progress("step", step=step["id"], index=index, total=len(steps))
+                if capture is not None:
+                    capture.write(f"tom-installer: {step['id']}\n")
+                else:
+                    print(f"tom-installer: {step['id']}", file=sys.stderr, flush=True)
+                execute_step(plan, step, passphrase, pin)
+            report_progress("done", step="done", index=len(steps), total=len(steps))
+        except BaseException:
+            if prepares:
+                close_disk(close_commands)
+            raise
+        return 0
+    except BaseException as exc:
+        if capture is not None:
+            try:
+                setattr(exc, "install_failure", capture.info(failed_step, str(exc)))
+            except Exception:
+                pass
         raise
-    return 0
+    finally:
+        if capture is not None:
+            try:
+                capture.close()
+            except Exception:
+                pass
+            _CAPTURE = previous_capture
 
 
 def execute_step(plan, step, passphrase, pin=None):
@@ -1845,6 +1980,39 @@ def build_parser():
     return parser
 
 
+def report_install_failure(message, failure):
+    lines = install_failure_lines(failure)
+    if lines:
+        print(lines[0], file=sys.stderr)
+        print(message, file=sys.stderr)
+        for line in lines[1:]:
+            print(line, file=sys.stderr)
+    else:
+        print(message, file=sys.stderr)
+
+
+def install_failure_lines(failure):
+    """Localized lines shown after a failed full-screen install."""
+    if not failure:
+        return []
+    lines = [tr("installer.tui.failure.title")]
+    step = failure.get("step") or ""
+    if step:
+        key = "installer.tui.install.step." + step
+        label = tr(key)
+        if label == key:
+            label = step
+        shown = label if label == step else f"{label} ({step})"
+        lines.append(tr("installer.tui.failure.step", step=shown))
+    lines.append(tr("installer.tui.failure.log", path=failure.get("path", "")))
+    tail = failure.get("tail") or []
+    if tail:
+        lines.append(tr("installer.tui.failure.tail"))
+        lines.extend(tail)
+    lines.append(tr("installer.tui.failure.hint"))
+    return lines
+
+
 def main(argv=None):
     parser = build_parser()
     args = parser.parse_args(sys.argv[1:] if argv is None else argv)
@@ -1913,11 +2081,17 @@ def main(argv=None):
         print(json.dumps(plan, indent=2, sort_keys=True))
         return 0
     except InstallerError as exc:
-        print(f"tom-installer: {exc}", file=sys.stderr)
+        report_install_failure(f"tom-installer: {exc}", getattr(exc, "install_failure", None))
         return 1
-    except KeyboardInterrupt:
-        print("tom-installer: interrupted", file=sys.stderr)
+    except KeyboardInterrupt as exc:
+        report_install_failure("tom-installer: interrupted", getattr(exc, "install_failure", None))
         return 130
+    except Exception as exc:
+        failure = getattr(exc, "install_failure", None)
+        if failure is None:
+            raise
+        report_install_failure(f"tom-installer: {exc}", failure)
+        return 1
 
 
 if __name__ == "__main__":

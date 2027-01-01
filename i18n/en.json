@@ -267,6 +267,11 @@
     "installer.tui.install.step.boot-images": "Building the boot images…",
     "installer.tui.install.step.install-bootloader": "Installing the boot loader…",
     "installer.tui.install.step.write-manifest": "Writing the installation record…",
-    "installer.tui.install.step.close-disk": "Finishing up…"
+    "installer.tui.install.step.close-disk": "Finishing up…",
+    "installer.tui.failure.title": "Installation failed",
+    "installer.tui.failure.step": "Failed step: {step}",
+    "installer.tui.failure.log": "Log: {path}",
+    "installer.tui.failure.tail": "Last log lines:",
+    "installer.tui.failure.hint": "Switch to the second console with Ctrl+Alt+F2 for a root shell."
   }
 }
