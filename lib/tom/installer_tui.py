@@ -2,11 +2,11 @@
 """The full-screen installer: every choice is a list for the arrow keys and Enter.
 
 `Screen` shows a vertically centered welcome screen, one question at a time
-under Tom's selected logo/wordmark, a gum table summary and a progress/status
-screen. Lists, fields, tables and confirmations use gum when it is present; the
-same screens are drawn here when it is missing, in monochrome, or when a widget
-needs something gum has none of. `Wizard` asks the questions of
-lib/tom/installer.py, which owns their options, checks and errors.
+under Tom's mark, a gum table summary and a progress/status screen. Lists,
+fields, tables and confirmations use gum when it is present; the same screens
+are drawn here when it is missing, in monochrome, or when a widget needs
+something gum has none of. `Wizard` asks the questions of lib/tom/installer.py,
+which owns their options, checks and errors.
 
 Presentation patterns (centered logo and padding, welcome action, theme-driven
 gum styling, table summary, progress/tips and resize redraws) include
@@ -36,18 +36,19 @@ BACK = object()
 ESCAPE_WAIT = 0.1
 RESIZE_POLL = 0.5
 LIST_LINES = 10
-# Tom's selected logo and wordmark lockup (`concept-paw-beans`), rendered in
-# terminal cells from branding/exports/concept-paw-beans/concept-paw-beans-wordmark.svg.
+# Tom's selected mark alone (`concept-paw-beans`), rendered in terminal cells
+# from branding/logo/concept-paw-beans.svg. No wordmark strokes.
 LOGO = """\
-                       %@-
-   .*#+  :**-          @@+
-   +@@@= @@@@      +%@@@@@@@#  -*%@@@%+:   *@*+*+=:.=+*+=.
-=*+:+#+. -**:-*+.  .---@@*--..#@%=::-+@@+  #@@#**@@@@**#@@-
-#@@#  -+*=. -@@@:      @@+   *@%      -@@: #@*   :@@=   +@%
- --.:#@@@@@= --.       @@+   *@%.     =@@: #@*   .@@=   =@@
-   =@@@@@@@@%          +@@+=-.#@%+--=*@@=  #@*   .@@=   =@@
-   :*%#+=*##+           :+*##: :+#%%%*=.   *@+   .%@-   -@%""".splitlines()
-LOGO_WIDTH = max(max(map(len, LOGO)), 59)
+     :#@@@#:  :#@@@#:
+     +@@@@@%  %@@@@@+
+=%%%+.-+#*+.  .+*#+-.+%%%=
+#@@@@@   .=*%%*=.   @@@@@#
+ .-=-..=%@@@@@@@@%=..-=-.
+     =@@@@@@@@@@@@@@=
+     -#@@@%%++%%@@@#-""".splitlines()
+LOGO_MARK_WIDTH = max(map(len, LOGO))
+# The layout column stays wide enough for the old lockup and easy centering.
+LOGO_WIDTH = max(LOGO_MARK_WIDTH, 59)
 # The widest content column; narrow terminals use the remaining width, wide
 # terminals keep a stable centered column under the logo padding.
 CONTENT_WIDTH = 88
@@ -61,30 +62,28 @@ CONTROL_KEYS = {
     "\r": "enter", "\n": "enter", "\t": "down", "\x7f": "backspace", "\b": "backspace", "\x15": "clear", "\x0c": "redraw",
 }
 ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
-# Fallback of Tom's default dark theme (themes/tom-dark/theme.json). The
-# installer reads that theme file when it is present and falls back to this
-# only on an old or incomplete tree.
+# Tom installer's neutral black/white palette. The desktop theme is not used
+# for installer chrome unless TOM_INSTALLER_THEME explicitly overrides it.
 FALLBACK_COLORS = {
-    "background": "#181818",
-    "surface": "#1e1e1e",
-    "surface_raised": "#262626",
-    "border": "#323232",
-    "foreground": "#e6e6e6",
-    "muted": "#9b9b9b",
-    "accent": "#5b9bff",
-    "accent_foreground": "#ffffff",
-    "selection": "#3b3b3b",
-    "selection_foreground": "#f0f0f0",
-    "cursor": "#e6e6e6",
+    "background": "#000000",
+    "surface": "#111111",
+    "surface_raised": "#1a1a1a",
+    "border": "#2a2a2a",
+    "foreground": "#ffffff",
+    "muted": "#9a9a9a",
+    "accent": "#ffffff",
+    "accent_foreground": "#000000",
+    "selection": "#262626",
+    "selection_foreground": "#ffffff",
+    "cursor": "#ffffff",
     "red": "#e5776f",
     "green": "#74b392",
     "yellow": "#dcb865",
-    "blue": "#7fa9dc",
-    "cyan": "#74bdbb",
-    "bright_white": "#f3f3f3",
+    "blue": "#ffffff",
+    "cyan": "#ffffff",
+    "bright_white": "#ffffff",
 }
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
-THEME_REL = Path("themes/tom-dark/theme.json")
 # Tip keys shown on the progress/status screens, in order.
 TIP_KEYS = (
     "installer.tui.tip.search",
@@ -107,15 +106,15 @@ def repo_root():
 
 def theme_path():
     override = os.environ.get("TOM_INSTALLER_THEME")
-    if override:
-        return Path(override)
-    return repo_root() / THEME_REL
+    return Path(override) if override else None
 
 
 def load_theme_colors(path=None):
-    """Colors of Tom's default dark theme, with a safe embedded fallback."""
+    """Installer palette: neutral black/white, with an optional theme override."""
     colors = dict(FALLBACK_COLORS)
     path = Path(path) if path else theme_path()
+    if path is None:
+        return colors
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
         loaded = data.get("colors") if isinstance(data, dict) else None
@@ -475,10 +474,14 @@ class Screen:
         return " " * pad + self.paint(style, text)
 
     def logo_lines(self, columns, center=True):
-        """The selected Tom logo/wordmark, centered within the columns."""
+        """Tom's mark alone, centered within the columns; no wordmark."""
+        if columns < LOGO_MARK_WIDTH:
+            return []
         if columns < LOGO_WIDTH:
-            return [self.centered_line("logo", "tom", columns)]
-        pad = " " * (max((columns - LOGO_WIDTH) // 2, 0) if center else 0)
+            pad = " " * max((columns - LOGO_MARK_WIDTH) // 2, 0)
+        else:
+            outer = max((columns - LOGO_WIDTH) // 2, 0) if center else 0
+            pad = " " * (outer + (LOGO_WIDTH - LOGO_MARK_WIDTH) // 2)
         return [pad + self.paint("logo", line) for line in LOGO]
 
     def draw_screen(self, lines):
@@ -499,8 +502,9 @@ class Screen:
     def progress_bar(self, done, total, columns):
         width = max(min(columns - 8, 44), 12)
         filled = int(width * done / total) if total else width
-        bar = "█" * filled + "░" * (width - filled)
-        return self.centered_line("accent", bar, columns)
+        pad = " " * max((columns - width) // 2, 0)
+        return (pad + self.paint("accent", "━" * filled)
+                + self.paint("dim", "─" * (width - filled)))
 
     def page(self, notes=(), error="", hints=(), table=()):
         """What stands above the question. Returns the lines that are left below it.
@@ -518,7 +522,7 @@ class Screen:
             if self.intro:
                 rows += [("header", line) for line in wrap(self.intro, columns)]
             else:
-                rows += [("logo", "tom")]
+                rows += [("", line) for line in self.logo_lines(columns, center=False)]
         if hints:
             keys = " · ".join(self.text(f"installer.tui.key.{name}") for name in hints if name != "back" or not self.first)
             rows += [("dim", line) for line in wrap(keys, columns)]
@@ -587,10 +591,8 @@ class Screen:
         while True:
             columns, rows = self.size()
             lines = []
-            if columns >= LOGO_WIDTH and rows >= len(LOGO) + 7:
+            if columns >= LOGO_MARK_WIDTH and rows >= len(LOGO) + 7:
                 lines += self.logo_lines(columns)
-            else:
-                lines.append(self.centered_line("logo", "tom", columns))
             lines += ["", self.centered_line("question", tagline, columns), ""]
             lines.append(self.centered_line("button", f"  {action}  ", columns))
             if hint:

@@ -12,7 +12,7 @@ source "$PROJECT_ROOT/testbed/lib/m3-fixture.sh"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 export SOURCE_DATE_EPOCH=1700000000 PYTHONDONTWRITEBYTECODE=1 TMPDIR="$TMP" TERM=xterm-256color
-unset NO_COLOR TOM_INSTALLER_TUI TOM_LANG LC_ALL LC_MESSAGES
+unset NO_COLOR TOM_INSTALLER_TUI TOM_INSTALLER_THEME TOM_INSTALLER_LOG TOM_LANG LC_ALL LC_MESSAGES
 export LANG=C.UTF-8
 
 tom_fixture_write_spec "$TMP/spec.json"
@@ -249,8 +249,8 @@ assert "Numbered workspaces: 1-9" in shown and "✓" not in shown, shown
 if not GUM:
     shown = form.wait("@@@")
     assert any("@@@" in line for line in shown.splitlines()), shown
-    assert installer_tui.STYLES["logo"] in (form.screen.style_of("@@@") or "") or \
-        "38;2;91;155;255" in (form.screen.style_of("@@@") or ""), form.screen.style_of("@@@")
+    style = form.screen.style_of("@@@") or ""
+    assert installer_tui.STYLES["logo"] in style and "91;155;255" not in style, style
 form.answer(("Chế độ không gian làm việc", "Numbered workspaces: 1-9"), DOWN + ENTER)
 form.answer("Mọi thứ trên đó sẽ bị xóa", ENTER)
 form.answer("Mật khẩu>", "mật khẩu" + ENTER)
@@ -414,9 +414,9 @@ form = Form(run_main(arguments))
 welcome = form.wait(*WELCOME)
 assert max(map(len, welcome.splitlines())) < 80, welcome
 assert welcome.splitlines()[0].strip() == "" and welcome.splitlines()[-1].strip() == "", "welcome is vertically centered"
-assert any("@@@" in line for line in welcome.splitlines()), "welcome shows the Tom logo/wordmark"
-assert installer_tui.STYLES["logo"] in (form.screen.style_of("@@@") or "") or \
-    "38;2;91;155;255" in (form.screen.style_of("@@@") or ""), form.screen.style_of("@@@")
+assert any("@@@" in line for line in welcome.splitlines()), "welcome shows the Tom mark"
+style = form.screen.style_of("@@@") or ""
+assert installer_tui.STYLES["logo"] in style and "91;155;255" not in style, style
 form.resize(50, 16)
 shown = form.wait("Install Tom", "A quiet, minimal desktop", "Enter install")
 assert max(map(len, shown.splitlines())) <= 50, shown
@@ -424,8 +424,8 @@ form.resize(120, 40)
 shown = form.wait("Install Tom", "A quiet, minimal desktop", "Enter install", "@@@")
 assert any("@@@" in line for line in shown.splitlines()), shown
 assert max(map(len, shown.splitlines())) < 120, shown
-assert installer_tui.STYLES["logo"] in (form.screen.style_of("@@@") or "") or \
-    "38;2;91;155;255" in (form.screen.style_of("@@@") or ""), form.screen.style_of("@@@")
+style = form.screen.style_of("@@@") or ""
+assert installer_tui.STYLES["logo"] in style and "91;155;255" not in style, style
 os.write(form.terminal, ENTER.encode())
 form.answer(("Your answers", "Does this look right?"), ENTER)
 form.answer("Erase /dev/null", LEFT + ENTER)
@@ -491,6 +491,82 @@ os.waitpid(form.child, 0)
 print("ok - it needs no colours, and TOM_INSTALLER_TUI=0 asks line by line" + (" (gum)" if GUM else ""))
 PY
 jobs_list+=($!)
+
+# --- quiet install log and failure details ------------------------------------
+python3 - "$TMP" <<'PY' &
+from form import *
+from pathlib import Path
+import stat, tempfile
+
+def make_form(status, log_path):
+    work = Path(tempfile.mkdtemp(dir=os.environ["TMPDIR"]))
+    tool = work / "noisy-step"
+    tool.write_text("#!/bin/bash\n"
+                    "i=1\n"
+                    "while (( i <= 60 )); do\n"
+                    "  printf 'NOISY-STDOUT-%s\\n' \"$i\"\n"
+                    "  printf 'NOISY-STDERR-%s\\n' \"$i\" >&2\n"
+                    "  i=$((i + 1))\n"
+                    "done\n"
+                    f"exit {status}\n")
+    tool.chmod(0o755)
+    disk = work / "disk"
+    disk.write_text("")
+    hash_file = work / "hash"
+    hash_file.write_text("$6$fixture$dummyhashvalue\n")
+    arguments = ["--execute", "--language", "en", "--locale", "en_US.UTF-8", "--timezone", "UTC", "--keymap", "us",
+                 "--no-cjk-fonts", "--super-position", "alt", "--style", "classic", "--workspace", "letters",
+                 "--browser", "firefox", "--terminal", "foot", "--font", "maple-mono", "--shell", "zsh",
+                 "--profile", "recommended", "--no-encrypt", "--disk", "/dev/null", "--user", "anna",
+                 "--password-hash-file", str(hash_file)]
+
+    def child():
+        import installer
+        installer.os.geteuid = lambda: 0
+        installer.bundled_root = lambda: None
+        def plan(_info):
+            return {"disk": str(disk), "mountpoint": str(work / "mnt"), "encrypted": False,
+                    "manifest": {"root": {"source": "base-tar"}},
+                    "steps": [{"id": "prepare-disk", "commands": [[str(tool), "noise"]]}]}
+        installer.build_plan = plan
+        os.environ["TOM_INSTALLER_LOG"] = str(log_path)
+        return installer.main(["--platform", "aarch64", "--mirror", TMP + "/mirror",
+                               "--packages-mode", "fixture", *arguments])
+    return Form(child)
+
+def start_install(form):
+    form.answer(WELCOME, ENTER)
+    form.answer(("Your answers", "Does this look right?"), ENTER)
+    form.answer("Erase /dev/null", LEFT + ENTER)
+
+work = Path(tempfile.mkdtemp(dir=os.environ["TMPDIR"]))
+ok_log = work / "ok.log"
+form = make_form(0, ok_log)
+start_install(form)
+assert form.finish() == 0, form.output[-3000:]
+assert "Installing Tom" in form.output and "Preparing the disk" in form.output, form.output[-3000:]
+assert "NOISY" not in form.output, form.output[-3000:]
+assert ok_log.is_file() and stat.S_IMODE(ok_log.stat().st_mode) == 0o600
+text = ok_log.read_text(encoding="utf-8")
+assert "tom-installer: prepare-disk" in text and "NOISY-STDOUT-1" in text and "NOISY-STDERR-60" in text, text[-1000:]
+print("ok - noisy install steps stay off the progress screen and go to the private log" + (" (gum)" if GUM else ""))
+
+fail_log = work / "fail.log"
+form = make_form(1, fail_log)
+start_install(form)
+assert form.finish() == 1, form.output[-3000:]
+before, after = form.output.rsplit("\033[?1049l", 1)
+assert "NOISY" not in before, before[-2000:]
+for wanted in ("Installation failed", "Failed step:", "Preparing the disk", "(prepare-disk)",
+               f"Log: {fail_log}", "Last log lines:", "NOISY-STDERR-60", "Ctrl+Alt+F2"):
+    assert wanted in after, (wanted, after[-3000:])
+assert "NOISY-STDOUT-1" not in after, after[-3000:]
+assert fail_log.is_file() and stat.S_IMODE(fail_log.stat().st_mode) == 0o600
+fail_text = fail_log.read_text(encoding="utf-8")
+assert "NOISY-STDOUT-1" in fail_text and "NOISY-STDERR-60" in fail_text
+print("ok - a failed install shows the failed step, last log lines and log path" + (" (gum)" if GUM else ""))
+PY
+jobs_list+=($!)
 done
 failed=0
 for job in "${jobs_list[@]}"; do
@@ -498,37 +574,163 @@ for job in "${jobs_list[@]}"; do
 done
 ((failed == 0)) || fail "the full-screen installer"
 
-# Theme-driven palette, gum environment/table, selected logo and fallback.
+# --- install log secrets and line-mode output ---------------------------------
+python3 - "$PROJECT_ROOT" "$TMP" <<'PY'
+import os, stat, sys, tempfile
+from pathlib import Path
+project, base = Path(sys.argv[1]), Path(sys.argv[2])
+sys.path.insert(0, str(project / "lib/tom"))
+import installer
+work = Path(tempfile.mkdtemp(dir=base))
+tools = work / "tools"
+tools.mkdir()
+secret_passphrase = "correct horse battery"
+secret_pin = "2468"
+log = work / "install.log"
+(tools / "cryptsetup").write_text(
+    "#!/bin/bash\n"
+    "if [[ ${1:-} == luksFormat ]]; then\n"
+    "  read -r secret\n"
+    '  printf "leaked-passphrase=%s\\n" "$secret"\n'
+    '  printf "disk-noise\\n"\n'
+    "fi\n"
+    "exit 0\n")
+(tools / "systemd-cryptenroll").write_text(
+    "#!/bin/bash\n"
+    'printf "leaked-env=%s/%s\\n" "$PASSWORD" "$NEWPIN"\n'
+    "for i in $(seq 1 30); do printf 'enroll-noise-%s\\n' \"$i\"; done\n"
+    "exit 1\n")
+for name in ("cryptsetup", "systemd-cryptenroll"):
+    (tools / name).chmod(0o755)
+disk = work / "disk"
+disk.write_text("")
+plan = {
+    "disk": str(disk), "mountpoint": str(work / "mnt"), "encrypted": True,
+    "manifest": {"root": {"source": "base-tar"}}, "luks": {"unlock": "tpm2-pin"},
+    "steps": [
+        {"id": "prepare-disk", "commands": [["cryptsetup", "luksFormat", "--test"]]},
+        {"id": "enroll-tpm2", "commands": [["systemd-cryptenroll", "--tpm2-device=auto"]]},
+        {"id": "close-disk", "commands": [["cryptsetup", "close", "cryptroot"]]},
+    ],
+}
+old_path, old_log = os.environ.get("PATH"), os.environ.get("TOM_INSTALLER_LOG")
+os.environ["PATH"] = f"{tools}:{old_path}"
+os.environ["TOM_INSTALLER_LOG"] = str(log)
+installer.os.geteuid = lambda: 0
+installer.tpm2_present = lambda: True
+installer.disk_mounts = lambda _disk: []
+saved = installer.set_progress_sink(lambda event, **values: None)
+error = None
+try:
+    try:
+        installer.execute_plan(plan, secret_passphrase, secret_pin)
+    except installer.InstallerError as exc:
+        error = exc
+    else:
+        raise AssertionError("the failing TPM2 step must raise")
+finally:
+    installer.set_progress_sink(None if saved is None else saved)
+    if old_path is None:
+        os.environ.pop("PATH", None)
+    else:
+        os.environ["PATH"] = old_path
+    if old_log is None:
+        os.environ.pop("TOM_INSTALLER_LOG", None)
+    else:
+        os.environ["TOM_INSTALLER_LOG"] = old_log
+assert isinstance(error, installer.InstallerError), error
+assert log.is_file() and stat.S_IMODE(log.stat().st_mode) == 0o600
+text = log.read_text(encoding="utf-8")
+assert "tom-installer: prepare-disk" in text and "tom-installer: enroll-tpm2" in text, text
+assert "disk-noise" in text and "enroll-noise-30" in text, text
+assert secret_passphrase not in text and secret_pin not in text, text
+failure = getattr(error, "install_failure", None)
+assert failure and failure["step"] == "enroll-tpm2" and failure["path"] == str(log), failure
+assert "enroll-noise-30" in "\n".join(failure["tail"]), failure
+assert all(secret_passphrase not in line and secret_pin not in line for line in failure["tail"]), failure
+print("ok - install log is 0600 and redacts passphrase and PIN")
+PY
+pass "quiet install log is private and secret-free"
+
+line_log="$TMP/line-mode.log"
+line_out=$(TOM_INSTALLER_LOG="$line_log" python3 - "$PROJECT_ROOT" "$TMP" 2>&1 <<'PY'
+import os, sys, tempfile
+from pathlib import Path
+project, base = Path(sys.argv[1]), Path(sys.argv[2])
+sys.path.insert(0, str(project / "lib/tom"))
+import installer
+work = Path(tempfile.mkdtemp(dir=base))
+tool = work / "verbose-step"
+tool.write_text("#!/bin/bash\nprintf 'VERBOSE-LINE-OUT\\n'\nprintf 'VERBOSE-LINE-ERR\\n' >&2\nexit 0\n")
+tool.chmod(0o755)
+disk = work / "disk"
+disk.write_text("")
+plan = {"disk": str(disk), "mountpoint": str(work / "mnt"), "encrypted": False,
+        "manifest": {"root": {"source": "base-tar"}},
+        "steps": [{"id": "prepare-disk", "commands": [[str(tool)]]}]}
+installer.os.geteuid = lambda: 0
+installer.disk_mounts = lambda _disk: []
+assert installer.execute_plan(plan) == 0
+PY
+) || fail "line mode install output failed"
+assert_contains "$line_out" "VERBOSE-LINE-OUT" "line mode stdout stays visible"
+assert_contains "$line_out" "VERBOSE-LINE-ERR" "line mode stderr stays visible"
+assert_contains "$line_out" "tom-installer: prepare-disk" "line mode step marker stays visible"
+[[ ! -e $line_log ]] || fail "line mode must not write the quiet TUI log"
+pass "line mode keeps install command output visible and does not use the quiet log"
+
+# Neutral installer palette, gum environment/table, mark-only logo and progress.
 python3 - "$PROJECT_ROOT" <<'PY'
 import json, os, stat, sys, tempfile
 from pathlib import Path
 root = Path(sys.argv[1])
+os.environ.pop("TOM_INSTALLER_THEME", None)
 sys.path.insert(0, str(root / "lib/tom"))
 import installer_tui
-theme = json.loads((root / "themes/tom-dark/theme.json").read_text(encoding="utf-8"))["colors"]
 colors = installer_tui.load_theme_colors()
-for key in ("background", "foreground", "muted", "accent", "accent_foreground", "selection", "red", "green"):
-    assert colors[key] == theme[key].lower(), (key, colors[key], theme[key])
+expected = {
+    "background": "#000000",
+    "foreground": "#ffffff",
+    "accent": "#ffffff",
+    "accent_foreground": "#000000",
+    "muted": "#9a9a9a",
+}
+for key, value in expected.items():
+    assert colors[key] == value, (key, colors[key], value)
+assert colors["muted"][1:3] == colors["muted"][3:5] == colors["muted"][5:7], colors["muted"]
+for key in ("surface", "surface_raised", "border", "selection"):
+    value = colors[key]
+    assert value[1:3] == value[3:5] == value[5:7] and int(value[1:3], 16) < 0x80, (key, value)
+assert colors["red"] and colors["accent"] != "#5b9bff"
+truecolor = (os.environ.get("COLORTERM", "").lower() in ("truecolor", "24bit")
+             or os.environ.get("TERM") == "kmscon")
 assert installer_tui.STYLES == installer_tui.styles_for_theme(colors)
-assert installer_tui.STYLES["logo"] == "1;" + installer_tui.fg(theme["accent"], False)
-assert installer_tui.STYLES["header"] == "1;" + installer_tui.fg(theme["foreground"], False)
+assert installer_tui.STYLES["logo"] == "1;" + installer_tui.fg(colors["accent"], truecolor)
+assert installer_tui.STYLES["header"] == "1;" + installer_tui.fg(colors["foreground"], truecolor)
+assert installer_tui.STYLES["button"] == ("1;" + installer_tui.fg(colors["accent_foreground"], truecolor)
+                                         + ";" + installer_tui.bg(colors["accent"], truecolor))
+assert "91;155;255" not in " ".join(installer_tui.STYLES.values())
 for style in ("logo", "header", "cursor", "accent", "dim", "error", "question", "button", "other", "good", ""):
     assert style in installer_tui.STYLES and style in installer_tui.MONO_STYLES, style
 assert all(value in ("", "1", "7") for value in installer_tui.MONO_STYLES.values()), installer_tui.MONO_STYLES
 gum = installer_tui.gum_environment(colors)
-assert gum["GUM_CHOOSE_CURSOR_FOREGROUND"] == theme["accent"]
-assert gum["GUM_CHOOSE_SELECTED_FOREGROUND"] == theme["selection_foreground"]
-assert gum["GUM_CHOOSE_SELECTED_BACKGROUND"] == theme["selection"]
-assert gum["GUM_CONFIRM_SELECTED_BACKGROUND"] == theme["accent"]
-assert gum["GUM_CONFIRM_SELECTED_FOREGROUND"] == theme["accent_foreground"]
-assert gum["GUM_INPUT_PROMPT_FOREGROUND"] == theme["accent"]
-assert gum["GUM_INPUT_PLACEHOLDER_FOREGROUND"] == theme["muted"]
-assert gum["GUM_TABLE_BORDER_FOREGROUND"] == theme["muted"]
-assert gum["GUM_TABLE_CELL_FOREGROUND"] == theme["foreground"]
-assert gum["GUM_SPIN_SPINNER_FOREGROUND"] == theme["accent"]
+assert gum["BACKGROUND"] == "#000000" and gum["FOREGROUND"] == "#ffffff"
+assert gum["GUM_CHOOSE_CURSOR_FOREGROUND"] == "#ffffff"
+assert gum["GUM_CHOOSE_SELECTED_FOREGROUND"] == colors["selection_foreground"]
+assert gum["GUM_CHOOSE_SELECTED_BACKGROUND"] == colors["selection"]
+assert gum["GUM_CONFIRM_SELECTED_BACKGROUND"] == "#ffffff"
+assert gum["GUM_CONFIRM_SELECTED_FOREGROUND"] == "#000000"
+assert gum["GUM_INPUT_PROMPT_FOREGROUND"] == "#ffffff"
+assert gum["GUM_INPUT_PLACEHOLDER_FOREGROUND"] == colors["muted"]
+assert gum["GUM_TABLE_BORDER_FOREGROUND"] == colors["muted"]
+assert gum["GUM_TABLE_CELL_FOREGROUND"] == "#ffffff"
+assert gum["GUM_SPIN_SPINNER_FOREGROUND"] == "#ffffff"
+assert "#5b9bff" not in gum.values()
 assert installer_tui.GUM_LIST == installer_tui.GUM_INPUT == installer_tui.GUM_CONFIRM == []
 source = (root / "lib/tom/installer_tui.py").read_text(encoding="utf-8")
-for old in ('"logo": "32"', "38;5;99", "38;5;212", "#845DF9", "████  ▄████▄", "cursor.foreground=212"):
+for old in ('"logo": "32"', "38;5;99", "38;5;212", "#845DF9", "████  ▄████▄", "cursor.foreground=212",
+            "#5b9bff", "38;2;91;155;255", "concept-paw-beans-wordmark", "centered_line(\"logo\", \"tom\"",
+            '[("logo", "tom")]'):
     assert old not in source, old
 assert "Anton Hvornum" in source and "THIRD-PARTY-NOTICES.md" in source, "MIT notice"
 with tempfile.TemporaryDirectory() as td:
@@ -541,8 +743,16 @@ with tempfile.TemporaryDirectory() as td:
     assert custom_gum["GUM_CHOOSE_CURSOR_FOREGROUND"] == "#ff0000", custom_gum
     assert custom_gum["GUM_TABLE_CELL_FOREGROUND"] == "#abcdef", custom_gum
     assert installer_tui.styles_for_theme(custom_colors)["accent"] != installer_tui.STYLES["accent"]
-assert len(installer_tui.LOGO) == 8 and max(map(len, installer_tui.LOGO)) == installer_tui.LOGO_WIDTH == 59
+    os.environ["TOM_INSTALLER_THEME"] = str(custom)
+    try:
+        assert installer_tui.load_theme_colors()["foreground"] == "#abcdef"
+    finally:
+        os.environ.pop("TOM_INSTALLER_THEME", None)
+assert len(installer_tui.LOGO) == 7
+assert installer_tui.LOGO_MARK_WIDTH == max(map(len, installer_tui.LOGO)) == 26
+assert installer_tui.LOGO_WIDTH == 59
 assert any("@@@" in line for line in installer_tui.LOGO), "selected paw mark"
+assert all(line.strip().lower() != "tom" for line in installer_tui.LOGO), "no wordmark text"
 assert "concept-paw-beans" in source and "█" not in "".join(installer_tui.LOGO)
 assert installer_tui.human_bytes(0) == "0 B"
 assert installer_tui.human_bytes(1536 * 1024).endswith(" MB")
@@ -562,13 +772,42 @@ with tempfile.TemporaryDirectory() as td:
         lines = screen.gum_table([["Field", "Value"], ["Language", "English"]])
         assert lines == ["╭──┬──╮", "│ Field │ Value │", "╰──┴──╯"], lines
         assert screen.table_lines([["Field", "Value"]], 40) == lines
+        bar = installer_tui.ANSI_RE.sub("", screen.progress_bar(1, 2, 40))
+        assert "━" in bar and "─" in bar and "█" not in bar and "░" not in bar, repr(bar)
+        assert installer_tui.width(bar) <= 40
         logged = log.read_text(encoding="utf-8")
         assert "table -s" in logged, logged
-        assert "GUM_TABLE_BORDER_FOREGROUND=" + theme["muted"] in logged, logged
-        assert "GUM_CHOOSE_CURSOR_FOREGROUND=" + theme["accent"] in logged, logged
-print("ok - the TUI uses theme tokens for its palette and gum env, the selected logo/wordmark and a gum table")
+        assert "GUM_TABLE_BORDER_FOREGROUND=" + colors["muted"] in logged, logged
+        assert "GUM_CHOOSE_CURSOR_FOREGROUND=" + colors["accent"] in logged, logged
+print("ok - the TUI uses the neutral black/white palette, gum env, mark-only logo and thin progress bar")
 PY
-pass "installer visuals use theme tokens, selected logo and gum table"
+pass "installer visuals use the neutral palette, mark-only logo and gum table"
+
+# The failure summary is localized in English and Vietnamese.
+python3 - "$PROJECT_ROOT" <<'PY'
+import os, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+sys.path.insert(0, str(root / "lib/tom"))
+import installer
+failure = {"step": "prepare-disk", "path": "/var/log/tom-installer.log",
+           "tail": ["log line one", "log line two"]}
+for lang, wanted in (
+    ("en", ("Installation failed", "Failed step:", "Preparing the disk", "(prepare-disk)",
+            "Log: /var/log/tom-installer.log", "Last log lines:", "Ctrl+Alt+F2", "log line two")),
+    ("vi", ("Cài đặt thất bại", "Bước bị lỗi:", "Đang chuẩn bị ổ đĩa", "(prepare-disk)",
+            "Nhật ký: /var/log/tom-installer.log", "Các dòng nhật ký cuối:", "Ctrl+Alt+F2", "log line two")),
+):
+    os.environ["TOM_LANG"] = lang
+    text = "\n".join(installer.install_failure_lines(failure))
+    for item in wanted:
+        assert item in text, (lang, item, text)
+os.environ.pop("TOM_LANG", None)
+assert installer.install_failure_lines(None) == []
+assert installer.INSTALL_LOG == "/var/log/tom-installer.log"
+print("ok - install failure summary is localized in English and Vietnamese")
+PY
+pass "installer failure summary is localized in English and Vietnamese"
 
 # The catalogs have a word for everything that the form asks for.
 python3 - "$PROJECT_ROOT" <<'PY'
@@ -576,6 +815,7 @@ import json, re, sys
 from pathlib import Path
 root = Path(sys.argv[1])
 source = (root / "lib/tom/installer_tui.py").read_text(encoding="utf-8")
+core = (root / "lib/tom/installer.py").read_text(encoding="utf-8")
 steps = set(re.findall(r'(?:self\.step|Step)\("(\w+)"', source)) | {"browser", "terminal", "font", "apps"}
 for locale in ("en", "vi"):
     strings = json.loads((root / f"i18n/{locale}.json").read_text(encoding="utf-8"))["strings"]
@@ -583,9 +823,12 @@ for locale in ("en", "vi"):
         f"installer.tui.{kind}.{name}" for kind in ("note", "repeat") for name in ("password", "passphrase", "pin")} | {
         "installer.tui.intro.setup", "installer.tui.intro.disk"} | {
         "installer.tui.key." + name for name in ("back", "cancel", "choose", "mark", "next")} | {
-        key for key in re.findall(r'"(installer\.[a-z0-9_.]+[a-z0-9])"', source)}
+        key for key in re.findall(r'"(installer\.[a-z0-9_.]+[a-z0-9])"', source + "\n" + core)}
     assert wanted <= set(strings), wanted - set(strings)
-print("ok - English and Vietnamese have every text of the form")
+    for key in ("installer.tui.failure.title", "installer.tui.failure.step",
+                "installer.tui.failure.log", "installer.tui.failure.tail", "installer.tui.failure.hint"):
+        assert key in strings and strings[key], (locale, key)
+print("ok - English and Vietnamese have every text of the form and failure summary")
 PY
 
 if grep -q '"installer_tui.py"' "$PROJECT_ROOT/lib/tom/iso_build.py" &&

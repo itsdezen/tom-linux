@@ -2,31 +2,25 @@
 # Run the installer session in kmscon, or on the plain console when the machine
 # has no graphics device that kmscon can use.
 #
-# kmscon gets the same monospace family/size on every machine and Tom's
-# Tom default palette from the default dark theme, so the installer screen is
-# the same as the installed desktop.
+# kmscon gets the same monospace family/size on every machine and the
+# installer's neutral black/white palette, independent of the desktop theme.
 
 set -uo pipefail
 
 SESSION=${TOM_INSTALLER_SESSION:-/usr/lib/tom-live/tom-installer-session}
 KMSCON=${TOM_INSTALLER_KMSCON:-/usr/bin/kmscon}
-THEME=${TOM_INSTALLER_THEME:-/tom/installer/themes/tom-dark/theme.json}
-[[ -r $THEME ]] || THEME=/usr/share/tom/themes/tom-dark/theme.json
 FB=${TOM_INSTALLER_FB:-/sys/class/graphics/fb0/virtual_size}
 DRM_GLOB=${TOM_INSTALLER_DRM_GLOB:-/dev/dri/card*}
 
-hex_rgb() {
-  local hex=${1#\#}
-  printf '%d, %d, %d' "$((16#${hex:0:2}))" "$((16#${hex:2:2}))" "$((16#${hex:4:2}))"
-}
-
+# Always the installer's neutral black/white palette; red only for errors.
 theme_color() {
-  local key=$1 fallback=$2 value=""
-  if [[ -r $THEME ]] && command -v jq >/dev/null 2>&1; then
-    value=$(jq -r --arg key "$key" '.colors[$key] // empty' "$THEME" 2>/dev/null || true)
-  fi
-  [[ $value =~ ^#[0-9a-fA-F]{6}$ ]] || value=$fallback
-  hex_rgb "$value"
+  case "$1" in
+    background|black) printf '0, 0, 0' ;;
+    red) printf '229, 119, 111' ;;
+    light-red|bright_red) printf '255, 138, 138' ;;
+    muted|dark-grey) printf '154, 154, 154' ;;
+    *) printf '255, 255, 255' ;;
+  esac
 }
 
 # About 180 columns on a laptop panel, at least 44 rows, never under 14 px.
@@ -51,24 +45,24 @@ if [[ -x $KMSCON ]] && compgen -G "$DRM_GLOB" >/dev/null; then
     --font-name="FantasqueSansM Nerd Font Mono,Adwaita Mono,monospace" \
     --font-size="$size" \
     --palette=custom \
-    --palette-background="$(theme_color background '#181818')" \
-    --palette-foreground="$(theme_color foreground '#e6e6e6')" \
-    --palette-black="$(theme_color background '#181818')" \
-    --palette-red="$(theme_color red '#e5776f')" \
-    --palette-green="$(theme_color green '#74b392')" \
-    --palette-yellow="$(theme_color yellow '#dcb865')" \
-    --palette-blue="$(theme_color blue '#7fa9dc')" \
-    --palette-magenta="$(theme_color magenta '#c493d3')" \
-    --palette-cyan="$(theme_color cyan '#74bdbb')" \
-    --palette-light-grey="$(theme_color foreground '#e6e6e6')" \
-    --palette-dark-grey="$(theme_color muted '#9b9b9b')" \
-    --palette-light-red="$(theme_color bright_red '#f2928a')" \
-    --palette-light-green="$(theme_color bright_green '#8fcaa8')" \
-    --palette-light-yellow="$(theme_color bright_yellow '#ecca7e')" \
-    --palette-light-blue="$(theme_color bright_blue '#9bc0ec')" \
-    --palette-light-magenta="$(theme_color bright_magenta '#d7ace4')" \
-    --palette-light-cyan="$(theme_color bright_cyan '#90d3d1')" \
-    --palette-white="$(theme_color bright_white '#f3f5f8')" \
+    --palette-background="$(theme_color background)" \
+    --palette-foreground="$(theme_color foreground)" \
+    --palette-black="$(theme_color black)" \
+    --palette-red="$(theme_color red)" \
+    --palette-green="$(theme_color green)" \
+    --palette-yellow="$(theme_color yellow)" \
+    --palette-blue="$(theme_color blue)" \
+    --palette-magenta="$(theme_color magenta)" \
+    --palette-cyan="$(theme_color cyan)" \
+    --palette-light-grey="$(theme_color light-grey)" \
+    --palette-dark-grey="$(theme_color dark-grey)" \
+    --palette-light-red="$(theme_color bright_red)" \
+    --palette-light-green="$(theme_color bright_green)" \
+    --palette-light-yellow="$(theme_color bright_yellow)" \
+    --palette-light-blue="$(theme_color bright_blue)" \
+    --palette-light-magenta="$(theme_color bright_magenta)" \
+    --palette-light-cyan="$(theme_color bright_cyan)" \
+    --palette-white="$(theme_color bright_white)" \
     --login -- "$SESSION"
 fi
 exec "$SESSION"

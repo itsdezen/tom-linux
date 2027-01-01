@@ -267,6 +267,11 @@
     "installer.tui.install.step.boot-images": "Đang tạo ảnh khởi động…",
     "installer.tui.install.step.install-bootloader": "Đang cài trình khởi động…",
     "installer.tui.install.step.write-manifest": "Đang ghi hồ sơ cài đặt…",
-    "installer.tui.install.step.close-disk": "Đang hoàn tất…"
+    "installer.tui.install.step.close-disk": "Đang hoàn tất…",
+    "installer.tui.failure.title": "Cài đặt thất bại",
+    "installer.tui.failure.step": "Bước bị lỗi: {step}",
+    "installer.tui.failure.log": "Nhật ký: {path}",
+    "installer.tui.failure.tail": "Các dòng nhật ký cuối:",
+    "installer.tui.failure.hint": "Chuyển sang bảng điều khiển thứ hai bằng Ctrl+Alt+F2 để mở shell gốc."
   }
 }
