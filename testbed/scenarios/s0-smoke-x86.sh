@@ -2,7 +2,7 @@
 # S0 (x86_64 TCG smoke lane) — exercise fetch-smoke-x86/smoke-x86 command
 # wiring, hermetic SKIP and checksum-validation behavior without network, and
 # when the pinned cached Alpine x86_64 ISO and qemu-system-x86_64 exist, a real
-# offline QEMU TCG boot to login/welcome. Temp cache/runs only; no network.
+# offline QEMU TCG boot to the login prompt. Temp cache/runs only; no network.
 
 set -euo pipefail
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)/lib/common.sh"

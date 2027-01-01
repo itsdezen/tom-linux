@@ -329,7 +329,7 @@ cmd_smoke_x86() {
     if ! kill -0 "$qemu_pid" 2>/dev/null; then
       break
     fi
-    if [[ -f $serial ]] && grep -qE 'login:|Welcome to Alpine' "$serial" 2>/dev/null; then
+    if [[ -f $serial ]] && grep -q 'login:' "$serial" 2>/dev/null; then
       matched=1
       break
     fi
@@ -340,7 +340,7 @@ cmd_smoke_x86() {
   if [[ -n $matched ]]; then
     printf 'status=ok\nelapsed_seconds=%s\ntimeout_seconds=%s\niso=%s\nsha256=%s\n' \
       "$elapsed" "$timeout" "$SMOKE_X86_ISO_NAME" "$actual" >"$run_dir/result.txt"
-    echo "ok - x86_64 TCG smoke VM booted offline and reached a login/welcome prompt in ${elapsed}s (log: $serial)"
+    echo "ok - x86_64 TCG smoke VM booted offline and reached a login prompt in ${elapsed}s (log: $serial)"
     cleanup
     trap - EXIT
     return 0
@@ -353,7 +353,7 @@ cmd_smoke_x86() {
   tail -20 "$run_dir/qemu.err" >&2 || true
   echo "--- serial tail ---" >&2
   tail -30 "$serial" >&2 || true
-  die "x86_64 TCG smoke VM did not reach login/welcome within ${timeout}s (kept $run_dir)"
+  die "x86_64 TCG smoke VM did not reach a login prompt within ${timeout}s (kept $run_dir)"
 }
 
 cmd_smoke() {
