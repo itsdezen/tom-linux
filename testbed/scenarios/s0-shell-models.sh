@@ -30,6 +30,36 @@ assert.deepEqual(App.installed(entries, null, []), [], "nothing is listed before
 assert.deepEqual(ids(apps), ["cafe", "org.example.Files", "term", "web"])
 assert.deepEqual(ids(App.installed(entries, scan, ["term"])), ["cafe", "org.example.Files", "web"])
 assert.deepEqual(App.installed([entry("constructor", "Trap", "")], scan, []), [])
+const launchScan = App.parseScan("calc\ncal\nclocks\nfiles\nghostty\nchrome\nrustdesk\ntom-settings\nweather\nbtop\nfcitxconf\nroller\nloupe\ntexted\nuuctl\npapers\nnvim\nvlc\ncode\n")
+const launchApps = App.installed([
+  entry("calc", "Calculator", "Utility", { categories: ["Utility", "Calculator"] }),
+  entry("cal", "Calendar", "Office", { categories: ["Office", "Calendar", "Core"] }),
+  entry("clocks", "Clocks", "Utility", { categories: ["Utility", "Clock"] }),
+  entry("files", "Files", "FileManager", { categories: ["Utility", "Core", "FileManager"] }),
+  entry("ghostty", "Ghostty", "TerminalEmulator", { categories: ["System", "TerminalEmulator"] }),
+  entry("chrome", "Google Chrome", "WebBrowser", { categories: ["Network", "WebBrowser"] }),
+  entry("rustdesk", "RustDesk", "Network", { categories: ["Network", "RemoteAccess", "GTK"] }),
+  entry("tom-settings", "Settings", "Settings", { categories: ["Settings", "System"] }),
+  entry("weather", "Weather", "Utility", { categories: ["Utility", "Core"] }),
+  entry("btop", "btop++", "ConsoleOnly", { runInTerminal: true, categories: ["System", "Monitor", "ConsoleOnly"] }),
+  entry("fcitxconf", "Fcitx 5 Configuration", "Settings", { categories: ["Settings"] }),
+  entry("roller", "File Roller", "Utility", { categories: ["Utility", "Archiving", "Compression"] }),
+  entry("loupe", "Image Viewer", "Graphics", { categories: ["Graphics", "Viewer"] }),
+  entry("texted", "Text Editor", "Utility", { categories: ["Utility", "TextEditor"] }),
+  entry("uuctl", "uuctl", "Utility", { categories: ["Utility", "Settings"] }),
+  entry("papers", "Document Viewer", "Office", { categories: ["Office", "Viewer"] }),
+  entry("nvim", "Neovim", "Development", { runInTerminal: true, categories: ["Utility", "TextEditor", "Development", "ConsoleOnly"] }),
+  entry("vlc", "VLC", "AudioVideo", { categories: ["AudioVideo", "Player"] }),
+  entry("code", "Code", "Development", { categories: ["Development"] })
+], launchScan, [])
+const installedSettings = launchApps.find(app => app.id === "tom-settings")
+assert.deepEqual([installedSettings.categories, installedSettings.runInTerminal], [["Settings", "System"], false], "installed apps keep categories and runInTerminal")
+assert.equal(launchApps.find(app => app.id === "nvim").runInTerminal, true)
+const launcherIds = App.launcherApps(launchApps).map(app => app.id)
+assert.deepEqual(new Set(launcherIds), new Set(["calc", "cal", "clocks", "files", "ghostty", "chrome", "rustdesk", "tom-settings", "weather", "vlc", "code"]),
+  "the everyday launcher hides terminal tools, viewers/editors/archivers and settings utilities")
+assert.deepEqual(App.launchpadApps(launchApps).map(app => app.id), launcherIds, "the launcher filter is exported for the launcher surface")
+assert.equal(launchApps.length, 19, "global search and the dock still get every installed app")
 assert.equal(App.forWindow(apps, "Navigator").id, "web")
 assert.equal(App.forWindow(apps, "files").id, "org.example.Files")
 assert.equal(App.forWindow(apps, "unknown"), null)
@@ -137,7 +167,7 @@ for (let count = 1; count <= 9; count++) {
 assert.deepEqual(Win.arrange([], 100, 100, 5), [])
 
 // --- dock --------------------------------------------------------------------
-assert.deepEqual(Dock.effectivePins(null, apps), ["org.example.Files", "web", "term"])
+assert.deepEqual(Dock.effectivePins(null, apps), ["org.example.Files", "term", "web"])
 const settings = id => ({ id, categories: ["Settings"] })
 assert.deepEqual(Dock.effectivePins(null, [settings("fcitx5-configtool"), settings("tom-settings")]), ["tom-settings"],
   "Tom's Settings comes before the settings of another app")
@@ -317,8 +347,14 @@ for (const launcher of ["off", "none", "disabled", "", null, undefined]) {
   assert.equal(Dock.settings({ ...dockLayout, launcher }, autoUser).launcher, "off", `launcher ${String(launcher)}`)
 }
 assert.equal(Dock.settings({ ...dockLayout, launcher: "end" }, autoUser).launcher, "end", "legacy launcher values still work")
+assert.equal(Dock.settings({ ...dockLayout, launcher: "after-first" }, autoUser).launcher, "after-first", "the default launcher position is supported")
 const shelf = [{ id: "a", pinned: true }, { id: "b", pinned: true }, { id: "c", pinned: false }]
 assert.deepEqual(Dock.keys(shelf, "start"), ["launcher", "app:a", "app:b", "app:c", "line", "downloads", "trash"])
+assert.deepEqual(Dock.keys(shelf, "after-first"), ["app:a", "launcher", "app:b", "app:c", "line", "downloads", "trash"],
+  "the default launcher sits between the first pinned app and the rest")
+assert.deepEqual([Dock.keys(shelf.slice(2), "after-first"), Dock.keys([], "after-first")],
+  [["launcher", "app:c", "line", "downloads", "trash"], ["launcher", "downloads", "trash"]],
+  "with no pinned app the launcher stays reachable at the start")
 assert.deepEqual([Dock.keys(shelf.slice(2), "end"), Dock.keys([], "off")], [["app:c", "launcher", "line", "downloads", "trash"], ["downloads", "trash"]])
 assert.deepEqual(Dock.keys([{ id: "a", pinned: true }], "start"), ["launcher", "app:a", "line", "downloads", "trash"])
 assert.deepEqual(Dock.places(["launcher", "line", "app:c"], 40, 10), { centers: [20, 55, 90], length: 110 })
@@ -331,6 +367,11 @@ assert.equal(Dock.fit(["launcher", "app:a", "downloads", "trash"], 40, 10, 200, 
 const rowWithPlaces = Dock.keys(shelf, "start")
 assert.deepEqual([-500, 0, 500].map(at => Dock.pinAt(rowWithPlaces, 40, 8, at)), [0, 2, 3],
   "the place divider does not change where an app lands among pins")
+const rowAfterFirst = Dock.keys(shelf, "after-first")
+assert.deepEqual(Dock.places(rowAfterFirst, 40, 8).centers, [20, 68, 116, 164, 197, 230, 278])
+assert.equal(Dock.pinAt(rowAfterFirst, 40, 8, 68 - Dock.places(rowAfterFirst, 40, 8).length / 2), 1,
+  "dropping over a launcher between pins keeps the pin index after the first app")
+assert.deepEqual([-500, 500].map(at => Dock.pinAt(rowAfterFirst, 40, 8, at)), [0, 3])
 assert.deepEqual([Dock.zoom(0, 40, 150), Dock.zoom(100, 40, 150), Dock.zoom(0, 40, 100), Dock.zoom(-100000, 40, 200)], [1.5, 1, 1, 1])
 assert.ok(Dock.zoom(20, 40, 150) > Dock.zoom(60, 40, 150))
 assert.deepEqual([Dock.reorder(["a", "b", "c"], "c", 0), Dock.reorder(["a", "b"], "x", 1), Dock.reorder(["a", "b"], "a", 9)], [["c", "a", "b"], ["a", "x", "b"], ["b", "a"]])

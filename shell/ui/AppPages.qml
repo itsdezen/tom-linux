@@ -16,7 +16,7 @@ Item {
   property real fieldWidth: 560
   property int maximumColumns: 7
 
-  readonly property var apps: SearchModel.rank(shell.apps.list, field.text, AppModel.fold)
+  readonly property var apps: SearchModel.rank(shell.apps.launcherApps, field.text, AppModel.fold)
   readonly property int cellWidth: 124
   readonly property int cellHeight: 136
   readonly property int columns: Math.max(Math.min(Math.floor(width / cellWidth), maximumColumns), 1)

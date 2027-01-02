@@ -2,8 +2,9 @@
 // pin of an app that is not installed never appears; it stays in shell.json
 // and comes back if the app is installed again.
 
-// Until the user chooses pins: one app for each everyday job, if installed.
-var DEFAULT_CATEGORIES = ["FileManager", "WebBrowser", "TerminalEmulator", "Settings"]
+// Until the user chooses pins: one app for each everyday job, if installed, in
+// the default order Files, Settings, terminal, browser.
+var DEFAULT_CATEGORIES = ["FileManager", "Settings", "TerminalEmulator", "WebBrowser"]
 
 function defaultPins(apps) {
   var pins = []
@@ -50,10 +51,10 @@ function items(apps, pins, windows) {
   return result
 }
 
-// Legacy styles may still ask for the app grid button; disabled, none and
-// empty all mean no button.
+// The app grid button sits at the start, between the first pinned app and the
+// rest, at the end, or is off. Disabled, none and empty all mean no button.
 function launcherOf(value) {
-  return value === "start" || value === "end" ? value : "off"
+  return value === "start" || value === "end" || value === "after-first" ? value : "off"
 }
 
 // The style's dock with the user's choices.
@@ -67,11 +68,19 @@ function settings(layout, user) {
   }
 }
 
-// What stands in the dock, in order: the legacy launcher if asked for, pinned
-// apps then running apps as "app:<id>", one "line", then Downloads and Trash.
+// What stands in the dock, in order: the launcher if asked for, pinned apps
+// then running apps as "app:<id>", one "line", then Downloads and Trash.
+// "after-first" puts the launcher after the first pinned app (or at the start
+// when nothing is pinned).
 function keys(items, launcher) {
-  var place = launcherOf(launcher), result = place === "start" ? ["launcher"] : []
-  items.forEach(function(item) { result.push("app:" + item.id) })
+  var place = launcherOf(launcher), result = []
+  var hasPinned = items.some(function(item) { return item.pinned })
+  if (place === "start" || place === "after-first" && !hasPinned) result.push("launcher")
+  var placed = place !== "after-first" || !hasPinned
+  items.forEach(function(item) {
+    result.push("app:" + item.id)
+    if (!placed && item.pinned) { result.push("launcher"); placed = true }
+  })
   if (place === "end") result.push("launcher")
   if (result.some(function(key) { return key.indexOf("app:") === 0 })) result.push("line")
   return result.concat(["downloads", "trash"])

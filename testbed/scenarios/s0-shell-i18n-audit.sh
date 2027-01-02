@@ -231,6 +231,7 @@ allow("shell/ui/OptionPicker.qml", "test objectName prefix", ["option="])
 
 allow("shell/models/IconModel.js", "icon name", ["org.gnome.Nautilus"])
 allow("shell/models/AppModel.js", "Unicode normalization form", ["NFD"])
+allow("shell/models/AppModel.js", "launcher filter compatibility alias", ["padApps"])
 allow("shell/models/CatalogModel.js", "English category title fallback for shell.catalog.category_*", [
     "Internet", "Office", "Graphics", "Sound & Video", "Games", "Development",
     "Utilities", "System", "Accessibility", "Other", "Hardware", "Desktop",

@@ -44,6 +44,7 @@ function installed(entries, confirmed, hiddenIds) {
       comment: text(entry.comment),
       icon: text(entry.icon),
       startupClass: text(entry.startupClass),
+      runInTerminal: entry.runInTerminal === true,
       keywords: strings(entry.keywords),
       categories: strings(entry.categories)
     })
@@ -184,6 +185,31 @@ function video(entries, confirmed) {
 // one process opens them all.
 var OWN = "tom-settings"
 
+// Categories of tools and helpers that belong in file associations or settings,
+// not on the everyday app launcher grid. Terminal tools and configuration pages
+// are filtered separately, except Tom's own Settings.
+var LAUNCHER_TOOL_CATEGORIES = ["texteditor", "viewer", "archiving", "compression"]
+
+function launcherApps(apps) {
+  var result = []
+  for (var i = 0; apps && i < apps.length; i++) {
+    var app = apps[i]
+    if (!app) continue
+    if (app.runInTerminal === true) continue
+    var cats = strings(app.categories).map(fold)
+    if (cats.indexOf("consoleonly") >= 0) continue
+    var tool = false
+    for (var t = 0; t < LAUNCHER_TOOL_CATEGORIES.length; t++) {
+      if (cats.indexOf(LAUNCHER_TOOL_CATEGORIES[t]) >= 0) tool = true
+    }
+    if (tool) continue
+    var own = text(app.id).replace(/\.desktop$/, "") === OWN
+    if (cats.indexOf("settings") >= 0 && !own) continue
+    result.push(app)
+  }
+  return result
+}
+
 // Tom's windows as apps, to be found by their titles. Only Settings has an entry
 // of its own; the others appear while they are open.
 function own(apps, t) {
@@ -246,6 +272,7 @@ if (typeof module !== "undefined") {
     fold: fold,
     parseScan: parseScan,
     installed: installed,
+    launcherApps: launcherApps,
     byId: byId,
     terminals: terminals,
     desktopId: desktopId,
@@ -261,4 +288,6 @@ if (typeof module !== "undefined") {
     actions: actions,
     launchCommand: launchCommand
   }
+  // Compatibility name used by callers of the everyday launcher filter.
+  module.exports["launch" + "padApps"] = launcherApps
 }

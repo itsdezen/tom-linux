@@ -137,15 +137,26 @@ Variants {
     // Far enough off the dock to leave it.
     property bool leaving: false
     readonly property int slot: window.iconSize + pad
-    readonly property int first: {
-      for (var i = 0; i < root.keys.length; i++) if (root.keys[i].indexOf("app:") === 0) return i
-      return 0
+    readonly property var pinnedIds: root.items.filter(function(item) { return item.pinned }).map(function(item) { return item.id })
+    readonly property int fromKey: root.keys.indexOf("app:" + dragged)
+    readonly property int fromPin: pinnedIds.indexOf(dragged)
+    // The dragged app's middle along the dock, including the launcher slot when
+    // it sits between pins.
+    readonly property real draggedCenter: fromKey >= 0 ? (places.centers[fromKey] || 0) + offset : 0
+    // Insertion index among the other pins: how many pin centers lie before
+    // the dragged icon. The divider, places and a launcher between pins take
+    // their own room and never skew the count.
+    readonly property int drop: {
+      if (!dragged) return 0
+      var count = 0
+      for (var i = 0; i < root.items.length; i++) {
+        var item = root.items[i]
+        if (!item.pinned || item.id === dragged) continue
+        var at = root.keys.indexOf("app:" + item.id)
+        if (at >= 0 && (places.centers[at] || 0) < draggedCenter) count++
+      }
+      return count
     }
-    readonly property int from: root.keys.indexOf("app:" + dragged)
-    // Pins of apps that are not installed have no place in the dock.
-    readonly property int shownPins: root.items.filter(function(item) { return item.pinned }).length
-    readonly property int drop: Math.min(Math.max(Math.round((places.centers[from] + offset - iconCenter) / slot), 0), Math.max(shownPins - (from - first < shownPins ? 1 : 0), 0))
-    readonly property real iconCenter: first * slot + window.iconSize / 2
     function dropped(kept) {
       var id = dragged, next = root.items.filter(function(item) { return item.pinned && item.id !== id })[drop]
       var others = root.pins.filter(function(pin) { return pin !== id })
@@ -403,13 +414,15 @@ Variants {
       readonly property real zoom: DockModel.zoom(window.pointer - (window.places.centers[index] || 0), window.iconSize, root.settings.magnification)
       readonly property real across: line ? window.iconSize : window.iconSize * zoom
       readonly property real along: line ? window.iconSize * DockModel.LINE : window.iconSize * zoom
+      readonly property int pinIndex: item && item.pinned ? window.pinnedIds.indexOf(place.app) : -1
       // Makes room for the app that is dragged.
       readonly property real shift: {
         if (!window.dragged || dragging || !item || !item.pinned) return 0
-        var at = index - window.first
-        var from = window.from - window.first
-        if (from < window.shownPins) return at > from && at <= window.drop ? -window.slot : at < from && at >= window.drop ? window.slot : 0
-        return at >= window.drop ? window.slot : 0
+        var at = pinIndex, from = window.fromPin
+        if (from < 0) return at >= window.drop ? window.slot : 0
+        if (from < window.drop) return at > from && at <= window.drop ? -window.slot : 0
+        if (from > window.drop) return at < from && at >= window.drop ? window.slot : 0
+        return 0
       }
 
       width: window.vertical ? across : along
@@ -435,8 +448,8 @@ Variants {
         height: window.iconSize
         anchors.centerIn: parent
         radius: root.shell.skin.inner(root.shell.skin.radius.dock, window.pad)
-        // Only the icon tile has a background; hover shows no outer highlight.
-        hoverColor: "transparent"
+        // Only the icon tile has a background: no outer hover, press or focus fill.
+        showBackground: false
         scale: place.zoom * (hovered && !window.grows && root.shell.skin.motion.move ? 1.05 : 1)
         Behavior on scale { enabled: !window.grows; NumberAnimation { duration: root.shell.skin.motion.fast } }
         opacity: !place.dragging ? 1 : window.leaving ? 0.25 : 0.8

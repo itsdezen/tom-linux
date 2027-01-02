@@ -5,6 +5,7 @@ Pressable {
   id: root
 
   property string glyph
+  property real glyphSize: 15
   property string label
   // A second glyph, behind the label.
   property string trailing
@@ -32,7 +33,7 @@ Pressable {
       visible: root.glyph !== ""
       name: root.glyph
       color: root.tint
-      size: 15
+      size: root.glyphSize
       rotation: root.glyphRotation
     }
     Label {

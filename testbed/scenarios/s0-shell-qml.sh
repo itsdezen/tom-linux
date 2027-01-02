@@ -129,7 +129,7 @@ if ! "$PYTHON" -c 'import PySide6.QtQuick' 2>/dev/null; then
 fi
 
 mkdir -p "$TMP/home" "$TMP/bin" "$TMP/data/applications"
-for app in files web foot editor monitor ghost; do
+for app in files web foot editor monitor tom-settings ghost; do
   printf '%s\n' '[Desktop Entry]' 'Type=Application' "Name=$app" "Exec=$app %U" >"$TMP/data/applications/$app.desktop"
   [[ $app == ghost ]] && continue
   printf '#!/bin/sh\n' >"$TMP/bin/$app"

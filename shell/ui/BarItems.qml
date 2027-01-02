@@ -135,6 +135,7 @@ Row {
       surface: "power"
       present: root.shell.battery.present
       glyph: Status.batteryGlyph(root.shell.battery.level, root.shell.battery.charging)
+      glyphSize: 19
       label: root.shell.config.user.menuBarBatteryPercent ? Status.percent(root.shell.battery.level) + "%" : ""
       tint: !root.shell.battery.charging && root.shell.battery.level < 0.15
         ? root.shell.theme.colors.red : root.shell.theme.colors.foreground
@@ -277,8 +278,18 @@ Row {
       // More than these wait behind an arrow.
       readonly property int most: 6
       property bool unfolded: false
+      // Fcitx5 exports its own keyboard StatusNotifierItem next to the shell's
+      // input-source badge; keep other apps' tray icons.
+      function hidden(item) {
+        var fields = [item.id, item.title, item.tooltipTitle, item.tooltipDescription, item.icon, item.iconName]
+        for (var i = 0; i < fields.length; i++) {
+          if (String(fields[i] === undefined || fields[i] === null ? "" : fields[i]).toLowerCase().indexOf("fcitx") >= 0) return true
+        }
+        return false
+      }
+      readonly property var entries: SystemTray.items.values.filter(function(item) { return !trayRow.hidden(item) })
       Repeater {
-        model: SystemTray.items.values
+        model: trayRow.entries
         TrayItem {
           required property var modelData
           required property int index
@@ -292,7 +303,7 @@ Row {
         }
       }
       BarButton {
-        visible: SystemTray.items.values.length > trayRow.most
+        visible: trayRow.entries.length > trayRow.most
         glyph: trayRow.unfolded ? "forward" : "back"
         Accessible.name: trayRow.unfolded ? root.shell.i18n.t("shell.bar.tray_less", {}, "Show fewer apps") : root.shell.i18n.t("shell.bar.tray_more", {}, "Show more apps")
         onClicked: trayRow.unfolded = !trayRow.unfolded

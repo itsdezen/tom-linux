@@ -4,11 +4,13 @@ The style is shell/tests/styles/compact. Usage: compact.py <repository> <tempora
 """
 
 import json
+import time
 from PySide6.QtCore import Q_ARG, QMetaObject, QPoint, QPointF, Qt, QUrl
 from PySide6.QtGui import QWheelEvent
 from PySide6.QtQml import QQmlComponent
 from PySide6.QtTest import QTest
 
+import harness
 from harness import app, check, click, engine, finish, js, key, name, names, panels, search, shoot, tom, wait
 
 
@@ -50,6 +52,100 @@ SPACES = "item.entries.map(e => [e.id, e.focused, e.used, e.urgent])"
 check(item("bar-workspaces", SPACES) == [[1, True, True, False], [2, False, True, True], [3, False, False, False],
                                          [4, False, False, False], [5, False, False, False]],
       "five workspaces are listed, whether they exist or not")
+
+# --- one sliding workspace pill ---------------------------------------------------
+PILL = """(function() {
+  function find(item, name) {
+    if (!item.visible) return null
+    if (item.objectName === name) return item
+    for (var i = 0; i < item.children.length; i++) { var found = find(item.children[i], name); if (found) return found }
+    return null
+  }
+  function box(item) { var at = item.mapToItem(null, 0, 0); return [at.x, at.y, item.width, item.height] }
+  var pill = find(contentItem, "workspace-pill"), entries = {}, used = {}
+  for (var n = 1; n <= 6; n++) {
+    var entry = find(contentItem, "workspace-" + n)
+    if (!entry) continue
+    entries[n] = box(entry)
+    var fills = 0
+    ;(function walk(part) {
+      if (part.radius !== undefined && part.color !== undefined && part.color.a > 0.1) fills++
+      for (var i = 0; i < part.children.length; i++) walk(part.children[i])
+    })(entry)
+    used[n] = fills
+  }
+  return JSON.stringify({ pill: pill ? box(pill) : null, entries: entries, fills: used })
+})()"""
+
+
+def pill_state():
+    return json.loads(js(PILL, bar))
+
+
+def pill_tracks(entry_id):
+    state = pill_state()
+    entry = state["entries"].get(str(entry_id))
+    pill = state["pill"]
+    return entry is not None and pill is not None and abs(pill[0] - (entry[0] + 1)) < 0.6 and abs(pill[2] - (entry[2] - 2)) < 0.6
+
+
+hypr = QQmlComponent(engine)
+hypr.setData(b"import QtQuick; import Quickshell.Hyprland; QtObject { property var hypr: Hyprland }", QUrl())
+hypr_window = hypr.create()
+hypr.setParent(engine)
+hypr_window.setParent(engine)
+check(hypr_window is not None, "the workspace probe loads " + hypr.errorString())
+
+
+def focus_workspace(entry_id):
+    js(f"hypr.focusWorkspace({entry_id})", hypr_window)
+
+
+check(pill_state()["pill"] is not None and pill_tracks(1) and pill_state()["fills"]["1"] == 0,
+      "one sliding pill sits on the focused workspace instead of filling the entry")
+if harness.SHOTS:
+    bar.grabWindow().save(str(harness.SHOTS / "compact-workspace-pill-start-tom-bar.png"))
+old_x = pill_state()["pill"][0]
+target_x = pill_state()["entries"]["2"][0] + 1
+focus_workspace(2)
+mid_x = old_x
+deadline = time.monotonic() + 1.5
+while time.monotonic() < deadline:
+    QTest.qWait(10)
+    mid_x = pill_state()["pill"][0]
+    if old_x + 0.2 < mid_x < target_x - 0.2:
+        break
+if harness.SHOTS:
+    bar.grabWindow().save(str(harness.SHOTS / "compact-workspace-pill-mid-tom-bar.png"))
+check(old_x + 0.2 < mid_x < target_x - 0.2,
+      f"the workspace pill slides towards the newly focused workspace: {old_x} {mid_x} {target_x}")
+check(wait(lambda: pill_tracks(2), 2), "and reaches it")
+if harness.SHOTS:
+    bar.grabWindow().save(str(harness.SHOTS / "compact-workspace-pill-end-tom-bar.png"))
+check(pill_state()["fills"]["1"] == 0 and pill_state()["fills"]["2"] == 0,
+      "no workspace entry paints its own active pill any more")
+
+for motion in ("reduced", "none"):
+    js(f"skin.preview('appearance.motion', '{motion}')")
+    check(wait(lambda: js("skin.motion.move") is False), f"{motion} motion turns movement off")
+    focus_workspace(1)
+    QTest.qWait(25)
+    check(pill_tracks(1), f"with {motion} motion the workspace pill is on its target at once")
+    focus_workspace(2)
+    QTest.qWait(25)
+    check(pill_tracks(2), f"with {motion} motion it moves without a slide")
+js("skin.endPreview()")
+check(wait(lambda: js("skin.motion.move") is True and js("skin.motion.normal") > 0), "full motion returns")
+focus_workspace(2)
+js("workspaces.first = 4")
+check(wait(lambda: js("workspaces.entries.map(e => e.id).join()") == "2,3,4,5,6"), "the workspace window slides")
+check(wait(lambda: pill_tracks(2), 2), "and the pill follows the focused entry in the new window")
+if harness.SHOTS:
+    bar.grabWindow().save(str(harness.SHOTS / "compact-workspace-pill-window-tom-bar.png"))
+js("workspaces.first = 1")
+focus_workspace(1)
+check(wait(lambda: js("workspaces.entries.map(e => e.id).join()") == "1,2,3,4,5" and pill_tracks(1), 2),
+      "the workspace window and pill return")
 probe = QQmlComponent(engine)
 probe.setData(b"import QtQuick; import Quickshell.Hyprland; QtObject { property var done: Hyprland.dispatched }", QUrl())
 requests = probe.create()
@@ -68,6 +164,9 @@ check(item("bar-layout", "item.short") == "A" and item("bar-layout", "item.fille
       and "English (US)" in item("bar-layout", "String(item.Accessible.name)"),
       "the input source is a filled letter badge naming the current source")
 check(item("bar-updates", "1") is None and item("bar-microphone", "1") is None, "items with nothing to say take no room")
+battery_glyph = search(bar, "item.objectName === 'bar-battery'",
+                       "JSON.stringify([item.glyphSize, (function(){var out=[];(function w(i){if(i.paths && i.visible)out.push(i.size);for(var k=0;k<i.children.length;k++)w(i.children[k])})(item);return out})()])")
+check(json.loads(battery_glyph) == [19, [19]], f"the battery glyph is larger than the other bar glyphs: {battery_glyph}")
 
 BAR_GEOMETRY = """(function() {
   function find(item, name) {
@@ -76,36 +175,53 @@ BAR_GEOMETRY = """(function() {
     for (var i = 0; i < item.children.length; i++) { var found = find(item.children[i], name); if (found) return found }
     return null
   }
-  var result = { gaps: [], outer: [], items: [] }
-  ;["bar-start", "bar-end"].forEach(function(groupName) {
-    var group = find(contentItem, groupName)
-    if (!group) return
-    var items = []
-    for (var i = 0; i < group.children.length; i++) {
+  function bounds(item, pad) {
+    var at = item.mapToItem(null, 0, 0)
+    return { left: at.x + pad, right: at.x + item.width - pad }
+  }
+  function collect(item, out) {
+    if (!item.visible || item.opacity === 0) return
+    if (item.objectName === "input-source-badge" || item.objectName === "tray-icon") {
+      out.push(bounds(item, 0)); return
+    }
+    if (typeof item.objectName === "string" && item.objectName.indexOf("workspace-") === 0
+        && item.objectName !== "workspace-pill" && item.objectName !== "workspace-used") {
+      out.push(bounds(item, skin.space.s)); return
+    }
+    if (item.padding !== undefined && item.quiet !== undefined) {
+      out.push(bounds(item, item.padding)); return
+    }
+    for (var i = 0; i < item.children.length; i++) collect(item.children[i], out)
+  }
+  var groups = {}
+  ;["bar-start", "bar-center", "bar-end"].forEach(function(groupName) {
+    var group = find(contentItem, groupName), items = []
+    if (group) for (var i = 0; i < group.children.length; i++) {
       var slot = group.children[i]
       if (!slot.visible) continue
       var target = slot.item
       if (!target || !target.visible) continue
-      var at = target.mapToItem(null, 0, 0)
-      var pad = target.spacing !== undefined ? skin.space.s : target.padding !== undefined ? target.padding : skin.space.s
-      items.push({ left: at.x + pad, right: at.x + target.width - pad })
+      collect(target, items)
     }
     items.sort(function(a, b) { return a.left - b.left })
+    groups[groupName] = items
+  })
+  var result = { gaps: [], outer: [], items: [] }
+  ;["bar-start", "bar-center", "bar-end"].forEach(function(groupName) {
+    var items = groups[groupName]
     for (var j = 1; j < items.length; j++) result.gaps.push(Math.round((items[j].left - items[j - 1].right) * 100) / 100)
     result.items = result.items.concat(items)
   })
-  result.items.sort(function(a, b) { return a.left - b.left })
-  if (result.items.length > 0) {
-    result.outer = [Math.round(result.items[0].left * 100) / 100,
-      Math.round((contentItem.width - result.items[result.items.length - 1].right) * 100) / 100]
-  }
+  var start = groups["bar-start"], end = groups["bar-end"]
+  if (start.length > 0) result.outer.push(Math.round(start[0].left * 100) / 100)
+  if (end.length > 0) result.outer.push(Math.round((contentItem.width - end[end.length - 1].right) * 100) / 100)
   return JSON.stringify(result)
 })()"""
 space = js("skin.space.s") * 2 + js("skin.space.xs")
 geom = json.loads(js(BAR_GEOMETRY, bar))
 check(len(geom["gaps"]) >= 4 and all(abs(gap - space) < 1 for gap in geom["gaps"])
-      and all(abs(edge - space) < 1 for edge in geom["outer"]),
-      f"compact: bar content gaps and outer paddings match {space}: {geom['gaps']} {geom['outer']}")
+      and len(geom["outer"]) == 2 and all(abs(edge - space) < 1 for edge in geom["outer"]),
+      f"compact: visual bar content gaps and outer paddings match {space}: {geom['gaps']} {geom['outer']}")
 workspaces = json.loads(js("""(function() {
   function find(item, name) { if (!item.visible) return null; if (item.objectName === name) return item; for (var i = 0; i < item.children.length; i++) { var found = find(item.children[i], name); if (found) return found } return null }
   var row = find(contentItem, 'bar-workspaces'), out = []
@@ -115,13 +231,17 @@ workspaces = json.loads(js("""(function() {
     ;(function walk(part) { if (part.font !== undefined && part.text !== undefined && part.text !== "") label = part; for (var n = 0; n < part.children.length; n++) walk(part.children[n]) })(entry)
     if (!label) continue
     var at = label.mapToItem(null, 0, 0)
-    out.push([at.x, at.x + label.contentWidth, entry.width])
+    var entryAt = entry.mapToItem(null, 0, 0)
+    out.push([at.x, at.x + label.contentWidth, entry.width, entryAt.x])
   }
   return JSON.stringify(out)
 })()""", bar))
 gaps = [round(workspaces[i][0] - workspaces[i - 1][1], 2) for i in range(1, len(workspaces))]
-check(len(gaps) >= 2 and all(8 <= gap < space for gap in gaps),
-      f"compact: workspace letters group tighter than the bar spacing: {gaps}")
+boxes = [[entry[3] + js("skin.space.s"), entry[3] + entry[2] - js("skin.space.s")] for entry in workspaces]
+box_gaps = [round(boxes[i][0] - boxes[i - 1][1], 2) for i in range(1, len(boxes))]
+check(len(gaps) >= 2 and all(abs(gap - space) < 1.5 for gap in gaps)
+      and all(abs(gap - space) < 0.5 for gap in box_gaps),
+      f"compact: workspace content uses the same bar gap {space}: {gaps} {box_gaps}")
 check(all(entry[2] - (entry[1] - entry[0]) >= 14 for entry in workspaces),
       f"compact: the active workspace pill has breathing room: {workspaces}")
 js("audio.toggleInputMuted()")
@@ -129,6 +249,13 @@ check(wait(lambda: item("bar-microphone", "true") is not None), "a muted microph
 geom = json.loads(js(BAR_GEOMETRY, bar))
 check(all(abs(gap - space) < 1 for gap in geom["gaps"]) and all(abs(edge - space) < 1 for edge in geom["outer"]),
       f"compact: a dynamic item keeps the same spacing: {geom['gaps']} {geom['outer']}")
+tom("settings", "set", "appearance.menu-bar-battery-percent", "true")
+check(wait(lambda: js("config.user.menuBarBatteryPercent") is True), "the battery percentage can be shown")
+geom = json.loads(js(BAR_GEOMETRY, bar))
+check(all(abs(gap - space) < 1 for gap in geom["gaps"]) and all(abs(edge - space) < 1 for edge in geom["outer"]),
+      f"compact: the battery label keeps the same spacing: {geom['gaps']} {geom['outer']}")
+tom("settings", "reset", "appearance.menu-bar-battery-percent")
+check(wait(lambda: js("config.user.menuBarBatteryPercent") is False), "and hides again")
 js("audio.toggleInputMuted()")
 check(wait(lambda: item("bar-microphone", "true") is None), "and leaves without a gap")
 

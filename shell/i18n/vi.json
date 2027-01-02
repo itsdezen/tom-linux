@@ -1069,7 +1069,7 @@
     "shell.settings.setting.dock.icon-size.title": "Kích thước biểu tượng dock",
     "shell.settings.setting.dock.magnification.summary": "100% giữ nguyên kích thước.",
     "shell.settings.setting.dock.magnification.title": "Phóng to biểu tượng dưới con trỏ",
-    "shell.settings.setting.dock.pinned.default_label": "Tệp, trình duyệt và terminal",
+    "shell.settings.setting.dock.pinned.default_label": "Tệp, Cài đặt, terminal và trình duyệt",
     "shell.settings.setting.dock.pinned.summary": "Nhấp chuột phải vào ứng dụng trong dock để ghim hoặc bỏ ghim.",
     "shell.settings.setting.dock.pinned.title": "Ứng dụng ghim",
     "shell.settings.setting.dock.position.title": "Vị trí dock",
