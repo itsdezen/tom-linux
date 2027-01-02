@@ -104,6 +104,7 @@ ShellRoot {
     if (requestKind === "systemd") {
       // The systemd bridge waits for this file and sends the password to
       // systemd-cryptsetup; a wrong password comes back as a new request id.
+      root.message = ""
       answerFile.setText("id=" + requestId + "\npassword=" + secret + "\n")
       return
     }
@@ -127,6 +128,7 @@ ShellRoot {
     if (unlock.running) return
     submittedId = id
     password.clear()
+    if (requestKind === "systemd") root.message = ""
     phase = "progress"
     settle()
   }

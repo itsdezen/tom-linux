@@ -341,6 +341,13 @@ else
     fail "splash QML render test failed"
   fi
   pass "splash QML renders the black/white mark and thin rounded loader"
+  if ! env PYTHONDONTWRITEBYTECODE=1 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
+      "$PYTHON" -B "$PROJECT_ROOT/packages/tom-splash/tests/shell.py" "$PROJECT_ROOT" "$TMP" \
+      >"$TMP/splash-shell.log" 2>&1; then
+    cat "$TMP/splash-shell.log" >&2
+    fail "splash QML shell state test failed"
+  fi
+  pass "splash QML clears the systemd prompt on progress and restores it on retry"
 fi
 
 # --- systemd ask-password Plymouth protocol bridge ----------------------------
