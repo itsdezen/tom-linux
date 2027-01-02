@@ -1,6 +1,6 @@
 {
   "name": "tom-settings",
-  "pkgrel": 1,
+  "pkgrel": 2,
   "description": "Tom Settings app and plain-file settings engine",
   "url": "https://github.com/itsdezen/tom-linux",
   "arch": [

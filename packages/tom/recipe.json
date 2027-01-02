@@ -1,6 +1,6 @@
 {
   "name": "tom",
-  "pkgrel": 4,
+  "pkgrel": 5,
   "description": "Tom runtime: command router, module engine, package helpers, catalog, release and build tools",
   "url": "https://github.com/itsdezen/tom-linux",
   "arch": [

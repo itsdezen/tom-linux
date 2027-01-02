@@ -1,6 +1,6 @@
 {
   "name": "tom-hw",
-  "pkgrel": 1,
+  "pkgrel": 2,
   "description": "Tom universal hardware detection layer, leaves, deferred provisioning and audio helpers",
   "url": "https://github.com/itsdezen/tom-linux",
   "arch": [
