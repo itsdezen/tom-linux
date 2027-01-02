@@ -299,7 +299,7 @@ removed = ("appearance.roundness", "appearance.radius.window", "appearance.radiu
            "appearance.radius.control", "appearance.radius.dock", "appearance.transparency",
            "appearance.blur", "appearance.shadows", "appearance.motion")
 check(all(key not in page_keys for key in removed), "Shape and Effects controls are gone")
-check(js("skin.radius.window") == 22 and js("skin.radius.panel") == 22 and js("skin.radius.dock") == 26,
+check(js("skin.radius.window") == 14 and js("skin.radius.panel") == 14 and js("skin.radius.dock") == 18,
       "the fixed default corners apply")
 check(json.loads(SKIN.read_text())["window"]["border"] == 0, "windows are borderless")
 before = SKIN.read_text()

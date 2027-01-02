@@ -24,7 +24,7 @@ Row {
     var next = popup === app ? second : first
     if (!next.visible) return
     popup.close()
-    next.popup.toggle()
+    next.popup.toggle(true)
   }
 
   Entry {

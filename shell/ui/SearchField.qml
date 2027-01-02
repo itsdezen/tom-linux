@@ -26,7 +26,9 @@ Rectangle {
 
   onActiveFocusChanged: if (activeFocus && !input.activeFocus) input.forceActiveFocus()
   implicitHeight: Math.max(large ? 56 : 32, input.implicitHeight + shell.skin.space.s * 2)
-  radius: large ? Math.round(height * 0.42) : shell.skin.radius.field
+  // A large field nests inside its panel, keeping the panel's curve inset by
+  // the small spacing instead of turning into a capsule of its own.
+  radius: large ? Math.min(shell.skin.inner(shell.skin.radius.panel, shell.skin.space.xs), height / 2) : shell.skin.radius.field
   color: framed ? Qt.alpha(shell.theme.colors.foreground, shell.theme.mode === "light" ? 0.06 : 0.08) : "transparent"
   border.width: framed && focusRing && input.activeFocus ? 1 : 0
   border.color: shell.theme.colors.accent

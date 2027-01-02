@@ -39,9 +39,9 @@
     "mono_size": 11
   },
   "geometry": {
-    "radius_small": 10,
-    "radius": 22,
-    "radius_large": 26,
+    "radius_small": 8,
+    "radius": 14,
+    "radius_large": 18,
     "border_width": 0,
     "spacing": 8
   },

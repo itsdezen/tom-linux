@@ -57,7 +57,7 @@ PopupWindow {
 
   Rectangle {
     anchors.fill: parent
-    radius: root.shell.skin.radius.badge
+    radius: root.shell.skin.radius.control
     color: root.shell.theme.colors.surface_raised
     Accessible.role: Accessible.ToolTip
     Accessible.name: root.text

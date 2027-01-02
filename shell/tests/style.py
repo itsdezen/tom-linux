@@ -151,6 +151,19 @@ check(order() == ["files", "launcher", "tom-settings", "foot", "web", "line", "d
       "the dock has Files, the launcher, Settings, terminal and browser, a divider, Downloads and Trash")
 check(search(dock, named("dock-line"), "true") is not None, "the divider between apps and places is drawn")
 
+# Concentric corners: the shelf and its tiles share one curve.
+shelf_radius = search(dock, named("dock-shelf"), "item.radius")
+dock_tile_radius = search(dock, named("app-icon-tile") + " && item.visible", "item.radius")
+dock_button_radius = search(dock, named("dock-web"), "item.radius")
+dock_pad = js("skin.space.s")
+check(shelf_radius is not None and dock_tile_radius is not None
+      and abs(shelf_radius - (dock_tile_radius + dock_pad)) <= 0.5,
+      f"the dock shelf is concentric with its tiles: {shelf_radius} vs {dock_tile_radius} + {dock_pad}")
+check(dock_button_radius is not None and abs(dock_button_radius - js("skin.inner(skin.radius.dock, skin.space.s)")) < 0.01,
+      f"the dock tile button follows the shelf inset: {dock_button_radius}")
+check(js("skin.radius.dock <= 18 && skin.radius.panel <= 14 && skin.radius.menu <= 12 && skin.radius.card <= 10"),
+      "the default surface corners stay restrained")
+
 # --- one tile for every dock icon ------------------------------------------------
 app_tile = search(dock, named("app-icon-tile") + " && item.visible",
                   "JSON.stringify([item.width, item.height, item.radius, String(item.color)])")
@@ -300,13 +313,50 @@ js("surfaces.open('launcher', null)")
 check(js("surfaces.current") == "launcher", "the launcher opens the app grid")
 QTest.qWait(100)
 grid = panel("launcher")
+QTest.mouseMove(grid, QPoint(2, 2))
+QTest.qWait(40)
 pages = lambda what: js(f"(function look(item) {{ if (item.pageCount !== undefined) return item.{what}; for (var i = 0; i < item.children.length; i++) {{ var found = look(item.children[i]); if (found !== null) return found }} return null }})(contentItem)", grid)
+CELLS = """(function all(item) {
+  if (!item.visible) return []
+  var found = item.objectName && item.objectName.indexOf("app-") === 0 && item.position !== undefined
+    && item.highlighted !== undefined && item.width > 0
+    ? [[item.objectName, item.position, item.highlighted, item.border.width, String(item.color)]] : []
+  for (var i = 0; i < item.children.length; i++) found = found.concat(all(item.children[i]))
+  return found
+})(contentItem)"""
+cells = lambda: js(CELLS, grid)
 per_page = pages("columns") * pages("rows")
 check(pages("pageCount") == -(-44 // per_page) > 1, "in pages")
 grid_ids = pages("apps.map(a => a.id)")
 check("editor" not in grid_ids and "monitor" not in grid_ids
       and {"files", "web", "foot", "tom-settings", "app1"} <= set(grid_ids),
       "the launcher grid shows its everyday apps only")
+panel_radius = search(grid, named("launcher-panel"), "item.radius")
+field_radius = search(grid, named("app-search"), "item.radius")
+check(panel_radius == js("skin.radius.panel") and field_radius == js("skin.inner(skin.radius.panel, skin.space.xs)")
+      and field_radius < panel_radius,
+      f"the launcher field nests concentrically inside its panel: {field_radius} in {panel_radius}")
+opened_cells = cells()
+first_cell = min(opened_cells, key=lambda cell: cell[1]) if opened_cells else None
+check(opened_cells and all(not cell[2] for cell in opened_cells),
+      f"no launcher cell is highlighted on open: {opened_cells[:4]}")
+check(first_cell and first_cell[3] == 0 and first_cell[4] in ("#00000000", "transparent"),
+      f"the first cell has a normal border and fill on open: {first_cell}")
+key(Qt.Key.Key_Right)
+QTest.qWait(40)
+chosen = [cell for cell in cells() if cell[2]]
+check(pages("selected") == 1 and len(chosen) == 1 and chosen[0][1] == 1,
+      f"an arrow key highlights the next cell: {chosen}")
+key(None, "files")
+QTest.qWait(40)
+typed = cells()
+check(pages("selected") == 0 and typed and all(not cell[2] for cell in typed),
+      f"typing resets the highlight: {typed[:4]}")
+for _ in range(5):
+    key(Qt.Key.Key_Backspace)
+QTest.qWait(40)
+check(pages("apps.length") == 44 and all(not cell[2] for cell in cells()),
+      "clearing the query keeps the highlight hidden")
 key(None, "monitor")
 QTest.qWait(40)
 check(pages("apps.length") == 0, "the launcher search leaves terminal tools out too")
@@ -538,6 +588,12 @@ QTest.mouseMove(dock, QPoint(4, 2))
 # --- menus of the bar ----------------------------------------------------------------
 press(bar, named("bar-app"))
 check(rows()[0] == "New Window" and rows()[-1] == "Quit" and "Hide Others" in rows(), f"the app has a menu: {rows()}")
+menu_radius = search(popup(), "item.floating === true", "item.radius")
+row_radius = search(popup(), "item.entry && item.entry.title === 'New Window' && item.radius !== undefined", "item.radius")
+menu_pad = js("pad", popup())
+check(menu_radius == js("skin.radius.menu") and row_radius == js("skin.radius.item")
+      and menu_pad is not None and abs(menu_radius - (row_radius + menu_pad)) <= 0.5,
+      f"the popup menu and its rows are concentric: {menu_radius} vs {row_radius} + {menu_pad}")
 hung = js("[anchor.rect.y, anchor.rect.height]", popup())
 check(hung == [0, tall] and pill()[4] == pill()[3] / 2, f"at the edge of the bar, and its name on a pill: {hung}")
 picture("app-menu-active")
@@ -574,6 +630,12 @@ press(panel("notification-center"), named("do-not-disturb"))
 js("surfaces.open('action-center', null)")
 QTest.qWait(80)
 picture("control-center")
+center = panel("action-center")
+center_panel_radius = search(center, named("panel-host"), "item.radius")
+center_tile_radius = search(center, "item.objectName && item.objectName.indexOf('tile-') === 0 && item.radius !== undefined", "item.radius")
+check(center_panel_radius == js("skin.radius.panel") and center_tile_radius == js("skin.radius.card")
+      and center_tile_radius < center_panel_radius,
+      f"the Action Center tiles nest inside the panel: {center_tile_radius} in {center_panel_radius}")
 dark = js("theme.mode") == "dark"
 press(panel("action-center"), named("tile-Dark Mode"))
 check(quickshell.commands[-1][1:] == ["settings", "set", "appearance.mode", "light" if dark else "dark"], "a tile changes between the light and the dark theme")
@@ -634,6 +696,10 @@ QTest.qWait(200)
 wait(lambda: js("settings.reading !== null && !settings.busy"))
 window = next(w for w in panels() if w.title() == "Settings")
 picture("window-no-custom-titlebar")
+settings_field_radius = search(window, named("settings-search"), "item.radius")
+settings_group_radius = search(window, f"item.clip === true && item.color !== undefined && Math.abs(item.radius - {js('skin.radius.card')}) < 0.01", "item.radius")
+check(settings_field_radius == js("skin.radius.field") and settings_group_radius == js("skin.radius.card"),
+      f"Settings pairs card and field corners: card {settings_group_radius}, field {settings_field_radius}")
 check(search(window, "item.objectName && item.objectName.indexOf('chr' + 'ome-') === 0", "true") is None,
       "Tom's windows have no title-bar buttons")
 QTest.mouseClick(window, Qt.MouseButton.RightButton, Qt.KeyboardModifier.NoModifier, QPoint(window.width() // 2, 8))

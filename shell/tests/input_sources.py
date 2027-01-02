@@ -160,6 +160,13 @@ def check_badge(short, filled):
 check(harness.search(bar, "item.objectName === 'bar-input-source'", "true") is True,
       "the input source keeps its wrapper name")
 layout = harness.search(bar, "item.objectName === 'bar-layout'", "item.mapToItem(null, item.width / 2, item.height / 2)").toPoint()
+
+
+def input_focus():
+    return json.loads(harness.search(bar, "item.objectName === 'bar-layout'",
+                                     "JSON.stringify([item.activeFocus, item.border.width])"))
+
+
 check_badge("A", True)
 glyph_y = harness.search(bar, "item.paths !== undefined && String(item.name).indexOf('battery-') === 0",
                         "item.mapToItem(null, 0, item.height / 2).y")
@@ -180,6 +187,8 @@ check(any("Vietnamese (Telex)" in (title or "") for title in entries) and any("E
 harness.click(menu, "item.entry && item.entry.title === 'English (US)'")
 QTest.qWait(100)
 check(js("inputSources.current") == "keyboard-us", "choosing the already checked source does nothing")
+check(wait(lambda: "popup" not in names()) and input_focus() == [False, 0],
+      f"a pointer-opened input menu leaves no focus ring on its opener: {input_focus()}")
 QTest.mouseClick(bar, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, layout)
 QTest.qWait(80)
 menu = next((w for w in panels() if name(w) == "popup"), None)
@@ -189,8 +198,31 @@ check(wait(lambda: badge_state()[0][0] == "VI"), "the icon follows the active so
 check_badge("VI", False)
 vi_geometry = badge_geometry()
 check_badge_geometry("VI", False, vi_geometry, a_geometry)
+check(wait(lambda: "popup" not in names()) and input_focus() == [False, 0],
+      f"choosing from the pointer-opened menu leaves no ring on the badge: {input_focus()}")
 shoot("input-source-badge-VI")
 shoot("input-sources-menu")
+
+# keyboard opens the menu and gets the focus ring back afterwards
+bar.requestActivate()
+check(wait(lambda: bar.isActive()), "the bar can take the keyboard")
+check(harness.search(bar, "item.objectName === 'bar-layout'", "(item.forceActiveFocus(), item.activeFocus)") is True,
+      "the input source can take the keyboard")
+QTest.qWait(40)
+check(input_focus() == [True, 1], f"a keyboard-focused input source shows its ring: {input_focus()}")
+QTest.keyClick(bar, Qt.Key.Key_Return)
+QTest.qWait(80)
+menu = next((w for w in panels() if name(w) == "popup"), None)
+check(menu is not None, "Return opens the input-source menu from the keyboard")
+if menu:
+    QTest.keyClick(menu, Qt.Key.Key_Escape)
+    QTest.qWait(100)
+check(wait(lambda: "popup" not in names()), "Escape closes the keyboard-opened menu")
+# The compositor hands the keyboard back to the bar after the popup closes.
+bar.requestActivate()
+check(wait(lambda: bar.isActive()), "the bar takes the keyboard again")
+check(wait(lambda: input_focus() == [True, 1]), f"focus returns to the input source with its ring: {input_focus()}")
+harness.search(bar, "item.objectName === 'bar-layout'", "(item.focus = false, true)")
 
 # right click toggles to the next source
 QTest.mouseClick(bar, Qt.MouseButton.RightButton, Qt.KeyboardModifier.NoModifier, layout)

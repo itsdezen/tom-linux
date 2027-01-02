@@ -227,16 +227,20 @@ part_appearance() {
   settings reset appearance.accent >/dev/null
   assert_eq "$("$PROJECT_ROOT/bin/tom" theme apply --dry-run)" "no changes" "settings and tom theme agree"
 
-  # The menu bar background lives in shell.json; why off by default clears its surface and blur.
+  # The menu bar background lives in shell.json; off by default clears its surface
+  # while keeping blur for its popups.
   settings set appearance.style sleek >/dev/null
   assert_eq "$(settings get appearance.menu-bar-background)" false "the menu bar is clear by default"
   assert_eq "$(jq -c '[.source.effects.menu_bar_background, .material.bar.opacity, .material.bar.blur]' "$CURRENT/style/skin.json")" \
     '[false,0,false]' "the default bar has no material"
-  assert_not_contains "$(cat "$CURRENT/style/hyprland.lua")" 'namespace = "^tom-bar$"' "and no bar blur rule"
+  bar_rule=$(grep -F 'namespace = "^tom-bar$"' "$CURRENT/style/hyprland.lua")
+  assert_contains "$bar_rule" 'blur_popups = true' "the default bar's popups keep blur"
+  assert_not_contains "$bar_rule" 'blur = true' "and its surface stays clear"
   settings set appearance.menu-bar-background true >/dev/null
   assert_eq "$(jq -c '.appearance.menu_bar_background' "$CONFIG/shell.json")" true "the menu bar background is stored in shell.json"
   assert_eq "$(jq -c '[.source.effects.menu_bar_background, .material.bar.blur]' "$CURRENT/style/skin.json")" '[true,true]' "on brings the bar back"
-  assert_contains "$(cat "$CURRENT/style/hyprland.lua")" 'namespace = "^tom-bar$"' "and its blur rule"
+  bar_rule=$(grep -F 'namespace = "^tom-bar$"' "$CURRENT/style/hyprland.lua")
+  assert_contains "$bar_rule" 'blur = true, blur_popups = true' "and its surface and popup blur rule"
   assert_contains "$(cat "$CURRENT/style/hyprland.lua")" 'namespace = "^tom-dock$"' "while the dock keeps its blur"
   settings reset appearance.menu-bar-background >/dev/null
   assert_eq "$(settings get appearance.menu-bar-background)" false "reset returns to the clear default"
@@ -265,12 +269,12 @@ appearance.motion
 KEYS
   "$PROJECT_ROOT/bin/tom" theme apply >/dev/null
   assert_eq "$(jq -c '[.radius.window, .radius.panel, .radius.control, .radius.dock]' "$skin")" \
-    '[22,22,10,26]' "fixed default radii"
+    '[14,14,8,18]' "fixed default radii"
   assert_eq "$(jq -c '[.source.effects.transparency, .source.effects.blur, .source.effects.shadows, .source.effects.motion]' "$skin")" \
     '[true,true,true,"full"]' "fixed selective glass and motion"
   assert_eq "$(jq -c '[.material.bar.blur, .material.panel.blur, .material.dock.blur]' "$skin")" \
     '[false,true,true]' "selective glass stays on floating layers, and the bar is clear by default"
-  assert_contains "$(cat "$lua")" "rounding = 22" "Hyprland follows the fixed corners"
+  assert_contains "$(cat "$lua")" "rounding = 14" "Hyprland follows the fixed corners"
   assert_contains "$(cat "$lua")" "border_size = 0" "Hyprland windows are borderless"
   assert_contains "$(cat "$lua")" "blur = { enabled = true }" "selective glass reaches Hyprland"
   assert_eq "$(settings get appearance.mode) $(settings get appearance.accent) $(settings get appearance.menu-bar-background)" \
