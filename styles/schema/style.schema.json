@@ -45,7 +45,7 @@
             "position": { "type": "string", "enum": ["bottom", "left", "right"] },
             "autohide": { "type": "boolean" },
             "icon_size": { "type": "integer", "description": "16 to 128 px." },
-            "launcher": { "type": "string", "enum": ["start", "end", "off"], "description": "Where the button of the app grid sits: start is left, or top of a vertical dock." },
+            "launcher": { "type": "string", "enum": ["start", "after-first", "end", "off"], "description": "Where the button of the app grid sits: start is left, or top of a vertical dock; after-first puts it after the first pinned app." },
             "magnification": { "type": "integer", "description": "How large an icon under the pointer gets, 100 to 200 percent." },
             "indicator": { "type": "string", "enum": ["dot", "line"], "description": "Mark of a running app." }
           }

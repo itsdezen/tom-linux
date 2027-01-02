@@ -35,7 +35,7 @@ Welcome opens on first login and can be reopened with `tom welcome` or `tom welc
 
 ## Shell, styles and themes
 
-Tom has one fixed default desktop interface over Hyprland and Quickshell; there is no style picker. Light/Dark, accent and glass intensity can change live. The top bar is transparent by default (with an optional Menu bar background setting), with a compact input-source badge, a level-and-charge battery icon (Appearance can show the battery percentage beside it), and tight workspace pills; its items share even spacing and outer padding. The launcher is a compact centered floating panel with a flat, filled search field and grouped results for Spotlight-style search. The dock hides by default and slides away at its screen edge; it starts with the Launchpad button, keeps pinned apps followed by other running apps, and puts only Downloads (a folder with a download arrow) and Trash after its single divider, all on the same rounded tiles as app icons. `tom style ...` remains as a compatibility CLI for legacy config values.
+Tom has one fixed default desktop interface over Hyprland and Quickshell; there is no style picker. Light/Dark, accent and glass intensity can change live. The top bar is transparent by default (with an optional Menu bar background setting), with a balanced input-source badge (filled rounded square for one-letter layouts, outlined rounded rectangle for two-letter codes; Fcitx5's own tray icon is hidden), a level-and-charge battery icon sized like the other bar glyphs (Appearance can show the battery percentage beside it), and one sliding workspace pill; every visible item uses the same gaps and outer padding. The launcher is a compact centered floating panel with a flat, filled search field and grouped results for Spotlight-style search; its grid shows everyday installed apps only, leaving terminal tools, editors, file-type viewers/archivers and configuration utilities to other surfaces while global Search and file choices keep them. The dock hides by default and slides away at its screen edge; its default order is Files, Launchpad, Settings, the terminal and the browser (the launcher sits between the first pinned app and the rest), followed by other running apps, then only Downloads (a folder with a download arrow) and Trash after its single divider, all on the same rounded tiles as app icons. `tom style ...` remains as a compatibility CLI for legacy config values.
 
 ### Themes and cursor
 
@@ -51,7 +51,7 @@ Files (Nautilus) starts with sidebar shortcuts from the XDG user folders: Deskto
 
 ## Apps, catalog and modules
 
-- **No ghost apps**: launchers show only real installed `.desktop` entries.
+- **No ghost apps**: launchers show only real installed `.desktop` entries; the main app grid shows everyday apps and leaves tools and configuration utilities out while Search still finds them.
 - `tom catalog`, `tom app search`, `tom catalog install|remove`, `tom catalog plan` and `tom catalog status` manage optional apps from `catalog/index.json`.
 - `tom modules list|plan|add|remove|apply` manages the 18 optional modules (for example `containers-podman`, `gaming`); unsupported architectures show as Unavailable.
 - Module engine commands: `tom module list|show|plan|add|remove|apply`. Changes requiring admin use polkit; destructive actions confirm and list what changes.

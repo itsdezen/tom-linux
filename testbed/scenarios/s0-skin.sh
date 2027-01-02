@@ -25,7 +25,7 @@ structure='{layout, size: .tokens.size, move: .tokens.motion.move, window: (.win
 assert_eq "$(jq -S "$structure" styles/classic/style.json)" "$(jq -S "$structure" styles/sleek/style.json)" "the styles have the same structure"
 assert_eq "$(jq -c '[.tokens.radius, .tokens.transparency, .tokens.opacity, .window.border]' styles/classic/style.json)" \
   "$(jq -c '[.tokens.radius, .tokens.transparency, .tokens.opacity, .window.border]' styles/sleek/style.json)" "and share the fixed default skin"
-assert_eq "$(jq -c '[.layout.dock.enabled, .layout.launcher]' styles/classic/style.json)" '[true,"grid"]' "and it is the expected one"
+assert_eq "$(jq -c '[.layout.dock.enabled, .layout.dock.launcher, .layout.launcher]' styles/classic/style.json)" '[true,"after-first","grid"]' "and it is the expected one"
 
 # --- both resolvers, over every style, theme and a table of choices -----------
 cases=(
@@ -215,6 +215,7 @@ jq 'del(.tokens, .layout.search, .layout.notifications, .layout.dock.launcher, .
 TOM_STYLES_DIR="$TMP/styles" tom style set older >/dev/null
 assert_eq "$(jq -c '[.radius.window, .radius.pill, .layout.search.position, .layout.notifications.center]' "$CURRENT/skin.json")" \
   '[0,false,"upper","panel"]' "an older style keeps its meaning"
+assert_eq "$(jq -r .layout.dock.launcher "$CURRENT/skin.json")" "after-first" "an older style gets the default launcher position"
 jq '.window.rounding = "theme"' "$TMP/styles/older/style.json" >"$TMP/new.json" && mv "$TMP/new.json" "$TMP/styles/older/style.json"
 TOM_STYLES_DIR="$TMP/styles" tom style set older >/dev/null
 assert_eq "$(jq -c '.radius | [.window, .control, .dock]' "$CURRENT/skin.json")" \

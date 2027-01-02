@@ -925,7 +925,7 @@
       ],
       "type": "list",
       "default": null,
-      "default_label": "Files, browser and terminal",
+      "default_label": "Files, Settings, terminal and browser",
       "store": {
         "format": "json",
         "file": "shell.json",

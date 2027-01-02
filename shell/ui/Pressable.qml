@@ -11,6 +11,9 @@ Rectangle {
   // A quiet neutral wash over whatever the control rests on.
   property color hoverColor: idleColor.a === 0 ? Qt.alpha(shell.theme.colors.foreground, 0.08)
     : Qt.tint(idleColor, Qt.alpha(shell.theme.colors.foreground, 0.08))
+  // Some targets, such as dock icons, carry their own tile and never paint a
+  // background or press wash of their own.
+  property bool showBackground: true
   // For the bar: a pill that shows the bar through while it is active, and looks the
   // same under the pointer.
   property bool quiet: false
@@ -43,7 +46,7 @@ Rectangle {
   }
 
   radius: quiet ? shell.skin.pill(height) : shell.skin.radius.control
-  color: highlighted ? activeColor : quiet && mouse.containsPress ? shade(activeColor, 0.1) : hovered && enabled && !quiet ? mouse.containsPress ? shade(hoverColor, 0.1) : hoverColor : idleColor
+  color: !showBackground ? "transparent" : highlighted ? activeColor : quiet && mouse.containsPress ? shade(activeColor, 0.1) : hovered && enabled && !quiet ? mouse.containsPress ? shade(hoverColor, 0.1) : hoverColor : idleColor
   border.width: activeFocus ? 1 : 0
   border.color: shell.theme.colors.accent
 

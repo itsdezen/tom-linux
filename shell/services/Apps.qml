@@ -15,6 +15,9 @@ Scope {
   property bool rescan: false
 
   readonly property var list: AppModel.installed(DesktopEntries.applications.values, confirmed, config.user.hiddenApps)
+  // The everyday launcher grid leaves out terminal tools, file-type viewers,
+  // editors and configuration utilities; Search and the dock use the full list.
+  readonly property var launcherApps: AppModel.launcherApps(list)
   // Installed terminals as choices for the default terminal setting.
   readonly property var terminals: AppModel.terminals(DesktopEntries.applications.values, confirmed)
   // Installed apps for the default-app and file-association settings.

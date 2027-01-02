@@ -80,7 +80,7 @@ TOM_SKIN='
       size: ({menu: 280, panel: 380, search: 560, panel_gap: 8} + ($tokens.size | object)),
       layout: {
         bar: ({surface: "surface", floating: false} + $s.layout.bar),
-        dock: ({launcher: "off", indicator: "dot", magnification: 100, autohide: true} + $s.layout.dock),
+        dock: ({launcher: "after-first", indicator: "dot", magnification: 100, autohide: true} + $s.layout.dock),
         launcher: $s.layout.launcher,
         search: {position: ($s.layout.search.position | fallback(if $search then "upper" else "bar" end)), layout: ($s.layout.search.layout | fallback("compact"))},
         panel: ({attach: "edge"} + ($s.layout.panel | object)),

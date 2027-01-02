@@ -157,7 +157,7 @@ check(search(dock, named("dock-shelf"), "item.border.width") == 0, "the dock she
 check(search(dock, named("place-glyph-downloads"), "item.name") == "folder-download",
       "Downloads has its own folder and download glyph")
 check(search(dock, named("place-glyph-trash"), "item.name") == "trash", "Trash keeps its glyph")
-check(count(dock, "dock-launcher") == 1, "the launcher sits at the start of the dock")
+check(count(dock, "dock-launcher") == 1, "the launcher sits between the first app and the rest")
 app_tile = search(dock, named("app-icon-tile") + " && item.visible",
                   "JSON.stringify([item.width, item.height, item.radius, String(item.color)])")
 foreground = js("String(theme.colors.foreground)")
@@ -172,13 +172,27 @@ for kind, glyph_name in (("launcher", "grid"), ("downloads", "folder-download"),
           and abs(values[1] - json.loads(app_tile)[0] * 0.58) < 0.01,
           f"{kind} has a centered foreground glyph on the same tile: {values}")
 for hovered_item, tile_name in (("dock-launcher", "place-tile-launcher"), ("dock-web", "app-icon-tile")):
-    QTest.mouseMove(dock, middle(dock, named(hovered_item)))
+    spot = middle(dock, named(hovered_item))
+    QTest.mouseMove(dock, spot)
     QTest.qWait(40)
     check(search(dock, named(hovered_item), "String(item.color)") in ("#00000000", "transparent"),
           f"hovering {hovered_item} leaves its outer button transparent")
     check(search(dock, f"item.objectName === '{tile_name}' && item.visible", "String(item.color)")
           in (js("String(theme.colors.surface_raised)"),),
           f"{hovered_item} keeps its tile surface while hovered")
+    if harness.SHOTS:
+        dock.grabWindow().save(str(harness.SHOTS / f"dock-hover-{hovered_item}-tom-dock.png"))
+    QTest.mousePress(dock, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, spot)
+    QTest.qWait(40)
+    check(search(dock, named(hovered_item), "String(item.color)") in ("#00000000", "transparent"),
+          f"pressing {hovered_item} paints no outer background or pill")
+    if harness.SHOTS:
+        dock.grabWindow().save(str(harness.SHOTS / f"dock-press-{hovered_item}-tom-dock.png"))
+    check(search(dock, f"item.objectName === '{tile_name}' && item.visible", "String(item.color)")
+          in (js("String(theme.colors.surface_raised)"),),
+          f"{hovered_item} keeps its tile surface while pressed")
+    QTest.mouseRelease(dock, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, away(dock))
+    QTest.qWait(40)
 press(dock, named("dock-launcher"))
 check(js("surfaces.current") == "launcher", "the launcher button opens the app grid")
 key_window = next((w for w in panels() if name(w) == "tom-launcher"), None)

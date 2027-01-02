@@ -63,29 +63,46 @@ def bar_geometry():
         for (var i = 0; i < item.children.length; i++) { var found = find(item.children[i], name); if (found) return found }
         return null
       }
-      var result = { gaps: [], outer: [], items: [] }
-      ;["bar-start", "bar-end"].forEach(function(groupName) {
-        var group = find(contentItem, groupName)
-        if (!group) return
-        var items = []
-        for (var i = 0; i < group.children.length; i++) {
+      function bounds(item, pad) {
+        var at = item.mapToItem(null, 0, 0)
+        return { left: at.x + pad, right: at.x + item.width - pad }
+      }
+      function collect(item, out) {
+        if (!item.visible || item.opacity === 0) return
+        if (item.objectName === "input-source-badge" || item.objectName === "tray-icon") {
+          out.push(bounds(item, 0)); return
+        }
+        if (typeof item.objectName === "string" && item.objectName.indexOf("workspace-") === 0
+            && item.objectName !== "workspace-pill" && item.objectName !== "workspace-used") {
+          out.push(bounds(item, skin.space.s)); return
+        }
+        if (item.padding !== undefined && item.quiet !== undefined) {
+          out.push(bounds(item, item.padding)); return
+        }
+        for (var i = 0; i < item.children.length; i++) collect(item.children[i], out)
+      }
+      var groups = {}
+      ;["bar-start", "bar-center", "bar-end"].forEach(function(groupName) {
+        var group = find(contentItem, groupName), items = []
+        if (group) for (var i = 0; i < group.children.length; i++) {
           var slot = group.children[i]
           if (!slot.visible) continue
           var item = slot.item
           if (!item || !item.visible) continue
-          var at = item.mapToItem(null, 0, 0)
-          var pad = item.spacing !== undefined ? skin.space.s : item.padding !== undefined ? item.padding : skin.space.s
-          items.push({ name: item.objectName || ("item" + i), left: at.x + pad, right: at.x + item.width - pad, x: at.x, width: item.width })
+          collect(item, items)
         }
         items.sort(function(a, b) { return a.left - b.left })
+        groups[groupName] = items
+      })
+      var result = { gaps: [], outer: [], items: [] }
+      ;["bar-start", "bar-center", "bar-end"].forEach(function(groupName) {
+        var items = groups[groupName]
         for (var j = 1; j < items.length; j++) result.gaps.push(Math.round((items[j].left - items[j - 1].right) * 100) / 100)
         result.items = result.items.concat(items)
       })
-      result.items.sort(function(a, b) { return a.left - b.left })
-      if (result.items.length > 0) {
-        result.outer = [Math.round(result.items[0].left * 100) / 100,
-          Math.round((contentItem.width - result.items[result.items.length - 1].right) * 100) / 100]
-      }
+      var start = groups["bar-start"], end = groups["bar-end"]
+      if (start.length > 0) result.outer.push(Math.round(start[0].left * 100) / 100)
+      if (end.length > 0) result.outer.push(Math.round((contentItem.width - end[end.length - 1].right) * 100) / 100)
       return JSON.stringify(result)
     })()"""
     return json.loads(js(query, bar))
@@ -95,8 +112,8 @@ def check_bar_spacing(label):
     space = js("skin.space.s") * 2 + js("skin.space.xs")
     info = bar_geometry()
     check(len(info["gaps"]) >= 4 and all(abs(gap - space) < 1 for gap in info["gaps"])
-          and all(abs(edge - space) < 1 for edge in info["outer"]),
-          f"{label}: bar content gaps and outer paddings match {space}: {info['gaps']} {info['outer']}")
+          and len(info["outer"]) == 2 and all(abs(edge - space) < 1 for edge in info["outer"]),
+          f"{label}: visual bar content gaps and outer paddings match {space}: {info['gaps']} {info['outer']}")
 
 
 def probe(code):
@@ -114,20 +131,24 @@ check(wait(lambda: js("style.id") == STYLE and "tom-dock" in names()), f"{STYLE}
 many = probe("QtObject { Component.onCompleted: { var more = []; for (var i = 1; i <= 40; i++)"
              " more.push(DesktopEntries.entry('app' + i, 'App ' + i, 'Utility'));"
              " DesktopEntries.applications.values = DesktopEntries.applications.values.concat(more) } }")
-check(wait(lambda: js("apps.list.length") == 45), "45 apps are installed")
+check(wait(lambda: js("apps.list.length") == 46), "46 apps are installed")
+check(js("apps.launcherApps.length") == 44 and "editor" not in js("apps.launcherApps.map(a => a.id)")
+      and "monitor" not in js("apps.launcherApps.map(a => a.id)")
+      and {"files", "web", "foot", "tom-settings"} <= set(js("apps.launcherApps.map(a => a.id)")),
+      "the launcher keeps everyday apps and leaves out editors and terminal tools")
 bar, dock = panel("bar"), panel("dock")
 
 # --- dock -----------------------------------------------------------------------
 check(js("autohide", dock) is True and search(dock, named("dock-launcher"), "true") is not None,
-      "the style hides the dock until needed, with its launcher at the start")
+      "the style hides the dock until needed, with its launcher after the first app")
 tom("settings", "set", "dock.autohide", "false")
 check(wait(lambda: js("config.user.dockAutohide") is False and js("revealed", dock) is True),
       "the dock can be shown for its checks")
 ORDER = ("(function all(item) { var found = item.visible && /^dock-/.test(item.objectName) && !/shelf|mark|edge|corridor/.test(item.objectName) ? [item.objectName.slice(5)] : [];"
          " for (var i = 0; i < item.children.length; i++) found = found.concat(all(item.children[i])); return found })(contentItem)")
 order = lambda: js(ORDER, dock)
-check(order() == ["launcher", "files", "web", "foot", "line", "downloads", "trash"],
-      "the dock has the launcher, pinned apps, a divider, Downloads and Trash")
+check(order() == ["files", "launcher", "tom-settings", "foot", "web", "line", "downloads", "trash"],
+      "the dock has Files, the launcher, Settings, terminal and browser, a divider, Downloads and Trash")
 check(search(dock, named("dock-line"), "true") is not None, "the divider between apps and places is drawn")
 
 # --- one tile for every dock icon ------------------------------------------------
@@ -243,8 +264,8 @@ def drag(window, start, by):
 
 
 drag(dock, middle(dock, named("dock-files")), QPoint(130, 0))
-check(wait(lambda: js("config.user.pinned") == ["web", "foot", "files"], 3), "dragging an app changes the order")
-check(wait(lambda: order() == ["launcher", "web", "foot", "files", "line", "downloads", "trash"], 3), "which the dock keeps")
+check(wait(lambda: js("config.user.pinned") == ["tom-settings", "files", "foot", "web"], 3), "dragging an app changes the order")
+check(wait(lambda: order() == ["tom-settings", "launcher", "files", "foot", "web", "line", "downloads", "trash"], 3), "which the dock keeps")
 shelf = "item.objectName === 'dock-shelf'"
 QTest.mouseClick(dock, Qt.MouseButton.RightButton, Qt.KeyboardModifier.NoModifier,
                  search(dock, shelf, "item.mapToItem(null, 4, item.height / 2)").toPoint())
@@ -281,7 +302,17 @@ QTest.qWait(100)
 grid = panel("launcher")
 pages = lambda what: js(f"(function look(item) {{ if (item.pageCount !== undefined) return item.{what}; for (var i = 0; i < item.children.length; i++) {{ var found = look(item.children[i]); if (found !== null) return found }} return null }})(contentItem)", grid)
 per_page = pages("columns") * pages("rows")
-check(pages("pageCount") == -(-45 // per_page) > 1, "in pages")
+check(pages("pageCount") == -(-44 // per_page) > 1, "in pages")
+grid_ids = pages("apps.map(a => a.id)")
+check("editor" not in grid_ids and "monitor" not in grid_ids
+      and {"files", "web", "foot", "tom-settings", "app1"} <= set(grid_ids),
+      "the launcher grid shows its everyday apps only")
+key(None, "monitor")
+QTest.qWait(40)
+check(pages("apps.length") == 0, "the launcher search leaves terminal tools out too")
+for _ in range(7):
+    key(Qt.Key.Key_Backspace)
+check(pages("apps.length") == 44, "clearing the field brings the everyday apps back")
 picture("app-grid")
 key(Qt.Key.Key_PageDown)
 check(pages("page") == 1, "Page Down turns the page")
@@ -302,7 +333,7 @@ press(grid, named("app-app3"), Qt.MouseButton.RightButton)
 check(rows() == ["Open", "Keep in Dock"], "an app there has a menu")
 picture("app-grid-menu")
 press(popup(), "item.entry && item.entry.id === 'pin'")
-check(wait(lambda: js("config.user.pinned") == ["web", "foot", "files", "app3"], 3), "which puts it in the dock")
+check(wait(lambda: js("config.user.pinned") == ["tom-settings", "files", "foot", "web", "app3"], 3), "which puts it in the dock")
 grid.requestActivate()
 QTest.qWait(50)
 key(Qt.Key.Key_Return)
@@ -626,9 +657,9 @@ check(js("notifications.waiting") == {} and not badge("foot"), "and goes with th
 
 pinned = lambda: js("config.user.pinned")
 check(search(dock, shelf, "item.mapToItem(null, 0, 0).y >= item.height * 1.5"), "the dock's window has room to drag an app away")
-check(pinned() == ["web", "foot", "files", "app3"], "four apps are pinned")
+check(pinned() == ["tom-settings", "files", "foot", "web", "app3"], "five apps are pinned")
 drag(dock, middle(dock, named("dock-app3")), QPoint(0, -160))
-check(wait(lambda: pinned() == ["web", "foot", "files"], 3), "an app dragged off the dock leaves it")
+check(wait(lambda: pinned() == ["tom-settings", "files", "foot", "web"], 3), "an app dragged off the dock leaves it")
 js("surfaces.open('launcher', null)")
 QTest.qWait(100)
 grid = panel("launcher")
@@ -636,7 +667,7 @@ key(None, "app 4")
 QTest.qWait(60)
 start = middle(grid, named("app-app4"))
 drag(grid, start, QPoint(60, 0))
-check(pinned() == ["web", "foot", "files"], "an app dropped elsewhere in the grid stays out")
+check(pinned() == ["tom-settings", "files", "foot", "web"], "an app dropped elsewhere in the grid stays out")
 goal = QPoint(8, grid.height() - 10)
 QTest.mousePress(grid, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, start)
 for part in range(1, 11):
@@ -644,7 +675,7 @@ for part in range(1, 11):
     QTest.qWait(10)
 picture("grid-to-dock")
 QTest.mouseRelease(grid, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, goal)
-check(wait(lambda: pinned() == ["app4", "web", "foot", "files"], 3), f"dropped on the dock it is kept where it was let go: {pinned()}")
+check(wait(lambda: pinned() == ["app4", "tom-settings", "files", "foot", "web"], 3), f"dropped on the dock it is kept where it was let go: {pinned()}")
 
 opened = probe("import Quickshell.Wayland; QtObject { property var on: ToplevelManager.toplevels.values }")
 # --- Tom's own windows -----------------------------------------------------------------------------
@@ -668,14 +699,16 @@ check(js("windows.halves(windows.list[0].handle)") is True and js("windows.halve
 js("surfaces.open('dock', null)")
 QTest.qWait(60)
 focused = lambda: js("activeFocusItem ? activeFocusItem.objectName : ''", dock)
-check(focused() == "dock-launcher", f"the dock has the keyboard on the launcher: {focused()}")
+check(focused() == "dock-app4", f"the dock has the keyboard on the first item: {focused()}")
 QTest.keyClick(dock, Qt.Key.Key_Right)
 first = focused()
 QTest.keyClick(dock, Qt.Key.Key_End)
-check(first == "dock-app4" and focused() == "dock-trash", f"the arrows and End move past the line to the end places: {first} {focused()}")
-QTest.keyClick(dock, Qt.Key.Key_Left)
-QTest.keyClick(dock, Qt.Key.Key_Left)
-check(focused() == "dock-tom-settings", f"Left reaches the last app: {focused()}")
+check(first == "dock-launcher" and focused() == "dock-trash", f"the arrows and End move past the line to the end places: {first} {focused()}")
+for _ in range(5):
+    QTest.keyClick(dock, Qt.Key.Key_Left)
+check(focused() == "dock-tom-settings", f"Left reaches Settings before Files: {focused()}")
+check(search(dock, f"item.objectName === '{focused()}'", "String(item.color)") in ("#00000000", "transparent"),
+      "a focused dock icon paints no outer fill either")
 QTest.keyClick(dock, Qt.Key.Key_Up)
 QTest.qWait(80)
 check(popup() is not None and rows()[-1] == "Quit", "the arrow away from the edge opens the menu")

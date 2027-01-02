@@ -1069,7 +1069,7 @@
     "shell.settings.setting.dock.icon-size.title": "Dock icon size",
     "shell.settings.setting.dock.magnification.summary": "100% keeps their size.",
     "shell.settings.setting.dock.magnification.title": "Enlarge icons under the pointer",
-    "shell.settings.setting.dock.pinned.default_label": "Files, browser and terminal",
+    "shell.settings.setting.dock.pinned.default_label": "Files, Settings, terminal and browser",
     "shell.settings.setting.dock.pinned.summary": "Right-click an app in the dock to pin or unpin it.",
     "shell.settings.setting.dock.pinned.title": "Pinned apps",
     "shell.settings.setting.dock.position.title": "Dock position",

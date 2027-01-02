@@ -15,12 +15,14 @@ Column {
   property int limit: 8
   // Whether apps are listed before anything is typed.
   property bool listAll: false
+  // Whether apps are limited to the everyday launcher grid's entries.
+  property bool launcherOnly: false
   // How tall the results may get.
   property real maximumHeight: 420
   readonly property bool spacious: shell.skin.layout.search.layout === "spacious"
   readonly property bool searching: field.text.trim() !== ""
   readonly property var results: !searching && !listAll ? []
-    : SearchModel.results(field.text, shell.apps.list, shell.actions.leaves, AppModel.fold, limit, shell.i18n.t, {
+    : SearchModel.results(field.text, launcherOnly ? shell.apps.launcherApps : shell.apps.list, shell.actions.leaves, AppModel.fold, limit, shell.i18n.t, {
       windows: shell.windows.list, shortcuts: shell.shortcuts.localized
     })
   // Only what was typed moves the selection back; a new window title does not.

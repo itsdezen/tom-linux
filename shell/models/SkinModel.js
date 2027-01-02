@@ -40,7 +40,7 @@ var DEFAULTS = {
       start: ["menu", "app-menu"], center: [],
       end: ["workspaces", "recording", "updates", "microphone", "tray", "keyboard-layout", "battery", "bluetooth", "network", "search", "action-center", "clock"]
     },
-    dock: { enabled: true, position: "bottom", autohide: true, icon_size: 52, launcher: "start", indicator: "dot", magnification: 100 },
+    dock: { enabled: true, position: "bottom", autohide: true, icon_size: 52, launcher: "after-first", indicator: "dot", magnification: 100 },
     launcher: "grid",
     switcher: { group: "apps", show: "icons" },
     search: { position: "upper", layout: "spacious" },

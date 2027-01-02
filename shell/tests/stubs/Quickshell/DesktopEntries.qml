@@ -13,6 +13,7 @@ QtObject {
   readonly property EntryModel applications: EntryModel {
     values: [
       entry("files", "Files", "FileManager", { icon: "org.gnome.Nautilus", mimeTypes: ["inode/directory"] }),
+      entry("tom-settings", "Settings", "Settings", { icon: "tom-settings", command: ["tom-settings"] }),
       entry("web", "Web Browser", "WebBrowser", { actions: [{ id: "private", name: "New Private Window", command: ["web", "--private"] }], mimeTypes: ["text/html", "x-scheme-handler/http", "x-scheme-handler/https"] }),
       entry("foot", "Foot", "TerminalEmulator", { icon: "foot", command: ["foot"] }),
        entry("test-term", "Test Term", "TerminalEmulator", { icon: "test-term", command: ["test-term"] }),

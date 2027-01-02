@@ -100,6 +100,50 @@ def badge_state():
     return json.loads(layout_item), shape, caption
 
 
+BADGE_GEOMETRY = """(function() {
+  var badge = item, shape = null, label = null
+  ;(function walk(part) {
+    if (part.objectName === "input-source-badge-shape") shape = part
+    if (part.objectName === "input-source-badge-text") label = part
+    for (var i = 0; i < part.children.length; i++) walk(part.children[i])
+  })(badge)
+  function box(part) { var at = part.mapToItem(null, 0, 0); return [at.x, at.y, part.width, part.height] }
+  var button = badge.parent
+  return JSON.stringify({
+    badge: box(badge), shape: box(shape), radius: shape.radius, stroke: shape.border.width,
+    label: box(label), font: [label.font.pixelSize, label.font.bold],
+    buttonCenterY: button.mapToItem(null, 0, button.height / 2).y
+  })
+})()"""
+
+
+def badge_geometry():
+    return json.loads(harness.search(bar, "item.objectName === 'input-source-badge'", BADGE_GEOMETRY))
+
+
+def check_badge_geometry(short, filled, geometry, reference=None):
+    badge, shape, label = geometry["badge"], geometry["shape"], geometry["label"]
+    cx, cy = badge[0] + badge[2] / 2, badge[1] + badge[3] / 2
+    shape_cx, shape_cy = shape[0] + shape[2] / 2, shape[1] + shape[3] / 2
+    left, right = label[0] - badge[0], badge[0] + badge[2] - (label[0] + label[2])
+    check(abs(shape[0] - badge[0]) < 0.5 and abs(shape[1] - badge[1]) < 0.5 and abs(shape[2] - badge[2]) < 0.5 and abs(shape[3] - badge[3]) < 0.5,
+          f"{short}: the badge shape fills its box: {badge} {shape}")
+    check(abs(shape_cx - cx) < 0.5 and abs(shape_cy - cy) < 0.5, f"{short}: the shape is centered: {badge} {shape}")
+    check(abs(label[0] + label[2] / 2 - cx) < 0.75 and abs(label[1] + label[3] / 2 - cy) < 0.75,
+          f"{short}: the letters are optically centered: {label} in {badge}")
+    check(abs(left - right) < 0.75 and left >= 4, f"{short}: the side padding is symmetric: {left} {right}")
+    check(abs(geometry["buttonCenterY"] - cy) < 0.5, f"{short}: the badge shares the bar's vertical center")
+    if filled:
+        check(abs(badge[2] - badge[3]) < 0.5, f"{short}: a filled one-letter badge is a square: {badge}")
+    else:
+        check(badge[2] > badge[3] + 2, f"{short}: a two-letter outlined badge is a rectangle: {badge}")
+    if reference is not None:
+        check(abs(badge[3] - reference["badge"][3]) < 0.01 and abs(cy - (reference["badge"][1] + reference["badge"][3] / 2)) < 0.01,
+              f"{short}: both badges have the same height and vertical alignment")
+        check(abs(geometry["radius"] - reference["radius"]) < 0.01 and geometry["font"] == reference["font"] and geometry["font"][1] is True,
+              f"{short}: both badges share corners and font weight")
+
+
 def check_badge(short, filled):
     layout_item, shape, caption = badge_state()
     foreground = js("String(theme.colors.foreground)")
@@ -117,6 +161,13 @@ check(harness.search(bar, "item.objectName === 'bar-input-source'", "true") is T
       "the input source keeps its wrapper name")
 layout = harness.search(bar, "item.objectName === 'bar-layout'", "item.mapToItem(null, item.width / 2, item.height / 2)").toPoint()
 check_badge("A", True)
+glyph_y = harness.search(bar, "item.paths !== undefined && String(item.name).indexOf('battery-') === 0",
+                        "item.mapToItem(null, 0, item.height / 2).y")
+a_geometry = badge_geometry()
+check_badge_geometry("A", True, a_geometry)
+check(glyph_y is not None and abs((a_geometry["badge"][1] + a_geometry["badge"][3] / 2) - glyph_y) < 1,
+      f"the badge lines up with the other bar glyphs: {a_geometry['badge']} {glyph_y}")
+shoot("input-source-badge-A")
 check("English (US)" in (harness.search(bar, "item.objectName === 'bar-layout'", "String(item.Accessible.name)") or ""),
       "the badge keeps the full accessible source name")
 QTest.mouseClick(bar, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, layout)
@@ -136,6 +187,9 @@ harness.click(menu, "item.entry && item.entry.title === 'Vietnamese (Telex)'")
 check(wait(lambda: js("inputSources.current") == "unikey"), "choosing Telex makes it current")
 check(wait(lambda: badge_state()[0][0] == "VI"), "the icon follows the active source")
 check_badge("VI", False)
+vi_geometry = badge_geometry()
+check_badge_geometry("VI", False, vi_geometry, a_geometry)
+shoot("input-source-badge-VI")
 shoot("input-sources-menu")
 
 # right click toggles to the next source

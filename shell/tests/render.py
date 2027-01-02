@@ -25,8 +25,12 @@ def surfaces(style, expected):
 
 check(js("style.id") == "classic" and js("theme.id") == "tom-dark", "shipped defaults apply before any selection")
 check("Welcome to Tom" not in [w.title() for w in panels()], "a done welcome record keeps Welcome closed at login")
-check(wait(lambda: js("apps.list.length") == 5), "installed apps are listed")
+check(wait(lambda: js("apps.list.length") == 6), "installed apps are listed")
 check("ghost" not in js("apps.list.map(a => a.id)"), "an app whose program is missing is not listed")
+check(set(js("apps.launcherApps.map(a => a.id)")) == {"files", "web", "foot", "tom-settings"},
+      "the launcher lists everyday apps only, while the full list keeps every installed app")
+check(len(js("apps.list")) == 6 and js("apps.launcherApps.map(a => a.id)").count("editor") == 0,
+      "an editor and a terminal tool stay out of the launcher only")
 check(js("windows.activeName") == "Web Browser", "the active window is matched to its app")
 check(wait(lambda: js("actions.themes.length") >= 2 and js("actions.styles.length") == 2), "themes and styles are listed")
 tom("settings", "set", "dock.autohide", "false")
@@ -38,9 +42,20 @@ surfaces("classic", {name: name for name in EVERY})
 js("surfaces.open('launcher', null)")
 QTest.qWait(50)
 key(None, "monitor")
+QTest.qWait(40)
+check(js("surfaces.current") == "launcher", "the launcher search does not offer terminal tools")
+for _ in range(7):
+    key(Qt.Key.Key_Backspace)
+key(None, "files")
 key(Qt.Key.Key_Return)
-check(quickshell.commands[-1:] == [["foot", "monitor"]], "typing and Enter start a terminal app in the terminal")
+check(quickshell.commands[-1:] == [["files"]], "typing and Enter start a launcher app")
 check(js("surfaces.current") == "", "starting an app closes the launcher")
+js("surfaces.open('search', null)")
+QTest.qWait(50)
+key(None, "monitor")
+key(Qt.Key.Key_Return)
+check(quickshell.commands[-1:] == [["foot", "monitor"]], "global search still finds terminal tools and starts them in the terminal")
+check(js("surfaces.current") == "", "starting an app closes search")
 check(js("apps.launch('ghost')") is False, "a ghost app cannot be started")
 
 js("actions.run('session.shutdown')")
@@ -178,6 +193,9 @@ def pointer(window, condition, button=Qt.MouseButton.LeftButton):
 
 
 tray = "item.objectName === 'tray-sync'"
+check(search(bar, "item.objectName === 'tray-fcitx'", "true") is None,
+      "the input method's own keyboard tray item is hidden behind the input-source badge")
+check(search(bar, tray, "true") is True, "other tray apps stay in the bar")
 done = lambda: search(bar, "item.item && item.item.id === 'sync'", "item.item.done()")
 pointer(bar, tray)
 pointer(bar, tray, Qt.MouseButton.MiddleButton)

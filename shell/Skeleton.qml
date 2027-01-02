@@ -71,6 +71,7 @@ Scope {
         shell: root.shell
         width: parent.width
         listAll: !root.grid
+        launcherOnly: root.surface === "launcher" && !root.grid
         limit: root.grid ? 8 : 200
         maximumHeight: Math.min(420, finder.room - 100)
         placeholder: root.grid ? root.shell.i18n.t("shell.common.search", {}, "Search") : root.shell.i18n.t("shell.styles.search_apps_actions", {}, "Search apps and actions")

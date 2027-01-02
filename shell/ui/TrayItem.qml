@@ -29,6 +29,7 @@ Pressable {
   }
 
   Image {
+    objectName: "tray-icon"
     anchors.centerIn: parent
     width: 16
     height: 16

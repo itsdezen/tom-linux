@@ -250,6 +250,22 @@ check(idle() and value("appearance.menu-bar-battery-percent") is False
 js("settings.set('appearance.menu-bar-battery-percent', true)")
 check(idle() and wait(lambda: bar_search("item.objectName === 'bar-battery' && item.label === '72%'", "true") is True),
       "shown again for the bar checks")
+BATTERY = """(function() {
+  var glyph = null, label = null
+  ;(function walk(part) {
+    if (part.paths && part.visible) glyph = part
+    if (part.textFormat !== undefined && part.text === "72%") label = part
+    for (var i = 0; i < part.children.length; i++) walk(part.children[i])
+  })(item)
+  function center(part) { var at = part.mapToItem(null, 0, 0); return [at.x + part.width / 2, at.y + part.height / 2] }
+  return JSON.stringify({ declared: item.glyphSize, drawn: glyph.size, glyph: center(glyph), label: center(label), button: center(item) })
+})()"""
+battery_box = json.loads(bar_search("item.objectName === 'bar-battery'", BATTERY))
+check(battery_box["declared"] == 19 and battery_box["drawn"] == 19 and battery_box["drawn"] > 15,
+      f"the battery glyph is larger than the other bar glyphs: {battery_box}")
+check(abs(battery_box["glyph"][1] - battery_box["button"][1]) < 0.6
+      and abs(battery_box["label"][1] - battery_box["glyph"][1]) < 0.6,
+      f"the battery glyph and percentage share one vertical center: {battery_box}")
 from PySide6.QtCore import QUrl
 from PySide6.QtQml import QQmlComponent
 part = QQmlComponent(harness.engine)
@@ -265,6 +281,9 @@ check(wait(lambda: bar_search("item.objectName === 'bar-battery'", "item.glyph +
 js("target.percentage = 0.5; target.state = 1", upower)
 check(wait(lambda: bar_search("item.objectName === 'bar-battery'", "item.glyph + ' ' + item.label") == "battery-charging 50%"),
       "and charging updates the glyph live")
+js("target.percentage = 0.1; target.state = 2", upower)
+check(wait(lambda: bar_search("item.objectName === 'bar-battery'", "String(item.tint)") == js("String(theme.colors.red)")),
+      "a low battery keeps its red tint")
 js("target.percentage = 0.72; target.state = 2", upower)
 check(wait(lambda: bar_search("item.objectName === 'bar-battery'", "item.label") == "72%"), "and back to the fixture level")
 js("settings.set('dock.icon-size', 64)")

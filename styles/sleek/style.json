@@ -35,7 +35,7 @@
       "icon_size": 52,
       "indicator": "dot",
       "magnification": 100,
-      "launcher": "start"
+      "launcher": "after-first"
     },
     "launcher": "grid",
     "switcher": {

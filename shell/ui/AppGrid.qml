@@ -9,7 +9,7 @@ Overlay {
   readonly property real maxWidth: Math.min(900, width - shell.skin.space.huge * 2)
   readonly property real maxHeight: Math.min(580, height - 140)
   readonly property int columns: Math.max(1, Math.min(7, Math.floor((maxWidth - shell.skin.space.l * 2) / 124)))
-  readonly property int rows: Math.max(1, Math.min(Math.ceil(Math.max(shell.apps.list.length, 1) / columns),
+  readonly property int rows: Math.max(1, Math.min(Math.ceil(Math.max(shell.apps.launcherApps.length, 1) / columns),
     Math.max(1, Math.floor((maxHeight - 160) / 136))))
   property string query: ""
 

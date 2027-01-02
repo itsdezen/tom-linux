@@ -1,7 +1,8 @@
 pragma Singleton
 import QtQuick
 
-// One app with a menu that has a submenu. `done` collects what was asked of it.
+// One real tray app with a menu and submenu, plus the input method's own
+// StatusNotifierItem, which the bar hides behind its input-source badge.
 QtObject {
   id: root
   property var done: []
@@ -12,6 +13,10 @@ QtObject {
   }
   readonly property var items: ({ values: rows })
   readonly property var rows: [{
+    id: "Fcitx", title: "Input Method", tooltipTitle: "Unikey", icon: "fcitx-unikey",
+    onlyMenu: false, hasMenu: false,
+    activate: function() { root.act("fcitx-activate") }, secondaryActivate: function() { root.act("fcitx-secondary") }
+  }, {
     id: "sync", done: function() { return root.done }, title: "Sync", tooltipTitle: "Sync: up to date", icon: "", onlyMenu: false, hasMenu: true,
     activate: function() { root.act("activate") }, secondaryActivate: function() { root.act("secondary") },
     menu: { rows: [
