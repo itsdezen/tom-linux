@@ -612,11 +612,35 @@
       "renders": true
     },
     {
+      "key": "appearance.menu-bar-battery-percent",
+      "page": "appearance",
+      "section": "Color",
+      "title": "Show battery percentage",
+      "summary": "Show the battery percentage beside its icon in the menu bar.",
+      "keywords": [
+        "battery",
+        "percentage",
+        "percent",
+        "menu bar",
+        "status"
+      ],
+      "type": "boolean",
+      "default": false,
+      "store": {
+        "format": "json",
+        "file": "shell.json",
+        "path": [
+          "appearance",
+          "menu_bar_battery_percent"
+        ]
+      }
+    },
+    {
       "key": "appearance.menu-bar-background",
       "page": "appearance",
       "section": "Color",
       "title": "Menu bar background",
-      "summary": "A backdrop behind the bar. Turn off to show the wallpaper through it, without blur or a border.",
+      "summary": "A backdrop behind the bar. Off by default to show the wallpaper through it, without blur or a border.",
       "keywords": [
         "bar",
         "menu bar",
@@ -626,7 +650,7 @@
         "wallpaper"
       ],
       "type": "boolean",
-      "default": true,
+      "default": false,
       "store": {
         "format": "json",
         "file": "shell.json",

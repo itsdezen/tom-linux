@@ -46,6 +46,7 @@ cases=(
   '{"roundness": "100", "radius": [1], "shadows": 1}'
   '{"transparency": true, "blur": true, "menu_bar_background": false}'
   '{"menu_bar_background": false}'
+  '{"menu_bar_background": true}'
   '{"menu_bar_background": "no"}'
   '{"glass": 0}'
   '{"glass": 100}'
@@ -129,14 +130,17 @@ assert.deepEqual(Skin.DEFAULTS.layout, JSON.parse(read("classic.tom-dark.0")).la
 const with10 = JSON.stringify(Object.assign(JSON.parse(read("sleek.tom-light.6"))))
 assert.equal(Skin.resolve(with10, { "appearance.radius.window": null }, false).radius.window, 0)
 const plain = Skin.resolve(read("sleek.tom-light.0"), {}, true)
-assert.deepEqual([plain.material.bar, plain.window.shadow, plain.motion], [{ opacity: 1, blur: false }, false, { move: false, fast: 0, normal: 0, slow: 0 }])
+assert.deepEqual([plain.material.bar, plain.window.shadow, plain.motion], [{ opacity: 0, blur: false }, false, { move: false, fast: 0, normal: 0, slow: 0 }])
 const clearBar = Skin.resolve(read("sleek.tom-light.0"), { "appearance.menu-bar-background": false }, false)
 assert.deepEqual([clearBar.source.effects.menu_bar_background, clearBar.material.bar], [false, { opacity: 0, blur: false }])
-assert.deepEqual(JSON.parse(read("sleek.tom-light.0")).material.bar, { opacity: 0.62, blur: true })
-const glassy = JSON.parse(read("sleek.tom-light.19"))
+const defaultBar = JSON.parse(read("sleek.tom-light.0"))
+assert.deepEqual([defaultBar.source.effects.menu_bar_background, defaultBar.material.bar], [false, { opacity: 0, blur: false }], "the menu bar is clear by default")
+const shownBar = Skin.resolve(read("sleek.tom-light.0"), { "appearance.menu-bar-background": true }, false)
+assert.deepEqual([shownBar.source.effects.menu_bar_background, shownBar.material.bar], [true, { opacity: 0.62, blur: true }], "an explicit true brings the bar back")
+const glassy = JSON.parse(read("sleek.tom-light.20"))
 assert.ok(glassy.material.panel.opacity > JSON.parse(read("sleek.tom-light.0")).material.panel.opacity && glassy.glass === 100, "glass changes the material")
-assert.equal(JSON.parse(read("sleek.tom-light.18")).glass, 0)
-assert.equal(JSON.parse(read("sleek.tom-light.20")).glass, 50, "out-of-range glass falls back")
+assert.equal(JSON.parse(read("sleek.tom-light.19")).glass, 0)
+assert.equal(JSON.parse(read("sleek.tom-light.21")).glass, 50, "out-of-range glass falls back")
 JS
 pass "the shell and the renderer agree on ${#cases[@]} cases in every style and theme"
 
@@ -175,7 +179,7 @@ pass "text on see-through surfaces keeps its contrast"
 # --- the files a session reads --------------------------------------------------
 tom style set sleek >/dev/null
 rules=$(grep -c 'hl.layer_rule' "$CURRENT/hyprland.lua")
-assert_eq "$rules" "3" "blur rules for the bar, the dock and the panels"
+assert_eq "$rules" "2" "blur rules for the dock and the panels; the bar is clear by default"
 echo '{"appearance": {"roundness": 0, "blur": false, "motion": "none", "radius": {"dock": 9}}, "terminal": "foot"}' >"$HOME/.config/tom/shell.json"
 tom theme apply >/dev/null
 out=$(cat "$CURRENT/hyprland.lua")
@@ -183,7 +187,7 @@ assert_contains "$out" "rounding = 0," "roundness reaches the windows"
 assert_contains "$out" "blur = { enabled = false }" "blur reaches the windows"
 assert_contains "$out" "animations = { enabled = false }" "motion reaches the windows"
 assert_not_contains "$out" "layer_rule" "without blur"
-assert_eq "$(jq -c '[.radius.panel, .radius.dock, .material.bar.opacity]' "$CURRENT/skin.json")" "[0,9,1]" "skin.json has the user's choices"
+assert_eq "$(jq -c '[.radius.panel, .radius.dock, .material.bar.opacity]' "$CURRENT/skin.json")" "[0,9,0]" "skin.json has the user's choices"
 tom style set classic >/dev/null
 assert_eq "$(jq -c '[.style, .radius.panel, .radius.dock]' "$CURRENT/skin.json")" '["classic",0,9]' "they survive a change of style"
 assert_eq "$(tom theme apply --dry-run)" "no changes" "a second run"
@@ -191,14 +195,16 @@ assert_eq "$(tom theme apply --dry-run)" "no changes" "a second run"
 OLD_TITLEBAR="chr""ome"
 jq -e --arg old "$OLD_TITLEBAR" 'has($old) | not' "$CURRENT/skin.json" >/dev/null || fail "skin.json has no custom title-bar options"
 rm "$HOME/.config/tom/shell.json"
-echo '{"appearance": {"transparency": true, "blur": true, "menu_bar_background": false}}' >"$HOME/.config/tom/shell.json"
+echo '{"appearance": {"transparency": true, "blur": true, "menu_bar_background": true}}' >"$HOME/.config/tom/shell.json"
 tom theme apply >/dev/null
 assert_eq "$(jq -c '[.source.effects.menu_bar_background, .material.bar.opacity, .material.bar.blur]' "$CURRENT/skin.json")" \
-  '[false,0,false]' "a menu bar without a background has no material"
-assert_eq "$(grep -c 'hl.layer_rule' "$CURRENT/hyprland.lua")" "2" "and no blur rule, while the dock and panels keep theirs"
-assert_not_contains "$(cat "$CURRENT/hyprland.lua")" 'namespace = "^tom-bar$"' "the bar asks for no blur"
+  '[true,0.62,true]' "an explicit background restores the bar material"
+assert_eq "$(grep -c 'hl.layer_rule' "$CURRENT/hyprland.lua")" "3" "with its blur rule, alongside the dock and panels"
+assert_contains "$(cat "$CURRENT/hyprland.lua")" 'namespace = "^tom-bar$"' "the bar asks for blur when it has a background"
 rm "$HOME/.config/tom/shell.json"
 tom theme apply >/dev/null
+assert_eq "$(jq -c '[.source.effects.menu_bar_background, .material.bar.opacity, .material.bar.blur]' "$CURRENT/skin.json")" \
+  '[false,0,false]' "removing it returns to the clear default"
 
 # --- a style in the older form ---------------------------------------------------
 mkdir -p "$TMP/styles/older" "$TMP/styles/broken"

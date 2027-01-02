@@ -69,6 +69,7 @@ Item {
     width: Math.min(root.fieldWidth, parent.width)
     anchors { top: parent.top; horizontalCenter: parent.horizontalCenter }
     large: true
+    focusRing: false
     placeholder: root.shell.i18n.t("shell.styles.search_apps", {}, "Search apps")
     sideways: true
     onMovedSideways: function(step) { root.move(step < 0 ? "left" : "right") }

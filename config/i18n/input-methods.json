@@ -9,7 +9,8 @@
     "packages": [
       "fcitx5-mozc"
     ],
-    "font": "JP"
+    "font": "JP",
+    "short": "JA"
   },
   "hangul": {
     "label": "Korean (Hangul)",
@@ -17,14 +18,16 @@
       "fcitx5-hangul"
     ],
     "font": "KR",
-    "layout": "us"
+    "layout": "us",
+    "short": "KO"
   },
   "pinyin": {
     "label": "Chinese (Simplified, Pinyin)",
     "packages": [
       "fcitx5-chinese-addons"
     ],
-    "font": "SC"
+    "font": "SC",
+    "short": "PY"
   },
   "chewing": {
     "label": "Taiwan (Zhuyin)",
@@ -32,7 +35,8 @@
       "fcitx5-chewing"
     ],
     "font": "TC",
-    "layout": "us"
+    "layout": "us",
+    "short": "ZY"
   },
   "cangjie5": {
     "label": "Hong Kong (Cangjie)",
@@ -40,7 +44,8 @@
       "fcitx5-table-extra"
     ],
     "font": "HK",
-    "layout": "us"
+    "layout": "us",
+    "short": "CJ"
   },
   "unikey": {
     "label": "Vietnamese (Telex)",
@@ -48,6 +53,7 @@
       "fcitx5-unikey"
     ],
     "font": "",
-    "layout": "us"
+    "layout": "us",
+    "short": "VI"
   }
 }

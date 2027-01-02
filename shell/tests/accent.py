@@ -105,6 +105,8 @@ def check_pieces(label):
     check(js("surfaces.current") == "", f"{label}: Escape closes the menu")
 
     # settings: an on toggle and its focus ring use the accent.
+    tom("settings", "set", "appearance.menu-bar-background", "true")
+    check(wait(lambda: js("skin.barBackground") is True), f"{label}: a toggle can be on for the accent check")
     js("settings.open('appearance')")
     check(wait(lambda: any(w.title() == "Settings" for w in panels())), f"{label}: Settings opens")
     QTest.qWait(200)
@@ -120,6 +122,8 @@ def check_pieces(label):
     shoot(f"accent-{label}-settings")
     js("settings.close()")
     QTest.qWait(60)
+    tom("settings", "reset", "appearance.menu-bar-background")
+    check(wait(lambda: js("skin.barBackground") is False), f"{label}: the menu bar returns to the clear default")
 
     # dock indicator: the active app's mark is the accent.
     dock = panel("dock")
@@ -141,13 +145,18 @@ check_pixels("blue", [ORANGE])
 
 # --- the menu bar background ------------------------------------------------------
 bar = panel("bar")
-check(js("skin.barBackground") is True and js("skin.material.bar.opacity") > 0,
-      "the menu bar has a background by default")
+check(js("skin.barBackground") is False and js("skin.material.bar.opacity") == 0
+      and js("skin.material.bar.blur") is False, "the menu bar is clear by default")
+check(wait(lambda: search(bar, "item.objectName === 'bar-surface'", "item.color.a") == 0, 5),
+      "the bar surface is transparent")
+tom("settings", "set", "appearance.menu-bar-background", "true")
+check(wait(lambda: js("skin.barBackground") is True and js("skin.material.bar.opacity") > 0
+           and js("skin.material.bar.blur") is True, 10), "turning the menu bar background on gives it material and blur")
+check(wait(lambda: search(bar, "item.objectName === 'bar-surface'", "item.color.a") > 0, 5),
+      "and its surface is drawn again")
 tom("settings", "set", "appearance.menu-bar-background", "false")
 check(wait(lambda: js("skin.barBackground") is False and js("skin.material.bar.opacity") == 0
            and js("skin.material.bar.blur") is False, 10), "turning the menu bar background off clears its material and blur")
-check(wait(lambda: search(bar, "item.objectName === 'bar-surface'", "item.color.a") == 0, 5),
-      "the bar surface is transparent")
 surface = search(bar, "item.objectName === 'bar-surface'", "[item.color.a, item.border.width, item.visible]")
 check(surface == [0, 0, True], f"the bar has no border and keeps its items: {surface}")
 probe = search(bar, "item.objectName === 'workspace-1'",

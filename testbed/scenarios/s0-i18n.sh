@@ -220,7 +220,7 @@ methods = load("config/i18n/input-methods.json")
 assert len(methods) == 7 and set(methods) == {"none", "mozc", "hangul", "pinyin", "chewing", "cangjie5", "unikey"}
 presets = load("default/input-methods/presets.json")
 assert methods == presets, "the published presets and the input catalog agree"
-assert methods["unikey"] == {"label": "Vietnamese (Telex)", "packages": ["fcitx5-unikey"], "font": "", "layout": "us"}
+assert methods["unikey"] == {"label": "Vietnamese (Telex)", "packages": ["fcitx5-unikey"], "font": "", "layout": "us", "short": "VI"}
 assert all("module" not in value and "installer_flag" not in value for value in methods.values())
 
 ported_locales = load("default/i18n/locales.json")

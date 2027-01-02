@@ -1,9 +1,9 @@
 {
   "none": {"label": "Keyboard only", "packages": [], "font": ""},
-  "mozc": {"label": "Japanese (Mozc)", "packages": ["fcitx5-mozc"], "font": "JP"},
-  "hangul": {"label": "Korean (Hangul)", "packages": ["fcitx5-hangul"], "font": "KR", "layout": "us"},
-  "pinyin": {"label": "Chinese (Simplified, Pinyin)", "packages": ["fcitx5-chinese-addons"], "font": "SC"},
-  "chewing": {"label": "Taiwan (Zhuyin)", "packages": ["fcitx5-chewing"], "font": "TC", "layout": "us"},
-  "cangjie5": {"label": "Hong Kong (Cangjie)", "packages": ["fcitx5-table-extra"], "font": "HK", "layout": "us"},
-  "unikey": {"label": "Vietnamese (Telex)", "packages": ["fcitx5-unikey"], "font": "", "layout": "us"}
+  "mozc": {"label": "Japanese (Mozc)", "packages": ["fcitx5-mozc"], "font": "JP", "short": "JA"},
+  "hangul": {"label": "Korean (Hangul)", "packages": ["fcitx5-hangul"], "font": "KR", "short": "KO", "layout": "us"},
+  "pinyin": {"label": "Chinese (Simplified, Pinyin)", "packages": ["fcitx5-chinese-addons"], "font": "SC", "short": "PY"},
+  "chewing": {"label": "Taiwan (Zhuyin)", "packages": ["fcitx5-chewing"], "font": "TC", "short": "ZY", "layout": "us"},
+  "cangjie5": {"label": "Hong Kong (Cangjie)", "packages": ["fcitx5-table-extra"], "font": "HK", "short": "CJ", "layout": "us"},
+  "unikey": {"label": "Vietnamese (Telex)", "packages": ["fcitx5-unikey"], "font": "", "short": "VI", "layout": "us"}
 }

@@ -3,6 +3,7 @@
 The style is shell/tests/styles/compact. Usage: compact.py <repository> <temporary directory> [<screenshot directory>]
 """
 
+import json
 from PySide6.QtCore import Q_ARG, QMetaObject, QPoint, QPointF, Qt, QUrl
 from PySide6.QtGui import QWheelEvent
 from PySide6.QtQml import QQmlComponent
@@ -63,9 +64,73 @@ check(item("bar-media", "item.label") == "Nap Song", "what plays is in the bar")
 click(bar, "item.objectName === 'bar-media'")
 check(js("media.playing") is False, "where a click pauses it")
 js("media.toggle()")
-check(item("bar-layout", "item.glyph") == "keyboard" and "English (US)" in item("bar-layout", "String(item.Accessible.name)"),
-      "the input source is an icon naming the current source")
+check(item("bar-layout", "item.short") == "A" and item("bar-layout", "item.filled") is True
+      and "English (US)" in item("bar-layout", "String(item.Accessible.name)"),
+      "the input source is a filled letter badge naming the current source")
 check(item("bar-updates", "1") is None and item("bar-microphone", "1") is None, "items with nothing to say take no room")
+
+BAR_GEOMETRY = """(function() {
+  function find(item, name) {
+    if (!item.visible) return null
+    if (item.objectName === name) return item
+    for (var i = 0; i < item.children.length; i++) { var found = find(item.children[i], name); if (found) return found }
+    return null
+  }
+  var result = { gaps: [], outer: [], items: [] }
+  ;["bar-start", "bar-end"].forEach(function(groupName) {
+    var group = find(contentItem, groupName)
+    if (!group) return
+    var items = []
+    for (var i = 0; i < group.children.length; i++) {
+      var slot = group.children[i]
+      if (!slot.visible) continue
+      var target = slot.item
+      if (!target || !target.visible) continue
+      var at = target.mapToItem(null, 0, 0)
+      var pad = target.spacing !== undefined ? skin.space.s : target.padding !== undefined ? target.padding : skin.space.s
+      items.push({ left: at.x + pad, right: at.x + target.width - pad })
+    }
+    items.sort(function(a, b) { return a.left - b.left })
+    for (var j = 1; j < items.length; j++) result.gaps.push(Math.round((items[j].left - items[j - 1].right) * 100) / 100)
+    result.items = result.items.concat(items)
+  })
+  result.items.sort(function(a, b) { return a.left - b.left })
+  if (result.items.length > 0) {
+    result.outer = [Math.round(result.items[0].left * 100) / 100,
+      Math.round((contentItem.width - result.items[result.items.length - 1].right) * 100) / 100]
+  }
+  return JSON.stringify(result)
+})()"""
+space = js("skin.space.s") * 2 + js("skin.space.xs")
+geom = json.loads(js(BAR_GEOMETRY, bar))
+check(len(geom["gaps"]) >= 4 and all(abs(gap - space) < 1 for gap in geom["gaps"])
+      and all(abs(edge - space) < 1 for edge in geom["outer"]),
+      f"compact: bar content gaps and outer paddings match {space}: {geom['gaps']} {geom['outer']}")
+workspaces = json.loads(js("""(function() {
+  function find(item, name) { if (!item.visible) return null; if (item.objectName === name) return item; for (var i = 0; i < item.children.length; i++) { var found = find(item.children[i], name); if (found) return found } return null }
+  var row = find(contentItem, 'bar-workspaces'), out = []
+  for (var i = 0; i < row.children.length; i++) {
+    var entry = row.children[i]; if (!entry.visible) continue
+    var label = null
+    ;(function walk(part) { if (part.font !== undefined && part.text !== undefined && part.text !== "") label = part; for (var n = 0; n < part.children.length; n++) walk(part.children[n]) })(entry)
+    if (!label) continue
+    var at = label.mapToItem(null, 0, 0)
+    out.push([at.x, at.x + label.contentWidth, entry.width])
+  }
+  return JSON.stringify(out)
+})()""", bar))
+gaps = [round(workspaces[i][0] - workspaces[i - 1][1], 2) for i in range(1, len(workspaces))]
+check(len(gaps) >= 2 and all(8 <= gap < space for gap in gaps),
+      f"compact: workspace letters group tighter than the bar spacing: {gaps}")
+check(all(entry[2] - (entry[1] - entry[0]) >= 14 for entry in workspaces),
+      f"compact: the active workspace pill has breathing room: {workspaces}")
+js("audio.toggleInputMuted()")
+check(wait(lambda: item("bar-microphone", "true") is not None), "a muted microphone joins the bar")
+geom = json.loads(js(BAR_GEOMETRY, bar))
+check(all(abs(gap - space) < 1 for gap in geom["gaps"]) and all(abs(edge - space) < 1 for edge in geom["outer"]),
+      f"compact: a dynamic item keeps the same spacing: {geom['gaps']} {geom['outer']}")
+js("audio.toggleInputMuted()")
+check(wait(lambda: item("bar-microphone", "true") is None), "and leaves without a gap")
 
 # --- on-screen display -------------------------------------------------------------
 check(osd("volume") == "60%", "the volume is shown")

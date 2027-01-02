@@ -69,7 +69,7 @@ TOM_SKIN='
         shadows: ($own.shadows | flag | fallback($s.window.shadow)),
         motion: ($own.motion | one_of(["full", "reduced", "none"]) | fallback("full")),
         glass: ($own.glass | whole(0; 100) | fallback(50)),
-        menu_bar_background: ($own.menu_bar_background | flag | fallback(true))
+        menu_bar_background: ($own.menu_bar_background | flag | fallback(false))
       },
       opacity: ({bar: 0.62, panel: 0.80, dock: 0.70} + ($tokens.opacity | object)),
       motion: ({scale: 1, move: false} + ($tokens.motion | object))

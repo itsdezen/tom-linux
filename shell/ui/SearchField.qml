@@ -17,6 +17,8 @@ Rectangle {
   property bool large: false
   // Without a frame it is part of the panel it is on.
   property bool framed: true
+  // Whether keyboard focus shows a 1 px ring. The launcher field stays flat.
+  property bool focusRing: true
 
   signal moved(int step)
   signal movedSideways(int step)
@@ -26,7 +28,7 @@ Rectangle {
   implicitHeight: Math.max(large ? 56 : 32, input.implicitHeight + shell.skin.space.s * 2)
   radius: large ? Math.round(height * 0.42) : shell.skin.radius.field
   color: framed ? Qt.alpha(shell.theme.colors.foreground, shell.theme.mode === "light" ? 0.06 : 0.08) : "transparent"
-  border.width: framed && input.activeFocus ? 1 : 0
+  border.width: framed && focusRing && input.activeFocus ? 1 : 0
   border.color: shell.theme.colors.accent
 
   Glyph {

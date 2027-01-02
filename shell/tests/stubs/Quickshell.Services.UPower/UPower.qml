@@ -1,5 +1,10 @@
 pragma Singleton
 import QtQuick
 QtObject {
-  readonly property var displayDevice: ({ ready: true, isPresent: true, percentage: 0.72, state: 2, timeToEmpty: 9000, timeToFull: 0 })
+  property bool present: true
+  property real percentage: 0.72
+  property int state: 2
+  property real timeToEmpty: 9000
+  property real timeToFull: 0
+  readonly property var displayDevice: ({ ready: true, isPresent: present, percentage: percentage, state: state, timeToEmpty: timeToEmpty, timeToFull: timeToFull })
 }

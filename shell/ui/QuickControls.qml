@@ -77,6 +77,8 @@ Column {
       objectName: "tile-input-source"
       width: parent.cell
       glyph: root.shell.inputSources.glyph
+      short: root.shell.inputSources.short
+      filledBadge: root.shell.inputSources.filled
       title: root.shell.i18n.t("shell.action_center.input_source", {}, "Input Sources")
       detail: root.shell.inputSources.label
       switches: false
@@ -146,6 +148,8 @@ Column {
   component Tile: Pressable {
     id: tile
     property string glyph
+    property string short: ""
+    property bool filledBadge: true
     property string title
     property string detail
     property string page: ""
@@ -171,11 +175,20 @@ Column {
       width: 32
       height: 32
       radius: height / 2
-      color: tile.on ? tile.shell.theme.colors.accent : tile.shell.theme.colors.border
+      color: tile.short !== "" ? "transparent" : tile.on ? tile.shell.theme.colors.accent : tile.shell.theme.colors.border
       Glyph {
+        visible: tile.short === ""
         anchors.centerIn: parent
         name: tile.glyph
         color: tile.on ? tile.shell.theme.colors.accent_foreground : tile.shell.theme.colors.foreground
+      }
+      InputSourceBadge {
+        visible: tile.short !== ""
+        anchors.centerIn: parent
+        shell: tile.shell
+        short: tile.short
+        filled: tile.filledBadge
+        scale: 1.35
       }
     }
     Column {

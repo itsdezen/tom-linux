@@ -42,6 +42,9 @@ Variants {
     // Between the edges of the bar and the pill of an active item, which is lower
     // than the bar by that. Clicks count up to the edge of the screen all the same.
     readonly property int inset: Math.max(2, Math.round(barWindow.bar.height * 0.1))
+    // The outer content gap matches the gap between two bar items:
+    // StatusButton padding on each side plus the row spacing.
+    readonly property int edge: root.shell.skin.space.s + root.shell.skin.space.xs
     component Items: BarItems {
       shell: root.shell
       screen: barWindow.modelData
@@ -51,8 +54,8 @@ Variants {
       anchors.verticalCenter: parent.verticalCenter
     }
 
-    Items { objectName: "bar-start"; names: barWindow.bar.start; first: true; anchors.left: parent.left; anchors.leftMargin: barWindow.inset }
+    Items { objectName: "bar-start"; names: barWindow.bar.start; first: true; anchors.left: parent.left; anchors.leftMargin: barWindow.edge }
     Items { objectName: "bar-center"; names: barWindow.bar.center; anchors.horizontalCenter: parent.horizontalCenter }
-    Items { objectName: "bar-end"; names: barWindow.bar.end; last: true; anchors.right: parent.right; anchors.rightMargin: barWindow.inset }
+    Items { objectName: "bar-end"; names: barWindow.bar.end; last: true; anchors.right: parent.right; anchors.rightMargin: barWindow.edge }
   }
 }

@@ -8,6 +8,7 @@ Row {
 
   required property var shell
   required property var window
+  property bool present: true
   // Shows the title of the window instead, with one menu for that window.
   property bool titled: false
   property real inset: 0
@@ -17,6 +18,7 @@ Row {
   readonly property var t: shell.i18n.t
 
   height: parent ? parent.height : implicitHeight
+  spacing: root.shell.skin.space.xs
 
   function other(popup, step) {
     var next = popup === app ? second : first

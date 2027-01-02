@@ -73,6 +73,10 @@ def named(object_name):
     return f"item.objectName === '{object_name}'"
 
 
+def shelf_state(dock):
+    return json.loads(js("(function() { var s = (function find(item) { if (item.objectName === 'dock-shelf') return item; for (var i = 0; i < item.children.length; i++) { var found = find(item.children[i]); if (found) return found } return null })(contentItem); return JSON.stringify([s.x, s.y, s.restX, s.restY, s.awayX, s.awayY, s.opacity]) })()", dock))
+
+
 def count(window, object_name):
     return js(f"(function count(item) {{ var n = item.visible && item.objectName === '{object_name}' ? 1 : 0;"
               " for (var i = 0; i < item.children.length; i++) n += count(item.children[i]); return n })(contentItem)", window)
@@ -153,6 +157,36 @@ check(search(dock, named("dock-shelf"), "item.border.width") == 0, "the dock she
 check(search(dock, named("place-glyph-downloads"), "item.name") == "folder-download",
       "Downloads has its own folder and download glyph")
 check(search(dock, named("place-glyph-trash"), "item.name") == "trash", "Trash keeps its glyph")
+check(count(dock, "dock-launcher") == 1, "the launcher sits at the start of the dock")
+app_tile = search(dock, named("app-icon-tile") + " && item.visible",
+                  "JSON.stringify([item.width, item.height, item.radius, String(item.color)])")
+foreground = js("String(theme.colors.foreground)")
+for kind, glyph_name in (("launcher", "grid"), ("downloads", "folder-download"), ("trash", "trash")):
+    tile = search(dock, named("place-tile-" + kind),
+                  "JSON.stringify([item.width, item.height, item.radius, String(item.color)])")
+    check(tile == app_tile, f"{kind} shares the app icon tile: {tile} vs {app_tile}")
+    info = search(dock, named("place-glyph-" + kind),
+                  "JSON.stringify([item.name, item.size, String(item.color), item.width / 0.58])")
+    values = json.loads(info) if info else []
+    check(len(values) == 4 and values[:3] == [glyph_name, values[3] * 0.58, foreground]
+          and abs(values[1] - json.loads(app_tile)[0] * 0.58) < 0.01,
+          f"{kind} has a centered foreground glyph on the same tile: {values}")
+for hovered_item, tile_name in (("dock-launcher", "place-tile-launcher"), ("dock-web", "app-icon-tile")):
+    QTest.mouseMove(dock, middle(dock, named(hovered_item)))
+    QTest.qWait(40)
+    check(search(dock, named(hovered_item), "String(item.color)") in ("#00000000", "transparent"),
+          f"hovering {hovered_item} leaves its outer button transparent")
+    check(search(dock, f"item.objectName === '{tile_name}' && item.visible", "String(item.color)")
+          in (js("String(theme.colors.surface_raised)"),),
+          f"{hovered_item} keeps its tile surface while hovered")
+press(dock, named("dock-launcher"))
+check(js("surfaces.current") == "launcher", "the launcher button opens the app grid")
+key_window = next((w for w in panels() if name(w) == "tom-launcher"), None)
+if key_window:
+    key_window.requestActivate()
+    QTest.keyClick(key_window, Qt.Key.Key_Escape)
+    QTest.qWait(60)
+check(js("surfaces.current") == "", "Escape closes the app grid")
 check(search(dock, named("dock-mark") + " && item.visible && item.parent.app === 'web'", "String(item.color)")
       == js("String(theme.colors.foreground)"), "the active app mark uses the neutral foreground")
 open_trash = ["bash", str(harness.REPO / "shell/services/open-trash.sh"), js("dockPlaces.trashPath")]
@@ -164,7 +198,7 @@ check(quickshell.commands[-1] == ["xdg-open", downloads], "Downloads still opens
 
 # A minimized window belongs to its app icon; clicking cycles to and restores it.
 hypr = probe("import Quickshell.Hyprland; import Quickshell.Wayland;"
-             "QtObject { property var hypr: Hyprland; property var tops: ToplevelManager.toplevels.values }")
+             "QtObject { property var hypr: Hyprland; property var tops: ToplevelManager.toplevels.values; property var manager: ToplevelManager }")
 js("hypr.dispatched = []; hypr.toplevels.values[1].workspace = hypr.workspaces.values[0]", hypr)
 QTest.qWait(60)
 check(js("windows.forApp('web')[1].minimized") is True, "the app's second window is minimized")
@@ -177,12 +211,38 @@ check(js("tops[1].activated", hypr) is False and len(quickshell.commands) == bef
 js("hypr.toplevels.values[1].workspace = hypr.workspaces.values[2]; hypr.dispatched = []", hypr)
 QTest.qWait(60)
 
+# Hiding a dock app minimizes all of its own windows, even when another app is active.
+js("manager.activeToplevel = tops[2]; hypr.dispatched = []", hypr)
+QTest.qWait(60)
+press(dock, named("dock-web"), Qt.MouseButton.RightButton)
+menu_rows = rows(popup())
+check("Hide" in menu_rows and menu_rows.index("Hide") < menu_rows.index("Quit"),
+      f"a running app's dock menu has Hide before Quit: {menu_rows}")
+check(all(row != "Hide" for row in rows(popup())) is False, "Hide is present with windows")
+press(popup(), "item.entry && item.entry.id === 'hide'")
+dispatched = js("hypr.dispatched", hypr)
+check(dispatched == ['hl.dsp.window.move({ workspace = "special:minimized", follow = false, window = "address:0xa1" })',
+                     'hl.dsp.window.move({ workspace = "special:minimized", follow = false, window = "address:0xb2" })'],
+      f"Hide minimizes every window of that app, not the active other app: {dispatched}")
+check(js("hypr.toplevels.values[2].workspace.name", hypr) != "special:minimized", "the active other app is left alone")
+QTest.qWait(60)
+check(search(dock, named("dock-web"), "true") is not None and count(dock, "dock-web") == 1,
+      "the app keeps its dock icon while hidden")
+js("hypr.dispatched = []", hypr)
+QTest.mouseMove(dock, QPoint(4, 4))
+# Restore both web windows before the auto-hide checks use the dock.
+js("hypr.toplevels.values[0].workspace = hypr.workspaces.values[2]; hypr.toplevels.values[1].workspace = hypr.workspaces.values[2]; manager.activeToplevel = tops[0]", hypr)
+QTest.qWait(60)
+
 # --- auto-hide: hidden, edge trigger, corridor and first click ----------------
 QTest.mouseMove(dock, QPoint(4, 4))
 tom("settings", "set", "dock.autohide", "true")
 check(wait(lambda: js("config.user.dockAutohide") is True and hidden(dock)), "auto-hide starts hidden")
 check(wait(lambda: dock.width() == 1280) and settled(dock), "auto-hide spans the screen edge so the whole edge triggers it")
 check(wait(lambda: search(dock, named("dock-shelf"), "item.opacity") == 0), "the hidden shelf is faded out")
+pos = shelf_state(dock)
+check(abs(pos[1] - pos[5]) < 0.01 and pos[5] >= dock.height(),
+      f"the hidden shelf slides fully below the bottom edge: {pos} window {dock.height()}")
 check(search(dock, named("dock-shelf"), "item.enabled") is False, "the hidden shelf takes no clicks")
 tom("settings", "set", "dock.autohide", "false")
 check(wait(lambda: js("config.user.dockAutohide") is False and state(dock, "revealed") is True
@@ -197,7 +257,10 @@ QTest.qWait(50)
 
 # A click on a hidden item never reaches it; a click on the edge only reveals.
 before = len(quickshell.commands)
-QTest.mouseClick(dock, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, middle(dock, named("dock-foot")))
+hidden_point = middle(dock, named("dock-foot"))
+pos = shelf_state(dock)
+rest_point = QPoint(hidden_point.x(), int(hidden_point.y() - (pos[5] - pos[3])))
+QTest.mouseClick(dock, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, rest_point)
 QTest.qWait(60)
 check(js("revealed", dock) is False and len(quickshell.commands) == before,
       "a hidden item does not reveal or launch")
@@ -207,10 +270,15 @@ QTest.mouseClick(dock, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier
 check(wait(lambda: revealed(dock)), "a click on the hidden edge reveals the dock")
 check(len(quickshell.commands) == before, "and does not activate the item above the pointer")
 hide_dock(dock)
+wait(lambda: abs(shelf_state(dock)[1] - shelf_state(dock)[5]) < 0.01, 2)
 
 # Hovering the edge at the far side reveals it; crossing to an icon keeps it.
 QTest.mouseMove(dock, edge_point(dock))
 check(wait(lambda: revealed(dock)), "the pointer at the screen edge reveals the dock")
+check(wait(lambda: (lambda p: p[3] + 0.5 < p[1] < p[5] - 0.5)(shelf_state(dock)), 1),
+      "the shelf slides up from the edge")
+check(wait(lambda: abs(shelf_state(dock)[1] - shelf_state(dock)[3]) < 0.01, 2),
+      "and settles at its rest position")
 check(wait(lambda: search(dock, named("dock-shelf"), "item.opacity") == 1), "the shelf fades in")
 QTest.mouseMove(dock, middle(dock, named("dock-web")))
 QTest.qWait(100)
@@ -235,6 +303,8 @@ QTest.qWait(600)
 check(revealed(dock), "an open menu keeps the dock revealed")
 close_menu()
 check(wait(lambda: hidden(dock), 2), "after the menu closes, leaving hides it after the grace")
+check(wait(lambda: abs(shelf_state(dock)[1] - shelf_state(dock)[5]) < 0.01, 2),
+      "the shelf slides down offscreen when hidden")
 
 # Leaving starts the grace delay; re-entering cancels it.
 QTest.mouseMove(dock, edge_point(dock))
@@ -290,10 +360,18 @@ for position_edge, away_point in (("left", lambda w: QPoint(w.width() - 2, 4)),
     settled(dock)
     QTest.mouseMove(dock, away_point(dock))
     wait(lambda: hidden(dock))
+    wait(lambda: abs(shelf_state(dock)[0] - shelf_state(dock)[4]) < 0.01, 2)
+    pos = shelf_state(dock)
+    check((pos[0] < 0 if position_edge == "left" else pos[0] >= dock.width() - 0.01),
+          f"{position_edge}: the hidden shelf is fully offscreen sideways: {pos}")
     check(wait(lambda: dock.height() == 800), f"{position_edge}: the dock spans the whole vertical edge")
     point = QPoint(1, 5) if position_edge == "left" else QPoint(dock.width() - 2, 5)
     QTest.mouseMove(dock, point)
     check(wait(lambda: revealed(dock)), f"{position_edge}: the vertical edge reveals the dock")
+    check(wait(lambda: (lambda p: (p[4] + 0.5 < p[0] < p[2] - 0.5) if position_edge == "left"
+            else (p[2] + 0.5 < p[0] < p[4] - 0.5))(shelf_state(dock)), 1),
+          f"{position_edge}: the shelf slides in from its side")
+    wait(lambda: abs(shelf_state(dock)[0] - shelf_state(dock)[2]) < 0.01, 2)
     QTest.mouseMove(dock, middle(dock, named("dock-web")))
     QTest.qWait(100)
     QTest.qWait(600)
@@ -359,6 +437,8 @@ QTest.mouseMove(dock, QPoint(4, 4))
 QTest.qWait(50)
 QTest.mouseMove(dock, QPoint(5, dock.height() - 2))
 check(wait(lambda: revealed(dock)), "with no motion the edge still reveals the dock")
+pos = shelf_state(dock)
+check(abs(pos[1] - pos[3]) < 0.01, "with no motion the shelf is at rest at once")
 QTest.qWait(500)
 check(revealed(dock), "without oscillation")
 QTest.mouseMove(dock, middle(dock, named("dock-web")))

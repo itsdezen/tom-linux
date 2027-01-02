@@ -31,11 +31,17 @@ Row {
     model: root.names
 
     Loader {
+      id: slot
       required property string modelData
       required property int index
       // What is left to the ends of the bar belongs to the outermost items.
-      readonly property real before: root.first && index === 0 ? root.inset : 0
-      readonly property real after: root.last && index === root.names.length - 1 ? root.inset : 0
+      readonly property real before: root.first && index === 0 ? root.window.edge : 0
+      readonly property real after: root.last && index === root.names.length - 1 ? root.window.edge : 0
+      // An invisible or empty item is not in the Row at all: it takes neither
+      // its own width nor the spacing between its neighbours.
+      readonly property bool shown: slot.item !== null && (slot.item.present === undefined || slot.item.present)
+        && slot.item.implicitWidth > 0
+      visible: shown
       height: root.height
       sourceComponent: root.builtin[modelData] || null
       Component.onCompleted: if (!sourceComponent) console.warn("tom: unknown bar item", modelData)
@@ -44,6 +50,8 @@ Row {
 
   component BarButton: StatusButton {
     shell: root.shell
+    property bool present: true
+    visible: present
     height: root.height
     reach: root.inset
     reachLeft: parent && parent.before || 0
@@ -73,7 +81,7 @@ Row {
     id: recording
     BarButton {
       objectName: "bar-recording"
-      visible: root.shell.capture.recording
+      present: root.shell.capture.recording
       glyph: "stop"
       tint: root.shell.theme.colors.red
       Accessible.name: root.shell.i18n.t("shell.menu.capture_stop", {}, "Stop Recording")
@@ -91,7 +99,7 @@ Row {
   Component {
     id: bluetooth
     SurfaceItem {
-      visible: root.shell.bluetooth.enabled
+      present: root.shell.bluetooth.enabled
       surface: "bluetooth"
       glyph: "bluetooth"
       tint: root.shell.theme.colors.foreground
@@ -111,7 +119,7 @@ Row {
     id: audio
     SurfaceItem {
       surface: "sound"
-      visible: root.shell.audio.available
+      present: root.shell.audio.available
       glyph: Status.volumeGlyph(root.shell.audio.volume, root.shell.audio.muted)
       Accessible.name: root.shell.i18n.t("shell.bar.volume", { percent: Status.percent(root.shell.audio.volume) }, "Volume " + Status.percent(root.shell.audio.volume) + "%")
       onRightClicked: root.shell.audio.toggleMuted()
@@ -125,8 +133,9 @@ Row {
     SurfaceItem {
       objectName: "bar-battery"
       surface: "power"
-      visible: root.shell.battery.present
+      present: root.shell.battery.present
       glyph: Status.batteryGlyph(root.shell.battery.level, root.shell.battery.charging)
+      label: root.shell.config.user.menuBarBatteryPercent ? Status.percent(root.shell.battery.level) + "%" : ""
       tint: !root.shell.battery.charging && root.shell.battery.level < 0.15
         ? root.shell.theme.colors.red : root.shell.theme.colors.foreground
       Accessible.name: root.shell.i18n.t("shell.bar.battery", { label: Status.batteryLabel(root.shell.battery.level, root.shell.battery.charging, root.shell.battery.secondsLeft, root.shell.i18n.t) }, "Battery " + Status.batteryLabel(root.shell.battery.level, root.shell.battery.charging, root.shell.battery.secondsLeft, root.shell.i18n.t))
@@ -134,13 +143,13 @@ Row {
   }
   Component { id: workspaces; WorkspaceList { shell: root.shell; inset: root.inset } }
   Component { id: activeWindow; AppMenu { shell: root.shell; window: root.window; inset: root.inset; titled: true } }
-  Component { id: spacer; Item { width: 12; height: 1 } }
+  Component { id: spacer; Item { property bool present: true; implicitWidth: 12; width: 12; height: 1 } }
   // What is playing: a click stops or goes on, the wheel changes the track.
   Component {
     id: media
     BarButton {
       objectName: "bar-media"
-      visible: root.shell.media.available
+      present: root.shell.media.available
       glyph: root.shell.media.playing ? "pause" : "play"
       label: root.shell.media.title.length > 28 ? root.shell.media.title.slice(0, 27) + "\u2026" : root.shell.media.title
       Accessible.name: [root.shell.media.title, root.shell.media.artist].filter(function(part) { return part !== "" }).join(" \u2013 ")
@@ -153,7 +162,7 @@ Row {
     id: updates
     BarButton {
       objectName: "bar-updates"
-      visible: root.shell.controls.updates > 0
+      present: root.shell.controls.updates > 0
       glyph: "update"
       Accessible.name: root.shell.controls.updates === 1 ? root.shell.i18n.t("shell.ui.update_one", {}, "1 update")
         : root.shell.i18n.t("shell.ui.updates_many", { count: root.shell.controls.updates }, root.shell.controls.updates + " updates")
@@ -165,7 +174,7 @@ Row {
     id: microphone
     BarButton {
       objectName: "bar-microphone"
-      visible: root.shell.audio.inputAvailable && (root.shell.audio.listening || root.shell.audio.inputMuted)
+      present: root.shell.audio.inputAvailable && (root.shell.audio.listening || root.shell.audio.inputMuted)
       glyph: root.shell.audio.inputMuted ? "microphone-off" : "microphone"
       tint: root.shell.theme.colors.foreground
       Accessible.name: root.shell.audio.inputMuted ? root.shell.i18n.t("shell.ui.mic_on", {}, "Turn the microphone on") : root.shell.i18n.t("shell.ui.mic_off", {}, "Turn the microphone off")
@@ -176,7 +185,7 @@ Row {
     id: brightness
     SurfaceItem {
       surface: "action-center"
-      visible: root.shell.controls.hasBrightness
+      present: root.shell.controls.hasBrightness
       glyph: "sun"
       Accessible.name: root.shell.i18n.t("shell.action_center.brightness", {}, "Brightness") + " " + Status.percent(root.shell.controls.brightness) + "%"
       wheel: true
@@ -188,23 +197,43 @@ Row {
     Item {
       id: inputItem
       objectName: "bar-input-source"
+      property bool present: true
       readonly property var sources: root.shell.inputSources
-      readonly property string glyph: inputButton.glyph
+      readonly property string glyph: sources.glyph
+      readonly property string short: sources.short
       readonly property string label: sources.label
       Accessible.name: inputButton.Accessible.name
+      implicitWidth: inputButton.width
       width: inputButton.width
       height: root.height
 
-      BarButton {
+      Pressable {
         id: inputButton
         objectName: "bar-layout"
-        glyph: inputItem.sources.glyph
-        tint: root.shell.theme.colors.foreground
+        shell: root.shell
+        readonly property string glyph: inputItem.sources.glyph
+        readonly property string short: inputItem.sources.short
+        readonly property bool filled: inputItem.sources.filled
+        height: root.height
+        width: badge.width + shell.skin.space.s * 2
+        quiet: true
+        highlighted: inputMenu.visible
+        reach: root.inset
+        radius: quiet ? shell.skin.pill(height) : shell.skin.radius.control
+        Accessible.role: Accessible.Button
         Accessible.name: root.shell.i18n.t("shell.bar.input_source", { name: inputItem.sources.label }, "Input source: " + inputItem.sources.label)
         Accessible.description: inputItem.sources.active ? root.shell.i18n.t("shell.input_sources.active", {}, "Input method active") : root.shell.i18n.t("shell.input_sources.keyboard", {}, "Keyboard")
         onClicked: inputMenu.toggle()
         onRightClicked: inputItem.sources.next()
         onMiddleClicked: inputItem.sources.next()
+
+        InputSourceBadge {
+          id: badge
+          anchors.centerIn: parent
+          shell: root.shell
+          short: inputItem.sources.short
+          filled: inputItem.sources.filled
+        }
       }
       PopupMenu {
         id: inputMenu
@@ -225,10 +254,7 @@ Row {
         }
         onChosen: function(entry) {
           if (entry.id === "settings") root.shell.settings.open("keyboard")
-          else if (entry.id === "source") {
-            if (entry.value === inputItem.sources.current) inputItem.sources.next()
-            else inputItem.sources.activate(entry.value)
-          }
+          else if (entry.id === "source" && entry.value !== inputItem.sources.current) inputItem.sources.activate(entry.value)
         }
       }
     }
@@ -246,6 +272,8 @@ Row {
     id: tray
     Row {
       id: trayRow
+      property bool present: true
+      spacing: root.shell.skin.space.xs
       // More than these wait behind an arrow.
       readonly property int most: 6
       property bool unfolded: false

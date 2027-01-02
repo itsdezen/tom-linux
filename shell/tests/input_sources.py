@@ -83,8 +83,42 @@ check(wait(lambda: js("inputSources.items.length === 1")), "and from the list")
 js("inputSources.add('unikey')")
 check(wait(lambda: js("inputSources.items.some(i => i.id === 'unikey')")), "added again for the menu bar")
 bar = panel("bar")
+
+
+def badge():
+    shape = harness.search(bar, "item.objectName === 'input-source-badge-shape'",
+                           "JSON.stringify([item.border.width, String(item.color), String(item.border.color)])")
+    caption = harness.search(bar, "item.objectName === 'input-source-badge-text'",
+                             "JSON.stringify([item.text, String(item.color)])")
+    return json.loads(shape), json.loads(caption)
+
+
+def badge_state():
+    layout_item = harness.search(bar, "item.objectName === 'bar-layout'",
+                                 "JSON.stringify([item.short, item.filled, item.Accessible.name])")
+    shape, caption = badge()
+    return json.loads(layout_item), shape, caption
+
+
+def check_badge(short, filled):
+    layout_item, shape, caption = badge_state()
+    foreground = js("String(theme.colors.foreground)")
+    background = js("String(theme.colors.background)")
+    ok = (layout_item[0] == short and layout_item[1] is filled and caption[0] == short)
+    if filled:
+        ok = ok and shape[0] == 0 and shape[1] == foreground and caption[1] == background
+    else:
+        ok = ok and abs(shape[0] - 1.5) < 0.01 and shape[1] in ("#00000000", "transparent") and shape[2] == foreground and caption[1] == foreground
+    check(ok, f"the {short} badge has the right filled/outline shape and colors: {layout_item} {shape} {caption}")
+    return ok
+
+
+check(harness.search(bar, "item.objectName === 'bar-input-source'", "true") is True,
+      "the input source keeps its wrapper name")
 layout = harness.search(bar, "item.objectName === 'bar-layout'", "item.mapToItem(null, item.width / 2, item.height / 2)").toPoint()
-check(harness.search(bar, "item.objectName === 'bar-layout'", "item.glyph") == "keyboard", "the menu bar shows a keyboard icon for the keyboard")
+check_badge("A", True)
+check("English (US)" in (harness.search(bar, "item.objectName === 'bar-layout'", "String(item.Accessible.name)") or ""),
+      "the badge keeps the full accessible source name")
 QTest.mouseClick(bar, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, layout)
 QTest.qWait(80)
 menu = next((w for w in panels() if name(w) == "popup"), None)
@@ -92,16 +126,23 @@ check(menu is not None, "clicking opens the compact input-source menu")
 entries = harness.search(menu, "item.objectName === 'menu'", "item.entries.map(e => e.title)") if menu else []
 check(any("Vietnamese (Telex)" in (title or "") for title in entries) and any("English (US)" in (title or "") for title in entries),
       f"the menu lists the sources: {entries}")
+harness.click(menu, "item.entry && item.entry.title === 'English (US)'")
+QTest.qWait(100)
+check(js("inputSources.current") == "keyboard-us", "choosing the already checked source does nothing")
+QTest.mouseClick(bar, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, layout)
+QTest.qWait(80)
+menu = next((w for w in panels() if name(w) == "popup"), None)
 harness.click(menu, "item.entry && item.entry.title === 'Vietnamese (Telex)'")
 check(wait(lambda: js("inputSources.current") == "unikey"), "choosing Telex makes it current")
-check(wait(lambda: "DefaultIM=unikey" in PROFILE.read_text()), "and saves it to the profile")
-check(wait(lambda: harness.search(bar, "item.objectName === 'bar-layout'", "item.glyph") == "globe"), "the icon follows the active source")
+check(wait(lambda: badge_state()[0][0] == "VI"), "the icon follows the active source")
+check_badge("VI", False)
 shoot("input-sources-menu")
 
 # right click toggles to the next source
 QTest.mouseClick(bar, Qt.MouseButton.RightButton, Qt.KeyboardModifier.NoModifier, layout)
 check(wait(lambda: js("inputSources.current") == "keyboard-us"), "right click switches to the next source")
-check(wait(lambda: harness.search(bar, "item.objectName === 'bar-layout'", "item.glyph") == "keyboard"), "and the icon updates live")
+check(wait(lambda: badge_state()[0][0] == "A"), "and the icon updates live")
+check_badge("A", True)
 
 # an outside profile edit also updates live
 PROFILE.write_text("[Groups/0]\nName=Default\nDefault Layout=us\nDefaultIM=unikey\n\n[Groups/0/Items/0]\nName=keyboard-us\nLayout=\n\n[Groups/0/Items/1]\nName=unikey\nLayout=\n\n[GroupOrder]\n0=Default\n")
@@ -133,4 +174,224 @@ with tempfile.TemporaryDirectory() as isolated:
     text = profile.read_text()
     check("Name=keyboard-us" in text and "Name=unikey" not in text,
           "other regions seed only the English (US) keyboard")
+
+
+# --- helper contract with a live Fcitx stand-in --------------------------------
+import importlib.util
+spec = importlib.util.spec_from_file_location("tom_input_sources", harness.REPO / "shell/services/input-sources.py")
+helper_module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(helper_module)
+for name, kind, engine, expected in (
+    ("keyboard-us", "keyboard", {}, "A"), ("keyboard-latam", "keyboard", {}, "ES"),
+    ("keyboard-de", "keyboard", {}, "DE"), ("keyboard-fr", "keyboard", {}, "FR"),
+    ("keyboard-gb", "keyboard", {}, "GB"), ("unikey", "engine", {"short": "VI"}, "VI"),
+    ("mozc", "engine", {"short": "JA"}, "JA"), ("hangul", "engine", {"short": "KO"}, "KO"),
+    ("pinyin", "engine", {"short": "PY"}, "PY"), ("chewing", "engine", {"short": "ZY"}, "ZY"),
+    ("cangjie5", "engine", {"short": "CJ"}, "CJ"), ("unknown", "engine", {}, "UN"),
+):
+    check(helper_module.badge_for(name, kind, engine) == expected, f"badge {name} -> {expected}")
+check(helper_module.badge_for("keyboard-us", "keyboard") == "A" and helper_module.badge_for("unikey", "engine", {"short": "VI"}) == "VI",
+      "keyboard layouts are filled and engines outlined through their item data")
+
+
+def profile_text(items, default):
+    text = "[Groups/0]\nName=Default\nDefault Layout=us\n" + f"DefaultIM={default}\n\n"
+    for index, name in enumerate(items):
+        text += f"[Groups/0/Items/{index}]\nName={name}\nLayout=\n\n"
+    return text + "[GroupOrder]\n0=Default\n"
+
+
+HELPER = str(harness.REPO / "shell/services/input-sources.py")
+with tempfile.TemporaryDirectory() as live:
+    root = Path(live)
+    bin_dir = root / "bin"
+    bin_dir.mkdir()
+    config = root / "config"
+    (config / "fcitx5").mkdir(parents=True)
+    profile = config / "fcitx5/profile"
+    state_path = root / "fcitx.json"
+    log_path = root / "fcitx.log"
+    bus_state = root / "bus.json"
+    bus_log = root / "bus.log"
+    (bin_dir / "fcitx5-remote").write_text(r"""#!/usr/bin/env python3
+import json, os, sys, time
+path = os.environ["FCITX_STUB"]
+state = json.load(open(path))
+arg = sys.argv[1] if len(sys.argv) > 1 else ""
+with open(os.environ["FCITX_LOG"], "a") as log:
+    log.write(" ".join([arg] + sys.argv[2:]).strip() + "\n")
+if arg == "--check":
+    sys.exit(0 if state.get("running", True) else 1)
+if arg == "-n":
+    print(state.get("current", ""))
+    sys.exit(0)
+if arg == "-s":
+    if state.get("delay"):
+        time.sleep(float(state["delay"]))
+    if not state.get("noop"):
+        state["current"] = sys.argv[2]
+        json.dump(state, open(path, "w"))
+    sys.exit(0)
+print(state.get("state", "0"))
+""")
+    (bin_dir / "busctl").write_text(r"""#!/usr/bin/env python3
+import json, os, sys
+args = sys.argv[1:]
+with open(os.environ["BUS_LOG"], "a") as log:
+    log.write(" ".join(args) + "\n")
+if os.environ.get("BUS_FAIL") == "1":
+    sys.exit(1)
+if "SetInputMethodGroupInfo" in args:
+    values = args[args.index("ssa(ss)") + 1:]
+    count = int(values[2])
+    items = [[values[3 + 2 * i], values[4 + 2 * i]] for i in range(count)]
+    json.dump({"group": values[0], "layout": values[1], "items": items}, open(os.environ["BUS_STATE"], "w"))
+elif "Save" in args:
+    info = json.load(open(os.environ["BUS_STATE"]))
+    text = f"[Groups/0]\nName={info['group']}\nDefault Layout={info['layout']}\nDefaultIM=keyboard-us\n\n"
+    for index, (name, layout) in enumerate(info["items"]):
+        text += f"[Groups/0/Items/{index}]\nName={name}\nLayout={layout}\n\n"
+    open(os.environ["FCITX_PROFILE_STUB"], "w").write(text + "[GroupOrder]\n0=Default\n")
+""")
+    (bin_dir / "hyprctl").write_text(r"""#!/bin/sh
+printf '%s\n' "$*" >>"$HYPR_LOG"
+exit 0
+""")
+    for script in ("fcitx5-remote", "busctl", "hyprctl"):
+        (bin_dir / script).chmod(0o755)
+    env = {**os.environ, "HOME": str(root), "XDG_CONFIG_HOME": str(config),
+           "TOM_PATH": str(harness.REPO), "TOM_INPUT_LIVE": "1",
+           "TOM_VCONSOLE_CONF": str(root / "vconsole.conf"),
+           "FCITX_STUB": str(state_path), "FCITX_LOG": str(log_path),
+           "BUS_STATE": str(bus_state), "BUS_LOG": str(bus_log),
+           "FCITX_PROFILE_STUB": str(profile), "HYPR_LOG": str(root / "hypr.log"),
+           "PATH": str(bin_dir) + ":" + os.environ.get("PATH", "")}
+    env.pop("XDG_RUNTIME_DIR", None)
+
+    def state(**values):
+        current = {"running": True, "state": "0", "current": ""}
+        current.update(values)
+        state_path.write_text(json.dumps(current))
+
+    def call(*arguments, timeout=8):
+        return subprocess.run([sys.executable, HELPER, *arguments], env=env, capture_output=True, text=True, timeout=timeout)
+
+    profile.write_text(profile_text(["keyboard-us", "unikey", "mozc"], "unikey"))
+    state(running=True, state="0", current="")
+    listed = json.loads(call("list").stdout)
+    check(listed["running"] is True and listed["current"] == "",
+          "state 0 with a blank -n is running, and DefaultIM does not become current")
+    check([(item["id"], item["short"], item["filled"]) for item in listed["items"]]
+          == [("keyboard-us", "A", True), ("unikey", "VI", False), ("mozc", "JA", False)],
+          f"generic source badges come from the helper: {listed['items']}")
+
+    before = profile.read_text()
+    state(running=True, state="0", current="")
+    result = call("next")
+    check(result.returncode == 0 and json.loads(state_path.read_text())["current"] == "keyboard-us",
+          f"a blank -n switches to the first source, not DefaultIM: {result.stderr}")
+    check(profile.read_text() == before, "switching while Fcitx runs never rewrites the profile")
+    state(running=True, state="0", current="keyboard-us")
+    result = call("activate", "unikey")
+    check(result.returncode == 0 and json.loads(state_path.read_text())["current"] == "unikey",
+          f"activate asks Fcitx -s and waits for -n: {result.stderr}")
+    check(profile.read_text() == before, "activate while Fcitx runs leaves DefaultIM alone")
+    result = call("next")
+    check(result.returncode == 0 and json.loads(state_path.read_text())["current"] == "mozc",
+          "next cycles through three sources")
+    result = call("next")
+    check(result.returncode == 0 and json.loads(state_path.read_text())["current"] == "keyboard-us",
+          "next wraps around the sources")
+
+    state(running=True, state="0", current="keyboard-us", noop=True)
+    before = profile.read_text()
+    result = call("activate", "unikey")
+    check(result.returncode != 0 and "did not switch" in result.stderr,
+          f"a no-op -s at state 0 is reported as a failed switch: {result.stderr}")
+    check(json.loads(state_path.read_text())["current"] == "keyboard-us" and profile.read_text() == before,
+          "and changes neither the live source nor DefaultIM")
+    check(call("activate", "no-such-source").returncode != 0, "an unknown source is refused")
+
+    state(running=False, state="0", current="")
+    profile.write_text(profile_text(["keyboard-us", "unikey"], "unikey"))
+    result = call("activate", "keyboard-us")
+    check(result.returncode == 0 and "DefaultIM=keyboard-us" in profile.read_text(),
+          "without a running daemon the profile is the offline store")
+    state(running=False, state="", current="")
+    listed = json.loads(call("list").stdout)
+    check(listed["running"] is False and listed["current"] == "keyboard-us",
+          "offline listings follow the profile DefaultIM")
+
+    # Profile edits while Fcitx runs go through live_set and Fcitx's Save.
+    state(running=True, state="0", current="keyboard-us")
+    profile.write_text(profile_text(["keyboard-us", "unikey"], "keyboard-us"))
+    bus_log.write_text("")
+    result = call("add", "mozc")
+    check(result.returncode == 0 and "Name=mozc" in profile.read_text()
+          and "SetInputMethodGroupInfo" in bus_log.read_text() and "Save" in bus_log.read_text(),
+          f"add while running uses live_set and lets Fcitx save the profile: {result.stderr}")
+    check(json.loads(call("list").stdout)["current"] == "keyboard-us",
+          "adding a source does not change the live current source")
+    result = call("move", "mozc", "up")
+    check(result.returncode == 0 and profile.read_text().index("Name=mozc") < profile.read_text().index("Name=unikey"),
+          f"move while running goes through live_set: {result.stderr}")
+    result = call("remove", "mozc")
+    check(result.returncode == 0 and "Name=mozc" not in profile.read_text(),
+          f"remove while running goes through live_set: {result.stderr}")
+    before = profile.read_text()
+    env["BUS_FAIL"] = "1"
+    result = call("add", "mozc")
+    env.pop("BUS_FAIL")
+    check(result.returncode != 0 and profile.read_text() == before,
+          "a failed live edit does not write the profile directly")
+
+    # Concurrent hotkey and bar invocations advance once each.
+    state(running=True, state="0", current="keyboard-us", delay=0.15)
+    profile.write_text(profile_text(["keyboard-us", "unikey", "mozc"], "keyboard-us"))
+    first = subprocess.Popen([sys.executable, HELPER, "next"], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    second = subprocess.Popen([sys.executable, HELPER, "next"], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    first.communicate(timeout=8)
+    second.communicate(timeout=8)
+    check(first.returncode == 0 and second.returncode == 0
+          and json.loads(state_path.read_text())["current"] == "mozc",
+          "flock serializes concurrent next calls so both advance")
+
+    # The Hyprland wrapper uses the helper when Fcitx has sources, otherwise hyprctl.
+    wrapper = str(harness.REPO / "config/hypr/input-source.sh")
+    state(running=True, state="0", current="keyboard-us")
+    profile.write_text(profile_text(["keyboard-us", "unikey"], "keyboard-us"))
+    (root / "hypr.log").write_text("")
+    result = subprocess.run(["bash", wrapper], env=env, capture_output=True, text=True, timeout=8)
+    check(result.returncode == 0 and json.loads(state_path.read_text())["current"] == "unikey"
+          and "switchxkblayout" not in (root / "hypr.log").read_text(),
+          f"the Ctrl+Space wrapper asks the helper when Fcitx has multiple sources: {result.stderr}")
+    state(running=True, state="0", current="keyboard-us")
+    profile.write_text(profile_text(["keyboard-us"], "keyboard-us"))
+    (root / "hypr.log").write_text("")
+    result = subprocess.run(["bash", wrapper], env=env, capture_output=True, text=True, timeout=8)
+    check(result.returncode == 0 and "switchxkblayout all next" in (root / "hypr.log").read_text(),
+          "with one source the wrapper switches the keyboard layout")
+    state(running=False, state="", current="")
+    (root / "hypr.log").write_text("")
+    result = subprocess.run(["bash", wrapper], env=env, capture_output=True, text=True, timeout=8)
+    check(result.returncode == 0 and "switchxkblayout all next" in (root / "hypr.log").read_text(),
+          "without Fcitx the wrapper switches the keyboard layout")
+
+    # configure.py adds ShareInputState=All to existing configs, preserving explicit values.
+    config_home = root / "configure"
+    (config_home / "fcitx5").mkdir(parents=True)
+    user_config = config_home / "fcitx5/config"
+    user_config.write_text("[Hotkey/TriggerKeys]\n0=F9\n\n[Behavior]\nActiveByDefault=True\n")
+    subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, sys.argv[1]); import configure; configure.defaults(__import__('pathlib').Path(sys.argv[2]))",
+                    str(harness.REPO / "default/input-methods"), str(config_home)],
+                   env={**env, "TOM_PATH": str(harness.REPO)}, check=True)
+    updated = user_config.read_text()
+    check("ShareInputState=All" in updated and "ActiveByDefault=True" in updated and "0=F9" in updated,
+          "configure.py adds ShareInputState=All to an existing config")
+    user_config.write_text("[Behavior]\nShareInputState=None\nActiveByDefault=True\n")
+    subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, sys.argv[1]); import configure; configure.defaults(__import__('pathlib').Path(sys.argv[2]))",
+                    str(harness.REPO / "default/input-methods"), str(config_home)],
+                   env={**env, "TOM_PATH": str(harness.REPO)}, check=True)
+    check(user_config.read_text().count("ShareInputState=") == 1 and "ShareInputState=None" in user_config.read_text(),
+          "configure.py preserves an explicit ShareInputState")
 finish()

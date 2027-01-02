@@ -116,23 +116,63 @@ send_key_state(key=space mods=CTRL state=up)" "with one layout the app gets the 
 program fcitx5-remote
 assert_contains "$(hypr 'print(press("CTRL + space"))')" "input-source.sh" "an input method switches without a second layout"
 rm "$TMP/bin/fcitx5-remote"
-# The script, with a stand-in for the input method: state 0 is not running.
-for state in 0 1 2 stuck; do
-  echo "$state" >"$TMP/fcitx"
-  cat >"$TMP/bin/fcitx5-remote" <<EOL
+# The script is a thin wrapper around the shell input-sources helper.
+profile="$HOME/.config/fcitx5/profile"
+mkdir -p "$HOME/.config/fcitx5"
+write_profile() { # <items...>
+  {
+    printf '[Groups/0]\nName=Default\nDefault Layout=us\nDefaultIM=keyboard-us\n\n'
+    local index=0
+    for item in "$@"; do
+      printf '[Groups/0/Items/%s]\nName=%s\nLayout=\n\n' "$index" "$item"
+      index=$((index + 1))
+    done
+    printf '[GroupOrder]\n0=Default\n'
+  } >"$profile"
+}
+cat >"$TMP/bin/fcitx5-remote" <<'EOL'
 #!/bin/bash
-state=\$(<"$TMP/fcitx")
-if [[ \${1:-} != -t ]]; then echo "\${state/stuck/1}"
-elif [[ \$state == [12] ]]; then echo \$((3 - state)) >"$TMP/fcitx"; fi
+root=${TOM_INPUT_TEST:?}
+if [[ ${1:-} == --check ]]; then [[ $(cat "$root/fcitx_running") == 1 ]]; exit $?; fi
+if [[ ${1:-} == -n ]]; then cat "$root/fcitx_current"; exit 0; fi
+if [[ ${1:-} == -s ]]; then
+  if [[ $(cat "$root/fcitx_noop") == 1 ]]; then exit 0; fi
+  printf '%s' "$2" >"$root/fcitx_current"
+  exit 0
+fi
+echo 0
 EOL
-  printf '#!/bin/bash\necho "$*" >>"%s"\n' "$TMP/layouts" >"$TMP/bin/hyprctl"
-  chmod +x "$TMP/bin/fcitx5-remote" "$TMP/bin/hyprctl"
+printf '#!/bin/bash\necho "$*" >>"%s"\n' "$TMP/layouts" >"$TMP/bin/hyprctl"
+chmod +x "$TMP/bin/fcitx5-remote" "$TMP/bin/hyprctl"
+run_input_source() {
   rm -f "$TMP/layouts"
-  PATH="$TMP/bin:$PATH" bash "$PROJECT_ROOT/config/hypr/input-source.sh"
-  assert_eq "$(cat "$TMP/fcitx") $(cat "$TMP/layouts" 2>/dev/null)" "$(case $state in
-    0 | stuck) echo "$state switchxkblayout all next" ;; *) echo "$((3 - state)) " ;; esac)" "input source with the input method at $state"
-done
-rm "$TMP/bin/fcitx5-remote" "$TMP/bin/hyprctl"
+  TOM_INPUT_TEST="$TMP" TOM_INPUT_LIVE=1 PATH="$TMP/bin:$PATH" bash "$PROJECT_ROOT/config/hypr/input-source.sh"
+}
+write_profile keyboard-us unikey
+echo 1 >"$TMP/fcitx_running"; echo 0 >"$TMP/fcitx_noop"
+printf '%s' keyboard-us >"$TMP/fcitx_current"
+run_input_source || fail "the input source wrapper switches through the helper"
+assert_eq "$(cat "$TMP/fcitx_current") $(cat "$TMP/layouts" 2>/dev/null)" "unikey " "the wrapper asks the helper when Fcitx has multiple sources"
+# State 0 with a blank -n is running; the helper switches to the first source, never DefaultIM.
+printf '' >"$TMP/fcitx_current"
+run_input_source || fail "state 0 with blank -n switches through the helper"
+assert_eq "$(cat "$TMP/fcitx_current") $(cat "$TMP/layouts" 2>/dev/null)" "keyboard-us " "state 0 and blank -n switch live"
+# A failed helper switch returns non-zero and does not fall back to keyboard layouts when there are several sources.
+printf '%s' keyboard-us >"$TMP/fcitx_current"; echo 1 >"$TMP/fcitx_noop"
+status=0; run_input_source || status=$?
+assert_eq "$status" 1 "a failed live switch is reported"
+assert_eq "$(cat "$TMP/fcitx_current") $(cat "$TMP/layouts" 2>/dev/null)" "keyboard-us " "and does not switch the layout instead"
+echo 0 >"$TMP/fcitx_noop"
+# One Fcitx source falls back to the Hyprland keyboard layout.
+write_profile keyboard-us
+run_input_source || fail "one source falls back to hyprctl"
+assert_eq "$(cat "$TMP/layouts" 2>/dev/null)" "switchxkblayout all next" "one Fcitx source uses hyprctl"
+# Without a running Fcitx, the Hyprland keyboard layout switches.
+write_profile keyboard-us unikey
+echo 0 >"$TMP/fcitx_running"
+run_input_source || fail "missing Fcitx falls back to hyprctl"
+assert_eq "$(cat "$TMP/layouts" 2>/dev/null)" "switchxkblayout all next" "Fcitx absent switches the layout"
+rm "$TMP/bin/fcitx5-remote" "$TMP/bin/hyprctl" "$profile"
 rm "$TOM_VCONSOLE_CONF"
 
 # The input method finds the defaults of the module, then those of the system.
@@ -233,7 +273,7 @@ record.commands = {} record.events["hyprland.start"]() print(#record.commands)')
   "rgb($border)	$(jq .window.gaps_out "$PROJECT_ROOT/styles/sleek/style.json")	us,vn	false	25
 altwin:swap_lalt_lwin	1.5	Focus the window on the left
 5" "theme, style, settings, Super position and preset"
-assert_eq "$(hypr 'print(#record.layers, record.layers[1].match.namespace, record.layers[1].blur)')" "3	^tom-bar$	true" "blur behind the shell of a see-through style"
+assert_eq "$(hypr 'print(#record.layers, record.layers[1].match.namespace, record.layers[1].blur)')" "2	^tom-dock$	true" "blur behind the shell of a see-through style; the bar is clear by default"
 
 # The user's own files come last, except for the Super position.
 cat >"$HYPR/input.lua" <<'EOL'

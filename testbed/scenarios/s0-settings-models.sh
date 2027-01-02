@@ -171,8 +171,8 @@ assert.equal(Settings.resetQuestion(data, "sound"), null)
 const restyled = { pages: registry.pages, settings: [
   setting("appearance.style", { value: "sleek", source: "config", resettable: true, default: "classic" }),
   setting("appearance.mode", { value: "dark", source: "config", resettable: true, default: "dark", page_default: "dark" }),
-  setting("appearance.menu-bar-background", { value: false, source: "config", resettable: true, default: true, page_default: true })] }
-assert.deepEqual(Settings.resetQuestion(restyled, "appearance").rows.slice(1).map(row => row.from + " " + row.to), ["Off On"],
+  setting("appearance.menu-bar-background", { value: true, source: "config", resettable: true, default: false, page_default: false })] }
+assert.deepEqual(Settings.resetQuestion(restyled, "appearance").rows.slice(1).map(row => row.from + " " + row.to), ["On Off"],
   "the question tells what the default style gives, and only what changes")
 restyled.settings.shift()
 assert.equal(Settings.resetQuestion(restyled, "appearance").rows.length, 2, "without a style to reset every value of yours is listed")

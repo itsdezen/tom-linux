@@ -147,23 +147,25 @@ check_theme_files "custom" "#4a7fc1"
 pass "a custom accent color reaches every surface"
 
 # --- the menu bar background ----------------------------------------------------
-# On by default; off clears the bar material, its blur rule and its border.
+# Off by default: the bar is clear, without material, blur rule or border.
 printf '%s\n' sleek >"$CONFIG/tom/style"
 apply_accent tom-dark "#4a7fc1"
-assert_eq "$(tom settings get appearance.menu-bar-background)" "true" "the menu bar has a background by default"
+assert_eq "$(tom settings get appearance.menu-bar-background)" "false" "the menu bar is clear by default"
+assert_eq "$(jq -c '[.source.effects.menu_bar_background, .material.bar.opacity, .material.bar.blur]' "$CURRENT/style/skin.json")" \
+  '[false,0,false]' "the default bar has no material"
+assert_not_contains "$(cat "$CURRENT/style/hyprland.lua")" 'namespace = "^tom-bar$"' "the default bar is not blurred"
+assert_contains "$(cat "$CURRENT/style/hyprland.lua")" 'namespace = "^tom-dock$"' "other surfaces keep their blur"
+tom settings set appearance.menu-bar-background true >/dev/null
+assert_eq "$(jq -r .appearance.menu_bar_background "$CONFIG/tom/shell.json")" "true" "stored in shell.json"
 assert_eq "$(jq -c '[.source.effects.menu_bar_background, (.material.bar.opacity * 100 | round | . / 100), .material.bar.blur]' "$CURRENT/style/skin.json")" \
-  '[true,0.62,true]' "selective glass reaches the bar"
+  '[true,0.62,true]' "selective glass reaches the bar when enabled"
 assert_contains "$(cat "$CURRENT/style/hyprland.lua")" 'namespace = "^tom-bar$"' "the bar is blurred when it has a background"
 tom settings set appearance.menu-bar-background false >/dev/null
-assert_eq "$(jq -r .appearance.menu_bar_background "$CONFIG/tom/shell.json")" "false" "stored in shell.json"
 assert_eq "$(jq -c '[.source.effects.menu_bar_background, .material.bar.opacity, .material.bar.blur]' "$CURRENT/style/skin.json")" \
   '[false,0,false]' "off makes the bar clear, without blur"
 assert_not_contains "$(cat "$CURRENT/style/hyprland.lua")" 'namespace = "^tom-bar$"' "off removes the bar's blur rule"
-assert_contains "$(cat "$CURRENT/style/hyprland.lua")" 'namespace = "^tom-dock$"' "other surfaces keep their blur"
-tom settings set appearance.menu-bar-background true >/dev/null
-assert_eq "$(jq -c '[.source.effects.menu_bar_background, .material.bar.blur]' "$CURRENT/style/skin.json")" '[true,true]' "on brings the bar back"
 tom settings reset appearance.menu-bar-background >/dev/null
-assert_eq "$(tom settings get appearance.menu-bar-background)" "true" "reset returns to the default"
+assert_eq "$(tom settings get appearance.menu-bar-background)" "false" "reset returns to the clear default"
 pass "the menu bar background lives in shell.json and follows live into the skin and Hyprland"
 
 # --- the running shell: menus, toggles, selection, hover, focus, indicators ----

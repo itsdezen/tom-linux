@@ -24,12 +24,20 @@ Column {
       width: parent.width
       Repeater {
         model: root.sources.items
-        Item {
+        Pressable {
           id: source
           required property var modelData
           required property int index
+          shell: root.shell
+          objectName: "input-source-" + modelData.id
           width: parent.width
           height: 46
+          color: "transparent"
+          radius: root.shell.skin.radius.item
+          activeFocusOnTab: true
+          Accessible.name: modelData.name
+          Accessible.selected: modelData.current
+          onClicked: if (!modelData.current) root.sources.activate(modelData.id)
           Rectangle {
             visible: source.index > 0
             x: root.shell.skin.space.l
