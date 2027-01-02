@@ -13,7 +13,7 @@ Pressable {
   // Stays until a chosen row has been told, because its rows go with the menu.
   property bool reading: false
 
-  implicitWidth: 16 + shell.theme.geometry.spacing
+  implicitWidth: 16 + shell.skin.space.s * 2
   highlighted: popup.visible
   quiet: true
   Accessible.name: item.tooltipTitle || item.title || item.id

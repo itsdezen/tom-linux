@@ -55,6 +55,50 @@ def press(window, condition, button=Qt.MouseButton.LeftButton):
     QTest.qWait(80)
 
 
+def bar_geometry():
+    query = """(function() {
+      function find(item, name) {
+        if (!item.visible) return null
+        if (item.objectName === name) return item
+        for (var i = 0; i < item.children.length; i++) { var found = find(item.children[i], name); if (found) return found }
+        return null
+      }
+      var result = { gaps: [], outer: [], items: [] }
+      ;["bar-start", "bar-end"].forEach(function(groupName) {
+        var group = find(contentItem, groupName)
+        if (!group) return
+        var items = []
+        for (var i = 0; i < group.children.length; i++) {
+          var slot = group.children[i]
+          if (!slot.visible) continue
+          var item = slot.item
+          if (!item || !item.visible) continue
+          var at = item.mapToItem(null, 0, 0)
+          var pad = item.spacing !== undefined ? skin.space.s : item.padding !== undefined ? item.padding : skin.space.s
+          items.push({ name: item.objectName || ("item" + i), left: at.x + pad, right: at.x + item.width - pad, x: at.x, width: item.width })
+        }
+        items.sort(function(a, b) { return a.left - b.left })
+        for (var j = 1; j < items.length; j++) result.gaps.push(Math.round((items[j].left - items[j - 1].right) * 100) / 100)
+        result.items = result.items.concat(items)
+      })
+      result.items.sort(function(a, b) { return a.left - b.left })
+      if (result.items.length > 0) {
+        result.outer = [Math.round(result.items[0].left * 100) / 100,
+          Math.round((contentItem.width - result.items[result.items.length - 1].right) * 100) / 100]
+      }
+      return JSON.stringify(result)
+    })()"""
+    return json.loads(js(query, bar))
+
+
+def check_bar_spacing(label):
+    space = js("skin.space.s") * 2 + js("skin.space.xs")
+    info = bar_geometry()
+    check(len(info["gaps"]) >= 4 and all(abs(gap - space) < 1 for gap in info["gaps"])
+          and all(abs(edge - space) < 1 for edge in info["outer"]),
+          f"{label}: bar content gaps and outer paddings match {space}: {info['gaps']} {info['outer']}")
+
+
 def probe(code):
     component = QQmlComponent(engine)
     component.setData(f"import QtQuick; import Quickshell; {code}".encode(), QUrl())
@@ -74,20 +118,54 @@ check(wait(lambda: js("apps.list.length") == 45), "45 apps are installed")
 bar, dock = panel("bar"), panel("dock")
 
 # --- dock -----------------------------------------------------------------------
-check(js("autohide", dock) is True and search(dock, named("dock-launcher"), "true") is None,
-      "the style hides the dock until needed, without an app-grid button")
+check(js("autohide", dock) is True and search(dock, named("dock-launcher"), "true") is not None,
+      "the style hides the dock until needed, with its launcher at the start")
 tom("settings", "set", "dock.autohide", "false")
 check(wait(lambda: js("config.user.dockAutohide") is False and js("revealed", dock) is True),
       "the dock can be shown for its checks")
 ORDER = ("(function all(item) { var found = item.visible && /^dock-/.test(item.objectName) && !/shelf|mark|edge|corridor/.test(item.objectName) ? [item.objectName.slice(5)] : [];"
          " for (var i = 0; i < item.children.length; i++) found = found.concat(all(item.children[i])); return found })(contentItem)")
 order = lambda: js(ORDER, dock)
-check(order() == ["files", "web", "foot", "line", "downloads", "trash"],
-      "the dock has the pinned apps, a divider, Downloads and Trash")
+check(order() == ["launcher", "files", "web", "foot", "line", "downloads", "trash"],
+      "the dock has the launcher, pinned apps, a divider, Downloads and Trash")
 check(search(dock, named("dock-line"), "true") is not None, "the divider between apps and places is drawn")
+
+# --- one tile for every dock icon ------------------------------------------------
+app_tile = search(dock, named("app-icon-tile") + " && item.visible",
+                  "JSON.stringify([item.width, item.height, item.radius, String(item.color)])")
+check(app_tile is not None, "the app icons are drawn on tiles")
+app_tile = json.loads(app_tile)
+foreground = js("String(theme.colors.foreground)")
+for kind, glyph_name in (("launcher", "grid"), ("downloads", "folder-download"), ("trash", "trash")):
+    tile = search(dock, named("place-tile-" + kind),
+                  "JSON.stringify([item.width, item.height, item.radius, String(item.color), item.width * 0.58])")
+    check(tile is not None, f"{kind} has a tile")
+    if tile is None:
+        continue
+    width, height, radius, color, glyph_size = json.loads(tile)
+    check([width, height, radius, color] == app_tile,
+          f"{kind}: the same tile size, corners and surface as an app icon: {tile} vs {app_tile}")
+    glyph = json.loads(search(dock, named("place-glyph-" + kind),
+                              "JSON.stringify([item.name, item.size, String(item.color)])"))
+    check(glyph == [glyph_name, glyph_size, foreground],
+          f"{kind}: its glyph is centered on the tile in the foreground color: {glyph}")
+    center = json.loads(js("""(function() {
+      function find(item, name) { if (item.objectName === name) return item; for (var i = 0; i < item.children.length; i++) { var found = find(item.children[i], name); if (found) return found } return null }
+      var tile = find(contentItem, 'place-tile-%s'), glyph = find(contentItem, 'place-glyph-%s')
+      function middle(item) { var at = item.mapToItem(null, 0, 0); return [at.x + item.width / 2, at.y + item.height / 2] }
+      return JSON.stringify([middle(tile), middle(glyph)])
+    })()""" % (kind, kind), dock))
+    check(abs(center[0][0] - center[1][0]) < 0.5 and abs(center[0][1] - center[1][1]) < 0.5,
+          f"{kind}: glyph and tile share the same center")
+check_bar_spacing("classic/sleek")
 picture("dock")
+press(dock, named("dock-launcher"))
+check(js("surfaces.current") == "launcher", "the launcher button opens the app grid")
+js("surfaces.close()")
+QTest.qWait(60)
 press(dock, named("dock-web"), Qt.MouseButton.RightButton)
-check("New Private Window" in rows(), "an app's own actions are in its menu")
+check("New Private Window" in rows() and "Hide" in rows(), "an app's own actions and Hide are in its menu")
+check(rows().index("Hide") < rows().index("Quit"), "Hide sits before Quit")
 key_window = popup()
 key_window.requestActivate()
 QTest.keyClick(key_window, Qt.Key.Key_Escape)
@@ -166,7 +244,7 @@ def drag(window, start, by):
 
 drag(dock, middle(dock, named("dock-files")), QPoint(130, 0))
 check(wait(lambda: js("config.user.pinned") == ["web", "foot", "files"], 3), "dragging an app changes the order")
-check(wait(lambda: order() == ["web", "foot", "files", "line", "downloads", "trash"], 3), "which the dock keeps")
+check(wait(lambda: order() == ["launcher", "web", "foot", "files", "line", "downloads", "trash"], 3), "which the dock keeps")
 shelf = "item.objectName === 'dock-shelf'"
 QTest.mouseClick(dock, Qt.MouseButton.RightButton, Qt.KeyboardModifier.NoModifier,
                  search(dock, shelf, "item.mapToItem(null, 4, item.height / 2)").toPoint())
@@ -299,6 +377,12 @@ for surface, name_of, widest in (("search", "search-field", 664), ("launcher", "
         check(max(tall for _, tall, _ in box["texts"]) <= box["height"] and min(x for _, _, x in box["texts"]) >= 16 + 26, f"{where}: with room around them")
         check(box["x"] >= 8 and box["y"] >= 8 and box["x"] + box["width"] <= width - 8 and abs(box["x"] * 2 + box["width"] - width) <= 1
               and (box["width"] == widest or width < 800), f"{where}: in the middle, and all of it is there")
+        if surface == "launcher":
+            field_box = search(window, named("app-search"), "[item.color.a, item.border.width]")
+            typing = search(window, "item.activeFocus && item.Accessible.name === 'Search apps'", "true")
+            check(box["border"] == 0 and field_box[1] == 0 and typing is True,
+                  f"{where}: the launchpad field has a neutral fill and no outline, also focused: {field_box} {typing}")
+            check(field_box[0] > 0, f"{where}: the launchpad field keeps its fill")
         key(None, "app")
         QTest.qWait(60)
         after = json.loads(js(FIELD % name_of, window))
@@ -584,11 +668,11 @@ check(js("windows.halves(windows.list[0].handle)") is True and js("windows.halve
 js("surfaces.open('dock', null)")
 QTest.qWait(60)
 focused = lambda: js("activeFocusItem ? activeFocusItem.objectName : ''", dock)
-check(focused() == "dock-app4", f"the dock has the keyboard: {focused()}")
+check(focused() == "dock-launcher", f"the dock has the keyboard on the launcher: {focused()}")
 QTest.keyClick(dock, Qt.Key.Key_Right)
 first = focused()
 QTest.keyClick(dock, Qt.Key.Key_End)
-check(first == "dock-web" and focused() == "dock-trash", f"the arrows and End move past the line to the end places: {first} {focused()}")
+check(first == "dock-app4" and focused() == "dock-trash", f"the arrows and End move past the line to the end places: {first} {focused()}")
 QTest.keyClick(dock, Qt.Key.Key_Left)
 QTest.keyClick(dock, Qt.Key.Key_Left)
 check(focused() == "dock-tom-settings", f"Left reaches the last app: {focused()}")

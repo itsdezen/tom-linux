@@ -5,24 +5,34 @@ import "../models/StateModel.js" as StateModel
 
 // Input sources for the menu bar and Settings: the compositor keyboard plus
 // the generic Fcitx5 engine list, read and changed through the shell helper.
+// While Fcitx runs, its live name is the current source; DefaultIM is only an
+// offline fallback when no daemon is running.
 Scope {
   id: root
 
   required property var config
   readonly property string helper: Quickshell.shellDir + "/services/input-sources.py"
   readonly property var fallback: ({
-    layout: "us", current: "keyboard-us", active: false,
-    items: [{ id: "keyboard-us", name: "English (US)", kind: "keyboard", layout: "", current: true, removable: false }],
+    layout: "us", running: false, current: "keyboard-us", active: false,
+    items: [{ id: "keyboard-us", name: "English (US)", kind: "keyboard", layout: "", current: true,
+      removable: false, short: "A", badge: "A", filled: true }],
     engines: []
   })
   property var data: fallback
   readonly property var items: (data && data.items) || []
   readonly property var engines: (data && data.engines) || []
-  readonly property string source: data && data.current ? data.current : "keyboard-us"
-  readonly property string current: liveCurrent && items.some(function(item) { return item.id === liveCurrent }) ? liveCurrent : source
+  readonly property string source: data && data.current ? data.current : ""
+  readonly property string current: {
+    if (liveCurrent !== "" && items.some(function(item) { return item.id === liveCurrent })) return liveCurrent
+    if (source !== "" && items.some(function(item) { return item.id === source })) return source
+    return items.length > 0 ? items[0].id : "keyboard-us"
+  }
   readonly property var currentItem: items.find(function(item) { return item.id === root.current }) || items[0] || null
   readonly property bool active: liveState !== "" ? liveState === "2" : !!(data && data.active)
   readonly property string glyph: currentItem && currentItem.kind === "engine" ? "globe" : "keyboard"
+  readonly property string short: currentItem && (currentItem.short || currentItem.badge) ? (currentItem.short || currentItem.badge) : "A"
+  readonly property string badge: short
+  readonly property bool filled: currentItem ? currentItem.filled !== false : true
   readonly property string label: currentItem ? currentItem.name : ""
   readonly property bool ready: data !== fallback && items.length > 0
   readonly property string profileText: profile.content
@@ -84,6 +94,7 @@ Scope {
           if (parsed && Array.isArray(parsed.items)) {
             root.data = parsed
             root.error = ""
+            if (!parsed.running) root.liveCurrent = ""
           }
         } catch (error) {
           root.error = problem.text.trim()
@@ -101,6 +112,12 @@ Scope {
     onExited: function(code) {
       root.acting = false
       if (code !== 0) root.error = writeProblem.text.trim()
+      else {
+        // A successful switch or profile edit is read back at once; the
+        // watcher follows the live name from its next line.
+        root.liveCurrent = ""
+        root.liveState = ""
+      }
       profile.reread()
       root.refresh()
     }
@@ -117,7 +134,8 @@ Scope {
         var index = line.indexOf("|")
         if (index < 0) return
         var state = line.slice(0, index), name = line.slice(index + 1)
-        root.liveState = state === "1" || state === "2" ? state : ""
+        root.liveState = state === "0" || state === "1" || state === "2" ? state : ""
+        // A blank -n keeps the last confirmed source rather than DefaultIM.
         if (name) root.liveCurrent = name
       }
     }

@@ -69,6 +69,11 @@ Scope {
     else closeActive()
   }
 
+  // Minimize every window of one app, leaving its dock icon and restore.
+  function hideApp(id) {
+    forApp(id).forEach(function(window) { if (!window.minimized) root.act("minimize", window.handle) })
+  }
+
   // The windows of the active app, or all the others.
   function hideActive(others) {
     if (!activeHandle) return

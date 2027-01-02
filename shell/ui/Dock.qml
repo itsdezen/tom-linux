@@ -271,6 +271,7 @@ Variants {
         case "new": root.launch(id); break
         case "action": root.launch(id, entry.action); break
         case "pin": root.shell.config.savePins(DockModel.togglePin(root.pins, id)); break
+        case "hide": root.shell.windows.hideApp(id); break
         case "quit": window.askedWindows.forEach(function(item) { item.handle.close() }); break
         case "settings": root.shell.settings.open("dock.enabled"); break
         case "trash-open": root.openPlace("trash"); break
@@ -314,10 +315,10 @@ Variants {
       id: corridor
       objectName: "dock-corridor"
       readonly property real overflow: window.grows ? window.extra : 0
-      x: !window.vertical ? shelf.x : root.settings.position === "right" ? Math.max(0, shelf.x - overflow) : 0
-      y: !window.vertical ? Math.max(0, shelf.y - overflow) : shelf.y
+      x: !window.vertical ? shelf.restX : root.settings.position === "right" ? Math.max(0, shelf.restX - overflow) : 0
+      y: !window.vertical ? Math.max(0, shelf.restY - overflow) : shelf.restY
       width: !window.vertical ? shelf.width
-        : root.settings.position === "right" ? window.width - x : Math.min(window.width, shelf.x + shelf.width + overflow)
+        : root.settings.position === "right" ? window.width - x : Math.min(window.width, shelf.restX + shelf.width + overflow)
       height: !window.vertical ? Math.max(0, window.height - y) : shelf.height
     }
     RectangularShadow {
@@ -332,15 +333,30 @@ Variants {
     Rectangle {
       id: shelf
       objectName: "dock-shelf"
+      readonly property real restX: root.settings.position === "left" ? window.gap
+        : root.settings.position === "right" ? window.room : (parent.width - width) / 2
+      readonly property real restY: window.vertical ? (parent.height - height) / 2 : window.room
+      readonly property real awayX: root.settings.position === "left" ? -width
+        : root.settings.position === "right" ? parent.width : restX
+      readonly property real awayY: root.settings.position === "bottom" ? parent.height : restY
+      readonly property bool sliding: root.shell.skin.motion.move
       width: window.vertical ? window.thickness : grid.width + window.pad * 2
       height: window.vertical ? grid.height + window.pad * 2 : window.thickness
-      x: root.settings.position === "left" ? window.gap : root.settings.position === "right" ? window.room : (parent.width - width) / 2
-      y: window.vertical ? (parent.height - height) / 2 : window.room
+      x: window.revealed ? restX : awayX
+      y: window.revealed ? restY : awayY
       radius: Math.min(root.shell.skin.radius.dock, window.thickness / 2)
       color: Qt.alpha(window.theme.colors.surface, root.shell.skin.material.dock.opacity)
       border.width: 0
       enabled: window.revealed
       opacity: window.revealed ? 1 : 0
+      Behavior on x {
+        enabled: shelf.sliding && window.autohide
+        NumberAnimation { duration: root.shell.skin.motion.normal; easing.type: window.revealed ? Easing.OutCubic : Easing.InCubic }
+      }
+      Behavior on y {
+        enabled: shelf.sliding && window.autohide
+        NumberAnimation { duration: root.shell.skin.motion.normal; easing.type: window.revealed ? Easing.OutCubic : Easing.InCubic }
+      }
       Behavior on opacity { NumberAnimation { duration: root.shell.skin.motion.normal; easing.type: Easing.OutQuad } }
 
       MouseArea {
@@ -378,6 +394,7 @@ Variants {
       property alias button: button
       readonly property int waiting: root.shell.notifications.waiting[app] || 0
       readonly property bool line: key === "line"
+      readonly property real tileSize: window.iconSize - 8
       readonly property string label: kind === "trash"
         ? (root.shell.dockPlaces.trashFull ? root.shell.i18n.t("shell.dock.trash_full", {}, "Trash, not empty") : root.shell.i18n.t("shell.dock.trash", {}, "Trash"))
         : kind === "downloads" ? root.shell.i18n.t("shell.dock.downloads", {}, "Downloads")
@@ -418,7 +435,8 @@ Variants {
         height: window.iconSize
         anchors.centerIn: parent
         radius: root.shell.skin.inner(root.shell.skin.radius.dock, window.pad)
-        hoverColor: Qt.alpha(window.theme.colors.foreground, window.theme.mode === "light" ? 0.08 : 0.1)
+        // Only the icon tile has a background; hover shows no outer highlight.
+        hoverColor: "transparent"
         scale: place.zoom * (hovered && !window.grows && root.shell.skin.motion.move ? 1.05 : 1)
         Behavior on scale { enabled: !window.grows; NumberAnimation { duration: root.shell.skin.motion.fast } }
         opacity: !place.dragging ? 1 : window.leaving ? 0.25 : 0.8
@@ -490,7 +508,7 @@ Variants {
           visible: place.item !== null
           shell: root.shell
           anchors.centerIn: parent
-          size: window.iconSize - 8
+          size: place.tileSize
           icon: place.item ? place.item.icon : ""
           name: place.item ? place.item.name : ""
         }
@@ -513,13 +531,22 @@ Variants {
             font.pixelSize: parent.height * 0.7
           }
         }
-        Glyph {
-          objectName: "place-glyph-" + (place.kind || "launcher")
+        Rectangle {
+          objectName: "place-tile-" + (place.kind || "launcher")
           visible: place.app === ""
           anchors.centerIn: parent
-          name: DockModel.placeGlyph(place.kind, root.shell.dockPlaces.trashFull)
-          size: window.iconSize * 0.5
-          color: window.theme.colors.foreground
+          width: place.tileSize
+          height: place.tileSize
+          radius: root.shell.skin.icon(place.tileSize)
+          color: window.theme.colors.surface_raised
+          border.width: 0
+          Glyph {
+            objectName: "place-glyph-" + (place.kind || "launcher")
+            anchors.centerIn: parent
+            name: DockModel.placeGlyph(place.kind, root.shell.dockPlaces.trashFull)
+            size: place.tileSize * 0.58
+            color: window.theme.colors.foreground
+          }
         }
       }
       Rectangle {

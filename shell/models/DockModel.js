@@ -156,7 +156,10 @@ function menu(item, windows, actions, t) {
   actions.forEach(function(action) { rows.push({ id: "action", action: action.id, title: action.name }) })
   if (!item.own) rows.push({ id: "pin", title: item.pinned ? msg("shell.dock.unpin", "Remove from Dock") : msg("shell.dock.pin", "Keep in Dock") })
   var quit = { id: "quit", title: msg("shell.app_menu.quit", "Quit") }
-  if (windows.length) rows.push.apply(rows, item.own ? [quit] : [{ separator: true }, quit])
+  if (windows.length) {
+    var hide = { id: "hide", title: msg("shell.app_menu.hide", "Hide") }
+    rows.push.apply(rows, item.own ? [hide, quit] : [{ separator: true }, hide, quit])
+  }
   return rows
 }
 

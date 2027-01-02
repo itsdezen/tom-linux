@@ -7,11 +7,13 @@ Row {
   id: root
 
   required property var shell
+  property bool present: true
   property real inset: 0
   readonly property var entries: shell.workspaces.entries
 
   objectName: "bar-workspaces"
   height: parent ? parent.height : implicitHeight
+  spacing: 0
 
   function step(steps) { shell.workspaces.step(steps) }
 
@@ -23,7 +25,7 @@ Row {
       objectName: "workspace-" + modelData.id
       shell: root.shell
       height: root.height
-      width: Math.max(number.implicitWidth + 18, 24) + 2
+      width: Math.max(number.implicitWidth + root.shell.skin.space.s * 2, 22)
       color: "transparent"
       quiet: true
       reach: root.inset
@@ -35,7 +37,7 @@ Row {
 
       Rectangle {
         anchors.centerIn: parent
-        width: parent.width - 4
+        width: parent.width - 2
         height: Math.max(18, parent.height - 6)
         radius: root.shell.skin.pill(height)
         color: entry.modelData.focused ? entry.activeColor : entry.modelData.used ? Qt.alpha(root.shell.theme.colors.foreground, 0.06) : "transparent"

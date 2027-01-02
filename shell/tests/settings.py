@@ -14,6 +14,14 @@ from harness import HOME, check, finish, js, names, panels, quickshell, shoot, t
 CONFIG = HOME / ".config/tom"
 
 
+def bar():
+    return next(w for w in panels() if harness.name(w) == "tom-bar")
+
+
+def bar_search(condition, result):
+    return harness.search(bar(), condition, result)
+
+
 def window():
     return next((w for w in panels() if w.title() == "Settings"), None)
 
@@ -200,8 +208,9 @@ check(shows("Light, dark, accent, glass and menu bar."), "Appearance summarizes 
 shown_keys = js("settings.data.settings.filter(s => s.page === 'appearance' && !s.hidden).map(s => s.key)")
 check("appearance.mode" in shown_keys and "appearance.accent" in shown_keys
       and "appearance.glass" in shown_keys and "appearance.menu-bar-background" in shown_keys
+      and "appearance.menu-bar-battery-percent" in shown_keys
       and "appearance.style" not in shown_keys and "appearance.theme" not in shown_keys,
-      "Appearance has light/dark, accent and the menu bar background, with no style or theme picker")
+      "Appearance has light/dark, accent, the menu bar background and battery percentage, with no style or theme picker")
 js("settings.set('appearance.style', 'sleek')")
 check(idle() and wait(lambda: js("style.id") == "sleek"), "a style can still change through the command")
 check(window() is not None and "tom-dock" in names(), "Settings stays open when the style changes")
@@ -217,13 +226,47 @@ check(idle() and wait(lambda: js("skin.material.panel.opacity") > before_glass),
 check(json.loads((CONFIG / "shell.json").read_text())["appearance"]["glass"] == 100, "and is stored in shell.json")
 js("settings.reset('appearance.glass')")
 check(idle() and value("appearance.glass") == 50 and wait(lambda: abs(js("skin.material.panel.opacity") - before_glass) < 0.01), "and resets to the default glass")
-js("settings.set('appearance.menu-bar-background', false)")
-check(idle() and wait(lambda: js("skin.barBackground") is False), "the menu bar background turns off live")
-check(json.loads((CONFIG / "shell.json").read_text())["appearance"]["menu_bar_background"] is False, "and is stored in shell.json")
+check(js("skin.barBackground") is False, "the menu bar has no background by default")
 js("settings.set('appearance.menu-bar-background', true)")
-check(idle() and wait(lambda: js("skin.barBackground") is True), "and turns back on live")
+check(idle() and wait(lambda: js("skin.barBackground") is True), "the menu bar background turns on live")
+check(json.loads((CONFIG / "shell.json").read_text())["appearance"]["menu_bar_background"] is True, "and is stored in shell.json")
+js("settings.set('appearance.menu-bar-background', false)")
+check(idle() and wait(lambda: js("skin.barBackground") is False), "and turns off live")
 js("settings.reset('appearance.menu-bar-background')")
-check(idle() and value("appearance.menu-bar-background") is True, "reset returns it to the default")
+check(idle() and value("appearance.menu-bar-background") is False, "reset returns it to the clear default")
+check(js("config.user.menuBarBatteryPercent") is False
+      and bar_search("item.objectName === 'bar-battery' && item.label === ''", "true") is True,
+      "the battery percentage is hidden by default")
+js("settings.set('appearance.menu-bar-battery-percent', true)")
+check(idle() and wait(lambda: js("config.user.menuBarBatteryPercent") is True), "the battery percentage turns on live")
+check(json.loads((CONFIG / "shell.json").read_text())["appearance"]["menu_bar_battery_percent"] is True,
+      "and is stored in shell.json")
+check(wait(lambda: bar_search("item.objectName === 'bar-battery' && item.label === '72%'", "true") is True),
+      "the menu bar shows the battery percentage")
+js("settings.reset('appearance.menu-bar-battery-percent')")
+check(idle() and value("appearance.menu-bar-battery-percent") is False
+      and wait(lambda: bar_search("item.objectName === 'bar-battery' && item.label === ''", "true") is True),
+      "reset hides the battery percentage again")
+js("settings.set('appearance.menu-bar-battery-percent', true)")
+check(idle() and wait(lambda: bar_search("item.objectName === 'bar-battery' && item.label === '72%'", "true") is True),
+      "shown again for the bar checks")
+from PySide6.QtCore import QUrl
+from PySide6.QtQml import QQmlComponent
+part = QQmlComponent(harness.engine)
+part.setData(b"import QtQuick; import Quickshell.Services.UPower; QtObject { property var target: UPower }", QUrl())
+upower = part.create()
+part.setParent(harness.engine)
+upower.setParent(harness.engine)
+check(upower is not None, "the battery stub can be controlled")
+js("target.percentage = 0.23; target.state = 2", upower)
+check(wait(lambda: js("battery.level") == 0.23 and js("battery.charging") is False), "the battery level changes")
+check(wait(lambda: bar_search("item.objectName === 'bar-battery'", "item.glyph + ' ' + item.label") == "battery-25 23%"),
+      "the battery icon and percentage follow the level live")
+js("target.percentage = 0.5; target.state = 1", upower)
+check(wait(lambda: bar_search("item.objectName === 'bar-battery'", "item.glyph + ' ' + item.label") == "battery-charging 50%"),
+      "and charging updates the glyph live")
+js("target.percentage = 0.72; target.state = 2", upower)
+check(wait(lambda: bar_search("item.objectName === 'bar-battery'", "item.label") == "72%"), "and back to the fixture level")
 js("settings.set('dock.icon-size', 64)")
 check(idle() and wait(lambda: js("config.user.dockIconSize") == 64), "dock size reaches the shell")
 shoot("settings-changed")

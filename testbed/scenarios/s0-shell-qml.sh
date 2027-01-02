@@ -100,7 +100,8 @@ fi
 grep -q 'border.width: 0' shell/ui/Card.qml || fail "cards have no border"
 grep -q 'border.width: 0' shell/settings/Group.qml || fail "settings groups have no border"
 grep -q 'border.width: 0' shell/ui/Menu.qml || fail "menu rows have no active border"
-grep -q 'border.width: framed && input.activeFocus ? 1 : 0' shell/ui/SearchField.qml || fail "search fields only show a 1 px focus ring"
+grep -q 'border.width: framed && focusRing && input.activeFocus ? 1 : 0' shell/ui/SearchField.qml || fail "search fields only show a 1 px focus ring"
+grep -q 'focusRing: false' shell/ui/AppPages.qml || fail "the launcher search field has no outline"
 grep -q 'color: root.shell.theme.colors.foreground' shell/ui/AppIcon.qml || fail "system app glyphs are neutral, not accent-tinted"
 pass "borders are minimal and accent stays focused"
 

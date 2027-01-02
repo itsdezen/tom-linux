@@ -114,7 +114,7 @@ assert.equal(Win.fitHeight(900, 800, [0, 30, 0, 70]), 692)
 assert.equal(Win.menu, undefined)
 const owned = App.own([], null)
 assert.deepEqual(["Help", "Install Software", "Settings", "?"].map(title => App.ownWindow(owned, title, null).id), ["tom-help", "tom-catalog", "tom-settings", "tom-settings"])
-assert.deepEqual(Dock.menu({ name: "Help", own: true, pinned: false }, [{ title: "Help" }], [], null).map(row => row.id), ["window", undefined, "quit"], "a window of Tom cannot be pinned")
+assert.deepEqual(Dock.menu({ name: "Help", own: true, pinned: false }, [{ title: "Help" }], [], null).map(row => row.id), ["window", undefined, "hide", "quit"], "a window of Tom cannot be pinned, and can be hidden")
 assert.deepEqual(Win.used(["a", "b", "c"], "b"), ["b", "a", "c"])
 const wins = [["a", "one"], ["b", "two"], ["c", "one"], ["d", "three"]].map(([handle, app]) => ({ handle, app, name: app, title: handle, minimized: handle === "b" }))
 assert.deepEqual(Win.recent(wins, ["b", "c"]).map(w => w.handle), ["c", "a", "d", "b"], "last used first, minimized last")
@@ -298,7 +298,10 @@ assert.deepEqual([List.first([]), List.step([], 0, 1), List.keep(rows, 9), List.
 assert.equal(List.leads(rows[3]), true)
 const app = { id: "a", name: "App", pinned: true }
 assert.deepEqual(Dock.menu(app, [], []).map(row => row.id), ["new", "pin"])
-assert.deepEqual(Dock.menu(app, [{ title: "", active: true }], []).map(row => row.title || "-"), ["App", "-", "New Window", "Remove from Dock", "-", "Quit"])
+assert.deepEqual(Dock.menu(app, [{ title: "", active: true }], []).map(row => row.title || "-"), ["App", "-", "New Window", "Remove from Dock", "-", "Hide", "Quit"])
+assert.deepEqual(Dock.menu(app, [{ title: "", active: true }], [], (key, values, fallback) => key === "shell.app_menu.hide" ? "Ẩn" : fallback).map(row => row.title || "-"),
+  ["App", "-", "New Window", "Remove from Dock", "-", "Ẩn", "Quit"], "dock Hide uses shell.app_menu.hide")
+assert.ok(Dock.menu(app, [], []).every(row => row.id !== "hide"), "no Hide without windows")
 
 assert.deepEqual(Dock.menu(app, [], [{ id: "p", name: "Private" }]).map(row => row.id), ["new", "action", "pin"])
 

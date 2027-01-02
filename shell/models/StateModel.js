@@ -46,6 +46,7 @@ function shellConfig(text) {
   var idle = parseObject(JSON.stringify(source.idle || {})) || {}
   var clipboard = parseObject(JSON.stringify(source.clipboard || {})) || {}
   var night = parseObject(JSON.stringify(source.night_light || {})) || {}
+  var appearance = parseObject(JSON.stringify(source.appearance || {})) || {}
   return {
     valid: blank || raw !== null,
     pinned: Array.isArray(dock.pinned) ? stringList(dock.pinned) : null,
@@ -60,6 +61,7 @@ function shellConfig(text) {
     clipboardHistory: clipboard.history === true,
     nightLight: night.enabled === true,
     nightLightWarmth: typeof night.warmth === "number" && night.warmth >= 1000 && night.warmth <= 6500 ? Math.round(night.warmth) : 4000,
+    menuBarBatteryPercent: appearance.menu_bar_battery_percent === true,
     terminal: typeof source.terminal === "string" && source.terminal ? source.terminal : "foot",
     clockFormat: typeof source.clock_format === "string" && source.clock_format ? source.clock_format : "ddd d MMM  HH:mm"
   }

@@ -1,16 +1,27 @@
 #!/usr/bin/env python3
 """Shell-facing input source list and profile operations.
 
-The desktop's Input Sources section and menu bar item call this helper. It
-speaks the plain Fcitx5 profile format and the generic engine catalog so every
-engine (including Vietnamese Telex) is handled the same way. Live Fcitx state
-is read when the service is running; offline and test use falls back to the
-profile's DefaultIM.
+The desktop's Input Sources section, menu bar item and Ctrl+Space helper call
+this file. It speaks the plain Fcitx5 profile format and the generic engine
+catalog so every engine (including Vietnamese Telex) is handled the same way.
+
+Fcitx is "running" when `fcitx5-remote --check` succeeds, independent of its
+active state (0 means no focused input context). The current source while it
+runs is the non-empty answer to `fcitx5-remote -n`, never the profile's
+DefaultIM. Switching while Fcitx runs asks it directly with `-s` and waits for
+`-n` to change; profile edits go through Fcitx's own save, or are written
+directly only while Fcitx is not running.
+
+TOM_INPUT_LIVE=1 (also TOM_INPUT_TEST_LIVE=1) is the test override that allows
+the live commands under a temporary HOME and a stub fcitx5-remote.
 """
+from contextlib import contextmanager
+import fcntl
 import json
 import os
 import pwd
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -19,6 +30,12 @@ from collections import OrderedDict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+
+# Keyboard layout codes whose compact menu-bar badge is not the first two letters.
+KEYBOARD_BADGES = {
+    "us": "A",
+    "latam": "ES",
+}
 
 
 def home():
@@ -66,10 +83,14 @@ def catalog():
             engines[target]["config"] = value.get("config") or engines[target].get("config") or {}
         elif value.get("label"):
             engines[target]["label"] = value["label"]
+        for field in ("font", "layout", "short", "badge"):
+            if value.get(field):
+                engines[target][field] = value[field]
     # Ensure a Telex entry exists even on a tree that has not updated its JSON yet.
     if "unikey" not in engines:
         engines["unikey"] = {"id": "unikey", "label": "Vietnamese (Telex)",
                              "packages": ["fcitx5-unikey"], "font": "", "layout": "us",
+                             "short": "VI",
                              "config": {"InputMethod": "Telex", "OutputCharset": "Unicode"}}
     return engines
 
@@ -206,7 +227,10 @@ def set_items(sections, group, items, default_im=None):
 def live_allowed():
     # Tests and harnesses use a temporary HOME and often a real session bus.
     # Never talk to the host's input method unless this is the login user's
-    # actual home and session runtime directory.
+    # actual home and session runtime directory, or a test explicitly opts in.
+    if any(os.environ.get(name) in ("1", "true", "yes")
+           for name in ("TOM_INPUT_LIVE", "TOM_INPUT_TEST_LIVE", "TOM_TEST_INPUT_LIVE")):
+        return True
     runtime = os.environ.get("XDG_RUNTIME_DIR", "")
     if not runtime.startswith("/run/user/"):
         return False
@@ -217,46 +241,98 @@ def live_allowed():
     return os.path.realpath(os.environ.get("HOME") or "") == os.path.realpath(real_home)
 
 
-def fcitx_state():
-    if not live_allowed():
-        return None, None
+def remote(arguments, timeout=1.5):
+    program = shutil.which("fcitx5-remote")
+    if not program:
+        return None
     try:
-        done = subprocess.run(["fcitx5-remote", "--check"], capture_output=True, text=True, timeout=1)
-        if done.returncode != 0:
-            return None, None
-        current = subprocess.run(["fcitx5-remote", "-n"], capture_output=True, text=True, timeout=1)
-        active = subprocess.run(["fcitx5-remote"], capture_output=True, text=True, timeout=1)
-        name = current.stdout.strip() if current.returncode == 0 else ""
-        state = active.stdout.strip() if active.returncode == 0 else ""
-        return name or None, state
+        return subprocess.run([program] + list(arguments), capture_output=True, text=True, timeout=timeout)
     except (OSError, subprocess.SubprocessError):
-        return None, None
+        return None
 
 
-def live_apply(group, items, active=None):
+def fcitx_running():
+    """Fcitx answers --check. State 0 still means no focused input context, not stopped."""
     if not live_allowed():
-        return
-    if not any(Path(p).exists() for p in ("/usr/bin/fcitx5-remote", "/usr/local/bin/fcitx5-remote")):
-        return
-    name, state = fcitx_state()
-    if state not in ("1", "2"):
+        return False
+    done = remote(["--check"])
+    return done is not None and done.returncode == 0
+
+
+def fcitx_current():
+    """The live current input method, or None when -n is blank/unavailable."""
+    if not live_allowed():
+        return None
+    done = remote(["-n"])
+    if done is None or done.returncode != 0:
+        return None
+    name = done.stdout.strip()
+    return name or None
+
+
+def fcitx_active_state():
+    done = remote([])
+    if done is None or done.returncode != 0:
+        return ""
+    state = done.stdout.strip()
+    return state if state in ("0", "1", "2") else ""
+
+
+def fcitx_state():
+    if not live_allowed() or not fcitx_running():
+        return None, None
+    return fcitx_current(), fcitx_active_state()
+
+
+@contextmanager
+def state_lock():
+    directory = profile_path().parent
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+        handle = open(directory / ".tom-input-sources.lock", "a+")
+    except OSError:
+        yield
         return
     try:
-        sys.dont_write_bytecode = True
-        sys.path.insert(0, str(ROOT / "default/input-methods"))
-        import configure as setup
-        layout = group.get("Default Layout") or system_layout()
-        pairs = [[item["id"], item.get("layout", "")] for item in items]
-        setup.live_set(group.get("Name", "Default"), layout, pairs)
-        if active:
-            subprocess.run(["fcitx5-remote", "-s", active], capture_output=True, timeout=2)
-    except Exception:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        yield
+    finally:
         try:
-            subprocess.run(["fcitx5-remote", "-r"], capture_output=True, timeout=2)
-            if active:
-                subprocess.run(["fcitx5-remote", "-s", active], capture_output=True, timeout=2)
-        except (OSError, subprocess.SubprocessError):
-            pass
+            fcntl.flock(handle, fcntl.LOCK_UN)
+        finally:
+            handle.close()
+
+
+def setup_module():
+    if "TOM_PATH" not in os.environ:
+        os.environ["TOM_PATH"] = str(ROOT)
+    sys.dont_write_bytecode = True
+    directory = str(ROOT / "default/input-methods")
+    if directory not in sys.path:
+        sys.path.insert(0, directory)
+    import configure as setup
+    return setup
+
+
+def live_set(group_name, layout, items):
+    setup = setup_module()
+    pairs = [[item["id"], item.get("layout", "")] for item in items]
+    setup.live_set(group_name, layout, pairs)
+
+
+def switch_live(target):
+    if not fcitx_running():
+        return False
+    done = remote(["-s", target], timeout=2)
+    if done is None or done.returncode != 0:
+        return False
+    deadline = time.monotonic() + 0.5
+    while True:
+        if fcitx_current() == target:
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.05)
 
 
 def ensure_unikey_conf():
@@ -270,18 +346,35 @@ def ensure_unikey_conf():
         pass
 
 
+def badge_for(name, kind, engine=None):
+    if kind == "keyboard":
+        code = name[len("keyboard-"):] if name.startswith("keyboard-") else name
+        return KEYBOARD_BADGES.get(code, (code[:2] or "A").upper())
+    engine = engine or {}
+    short = str(engine.get("short") or engine.get("badge") or "").strip()
+    if short:
+        return short[:2].upper()
+    letters = re.sub(r"[^A-Za-z0-9]", "", name)
+    return (letters[:2] or "?").upper()
+
+
 def describe(sections, group, items):
     layout = group.get("Default Layout") or system_layout()
     labels = keyboard_labels()
     engines = catalog()
-    current, active = fcitx_state()
+    running = fcitx_running()
+    live_name = fcitx_current() if running else None
+    state = fcitx_active_state() if running else ""
     default_im = group.get("DefaultIM") or items[0]["id"]
     ids = [item["id"] for item in items]
-    if current not in ids:
+    if running:
+        current = live_name or ""
+    else:
         current = default_im if default_im in ids else ids[0]
     result_items = []
     for item in items:
         name = item["id"]
+        engine = {}
         if name.startswith("keyboard-"):
             code = name[len("keyboard-"):]
             label = labels.get(code) or code
@@ -290,93 +383,55 @@ def describe(sections, group, items):
             engine = engines.get(name, {})
             label = engine.get("label") or name
             kind = "engine"
+        short = badge_for(name, kind, engine)
         result_items.append({
             "id": name, "name": label, "kind": kind,
             "layout": item.get("layout", ""), "current": name == current,
-            "removable": not (name.startswith("keyboard-") and sum(1 for x in items if x["id"].startswith("keyboard-")) <= 1)
+            "removable": not (name.startswith("keyboard-") and sum(1 for x in items if x["id"].startswith("keyboard-")) <= 1),
+            "short": short, "badge": short, "filled": kind == "keyboard"
         })
     return {
         "layout": layout,
         "live": live_allowed(),
+        "running": running,
         "current": current,
-        "active": active == "2",
+        "active": running and state == "2",
         "items": result_items,
         "engines": [{"id": key, "name": value.get("label") or key,
-                     "layout": value.get("layout", ""), "font": value.get("font", "")}
+                     "layout": value.get("layout", ""), "font": value.get("font", ""),
+                     "short": badge_for(key, "engine", value), "badge": badge_for(key, "engine", value)}
                     for key, value in engines.items()],
     }
 
 
+def save_profile_or_live(sections, group, items, default_im=None):
+    set_items(sections, group, items, default_im)
+    if any(item["id"] == "unikey" for item in items):
+        ensure_unikey_conf()
+    if fcitx_running():
+        layout = group.get("Default Layout") or system_layout()
+        live_set(group.get("Name", "Default"), layout, items)
+    else:
+        write_profile(sections)
+
+
+def switch_target(ids, current):
+    if current not in ids:
+        return ids[0]
+    return ids[(ids.index(current) + 1) % len(ids)]
+
+
 def main(argv):
     command = argv[0] if argv else "list"
-    path, sections, group, items = profile_data()
-    labels = keyboard_labels()
-    engines = catalog()
 
     if command == "list":
+        path, sections, group, items = profile_data()
         print(json.dumps(describe(sections, group, items), ensure_ascii=False))
         return 0
-
-    def save(new_items, default_im=None, active=None, write=True):
-        set_items(sections, group, new_items, default_im)
-        if write:
-            write_profile(sections)
-            if any(item["id"] == "unikey" for item in new_items):
-                ensure_unikey_conf()
-            live_apply(group, new_items, active)
-
-    if command == "add" and len(argv) >= 2:
-        target = argv[1]
-        if target in engines and not any(item["id"] == target for item in items):
-            group_layout = (group.get("Default Layout") or system_layout())
-            engine_layout = engines[target].get("layout", "")
-            if not engine_layout or group_layout == engine_layout or group_layout.split("-")[0] in ("kr", "jp"):
-                engine_layout = ""
-            items.append({"id": target, "layout": engine_layout})
-            save(items)
-        return 0
-    if command == "remove" and len(argv) >= 2:
-        target = argv[1]
-        keyboard_count = sum(1 for item in items if item["id"].startswith("keyboard-"))
-        if any(item["id"] == target for item in items) and not (target.startswith("keyboard-") and keyboard_count <= 1):
-            items = [item for item in items if item["id"] != target]
-            default = group.get("DefaultIM")
-            if default == target:
-                default = items[0]["id"]
-                save(items, default, active=default)
-            else:
-                save(items)
-        return 0
-    if command == "move" and len(argv) >= 3:
-        target, direction = argv[1], argv[2]
-        at = next((index for index, item in enumerate(items) if item["id"] == target), -1)
-        if at >= 0:
-            step = -1 if direction in ("up", "left", "previous", "-1") else 1
-            to = max(0, min(len(items) - 1, at + step))
-            if to != at:
-                items[at], items[to] = items[to], items[at]
-                save(items)
-        return 0
-    if command == "activate" and len(argv) >= 2:
-        target = argv[1]
-        if any(item["id"] == target for item in items):
-            group["DefaultIM"] = target
-            write_profile(sections)
-            live_apply(group, items, active=target)
-        return 0
-    if command == "next":
-        current, _state = fcitx_state()
-        ids = [item["id"] for item in items]
-        if current not in ids:
-            current = group.get("DefaultIM") or ids[0]
-        target = ids[(ids.index(current) + 1) % len(ids)]
-        group["DefaultIM"] = target
-        write_profile(sections)
-        live_apply(group, items, active=target)
-        return 0
     if command == "current":
+        path, sections, group, items = profile_data()
         data = describe(sections, group, items)
-        print(json.dumps({"id": data["current"], "active": data["active"]}))
+        print(json.dumps({"id": data["current"], "active": data["active"], "running": data["running"]}))
         return 0
     if command == "watch":
         if not live_allowed():
@@ -389,25 +444,101 @@ def main(argv):
                 print(line, flush=True)
                 last = line
             time.sleep(0.5)
-    if command == "seed":
-        try:
-            existing = path.read_text(encoding="utf-8")
-        except OSError:
-            existing = ""
-        if not existing.strip():
-            layout = system_layout()
-            base = [{"id": f"keyboard-{layout}", "layout": ""}]
-            conf = language_conf()
-            region = conf.get("region") or conf.get("locale") or ""
-            if region_is_vietnam(region):
-                engine = engines.get("unikey", {})
-                engine_layout = engine.get("layout", "")
-                if not engine_layout or layout == engine_layout or layout.split("-")[0] in ("kr", "jp"):
+
+    if command not in ("add", "remove", "move", "activate", "next", "seed"):
+        print("usage: input-sources.py list | add <id> | remove <id> | move <id> <up|down> | activate <id> | next | current | seed", file=sys.stderr)
+        return 2
+
+    with state_lock():
+        path, sections, group, items = profile_data()
+        engines = catalog()
+        ids = [item["id"] for item in items]
+
+        if command == "add" and len(argv) >= 2:
+            target = argv[1]
+            if target in engines and target not in ids:
+                group_layout = (group.get("Default Layout") or system_layout())
+                engine_layout = engines[target].get("layout", "")
+                if not engine_layout or group_layout == engine_layout or group_layout.split("-")[0] in ("kr", "jp"):
                     engine_layout = ""
-                base.append({"id": "unikey", "layout": engine_layout})
-            save(base, base[0]["id"])
-        return 0
-    print("usage: input-sources.py list | add <id> | remove <id> | move <id> <up|down> | activate <id> | next | current | seed", file=sys.stderr)
+                items.append({"id": target, "layout": engine_layout})
+                save_profile_or_live(sections, group, items)
+            return 0
+
+        if command == "remove" and len(argv) >= 2:
+            target = argv[1]
+            keyboard_count = sum(1 for item in items if item["id"].startswith("keyboard-"))
+            if target in ids and not (target.startswith("keyboard-") and keyboard_count <= 1):
+                items = [item for item in items if item["id"] != target]
+                default = group.get("DefaultIM")
+                if default == target:
+                    default = items[0]["id"]
+                    save_profile_or_live(sections, group, items, default)
+                else:
+                    save_profile_or_live(sections, group, items)
+            return 0
+
+        if command == "move" and len(argv) >= 3:
+            target, direction = argv[1], argv[2]
+            at = next((index for index, item in enumerate(items) if item["id"] == target), -1)
+            if at >= 0:
+                step = -1 if direction in ("up", "left", "previous", "-1") else 1
+                to = max(0, min(len(items) - 1, at + step))
+                if to != at:
+                    items[at], items[to] = items[to], items[at]
+                    save_profile_or_live(sections, group, items)
+            return 0
+
+        if command == "activate" and len(argv) >= 2:
+            target = argv[1]
+            if target not in ids:
+                print(f"tom: unknown input source: {target}", file=sys.stderr)
+                return 1
+            if fcitx_running():
+                if not switch_live(target):
+                    print(f"tom: Fcitx did not switch to {target}", file=sys.stderr)
+                    return 1
+                return 0
+            group["DefaultIM"] = target
+            write_profile(sections)
+            if any(item["id"] == "unikey" for item in items):
+                ensure_unikey_conf()
+            return 0
+
+        if command == "next":
+            if fcitx_running():
+                target = switch_target(ids, fcitx_current())
+                if not switch_live(target):
+                    print(f"tom: Fcitx did not switch to {target}", file=sys.stderr)
+                    return 1
+                return 0
+            default = group.get("DefaultIM") or ids[0]
+            target = switch_target(ids, default)
+            group["DefaultIM"] = target
+            write_profile(sections)
+            if any(item["id"] == "unikey" for item in items):
+                ensure_unikey_conf()
+            return 0
+
+        if command == "seed":
+            try:
+                existing = path.read_text(encoding="utf-8")
+            except OSError:
+                existing = ""
+            if not existing.strip():
+                layout = system_layout()
+                base = [{"id": f"keyboard-{layout}", "layout": ""}]
+                conf = language_conf()
+                region = conf.get("region") or conf.get("locale") or ""
+                if region_is_vietnam(region):
+                    engine = engines.get("unikey", {})
+                    engine_layout = engine.get("layout", "")
+                    if not engine_layout or layout == engine_layout or layout.split("-")[0] in ("kr", "jp"):
+                        engine_layout = ""
+                    base.append({"id": "unikey", "layout": engine_layout})
+                save_profile_or_live(sections, group, base, base[0]["id"])
+            return 0
+
     return 2
 
 

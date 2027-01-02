@@ -281,6 +281,33 @@ assert_contains "$(cat "$TMP/err")" "tom restart xcompose" "which says how to st
 ENVIRONMENT=()
 pass "tom keyboard input-methods changes the group of fcitx5"
 
+# --- existing fcitx configs get ShareInputState=All, explicit values stay ----------
+grep -q '^ShareInputState=All$' config/fcitx5/config || fail "config/fcitx5/config has no shared input state"
+fcitx_config="$TMP/fcitx-config/home/.config/fcitx5/config"
+mkdir -p "${fcitx_config%/*}"
+printf '[Hotkey/TriggerKeys]\n0=F9\n\n[Behavior]\nActiveByDefault=True\n' >"$fcitx_config"
+run env TOM_PATH="$PROJECT_ROOT" python3 - "$PROJECT_ROOT/default/input-methods" "${fcitx_config%/*}/.." <<'PY'
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import configure
+configure.defaults(Path(sys.argv[2]))
+PY
+assert_contains "$(cat "$fcitx_config")" "ShareInputState=All" "an existing Behavior section gains the shared state"
+assert_contains "$(cat "$fcitx_config")" "ActiveByDefault=True" "its other keys stay"
+assert_contains "$(cat "$fcitx_config")" "0=F9" "and its shortcuts stay"
+printf '[Behavior]\nShareInputState=None\n' >"$fcitx_config"
+run env TOM_PATH="$PROJECT_ROOT" python3 - "$PROJECT_ROOT/default/input-methods" "${fcitx_config%/*}/.." <<'PY'
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import configure
+configure.defaults(Path(sys.argv[2]))
+PY
+assert_eq "$(grep -c '^ShareInputState=' "$fcitx_config")" 1 "one ShareInputState stays"
+assert_contains "$(cat "$fcitx_config")" "ShareInputState=None" "and an explicit value is preserved"
+pass "existing fcitx configs get ShareInputState=All while explicit values stay"
+
 # --- the picker's window -----------------------------------------------------
 PYTHON=${TOM_QML_PYTHON:-python3}
 if ! "$PYTHON" -c 'import PySide6.QtQuick' 2>/dev/null; then

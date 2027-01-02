@@ -227,18 +227,19 @@ part_appearance() {
   settings reset appearance.accent >/dev/null
   assert_eq "$("$PROJECT_ROOT/bin/tom" theme apply --dry-run)" "no changes" "settings and tom theme agree"
 
-  # The menu bar background lives in shell.json; off clears its surface and blur.
+  # The menu bar background lives in shell.json; why off by default clears its surface and blur.
   settings set appearance.style sleek >/dev/null
-  assert_eq "$(settings get appearance.menu-bar-background)" true "the menu bar has a background by default"
-  settings set appearance.menu-bar-background false >/dev/null
-  assert_eq "$(jq -c '.appearance.menu_bar_background' "$CONFIG/shell.json")" false "the menu bar background is stored in shell.json"
+  assert_eq "$(settings get appearance.menu-bar-background)" false "the menu bar is clear by default"
   assert_eq "$(jq -c '[.source.effects.menu_bar_background, .material.bar.opacity, .material.bar.blur]' "$CURRENT/style/skin.json")" \
-    '[false,0,false]' "off clears the bar material"
-  assert_not_contains "$(cat "$CURRENT/style/hyprland.lua")" 'namespace = "^tom-bar$"' "and its blur rule"
-  assert_contains "$(cat "$CURRENT/style/hyprland.lua")" 'namespace = "^tom-dock$"' "while the dock keeps its blur"
+    '[false,0,false]' "the default bar has no material"
+  assert_not_contains "$(cat "$CURRENT/style/hyprland.lua")" 'namespace = "^tom-bar$"' "and no bar blur rule"
   settings set appearance.menu-bar-background true >/dev/null
+  assert_eq "$(jq -c '.appearance.menu_bar_background' "$CONFIG/shell.json")" true "the menu bar background is stored in shell.json"
   assert_eq "$(jq -c '[.source.effects.menu_bar_background, .material.bar.blur]' "$CURRENT/style/skin.json")" '[true,true]' "on brings the bar back"
+  assert_contains "$(cat "$CURRENT/style/hyprland.lua")" 'namespace = "^tom-bar$"' "and its blur rule"
+  assert_contains "$(cat "$CURRENT/style/hyprland.lua")" 'namespace = "^tom-dock$"' "while the dock keeps its blur"
   settings reset appearance.menu-bar-background >/dev/null
+  assert_eq "$(settings get appearance.menu-bar-background)" false "reset returns to the clear default"
 
   settings reset --yes --page appearance >/dev/null
   assert_eq "$(jq -r .id "$CURRENT/style/style.json") $(jq -r .id "$CURRENT/theme/theme.json")" "classic tom-dark" "appearance reset"
@@ -268,12 +269,12 @@ KEYS
   assert_eq "$(jq -c '[.source.effects.transparency, .source.effects.blur, .source.effects.shadows, .source.effects.motion]' "$skin")" \
     '[true,true,true,"full"]' "fixed selective glass and motion"
   assert_eq "$(jq -c '[.material.bar.blur, .material.panel.blur, .material.dock.blur]' "$skin")" \
-    '[true,true,true]' "selective glass stays on floating layers"
+    '[false,true,true]' "selective glass stays on floating layers, and the bar is clear by default"
   assert_contains "$(cat "$lua")" "rounding = 22" "Hyprland follows the fixed corners"
   assert_contains "$(cat "$lua")" "border_size = 0" "Hyprland windows are borderless"
   assert_contains "$(cat "$lua")" "blur = { enabled = true }" "selective glass reaches Hyprland"
   assert_eq "$(settings get appearance.mode) $(settings get appearance.accent) $(settings get appearance.menu-bar-background)" \
-    "dark auto true" "Light/Dark, accent and the menu bar stay"
+    "dark auto false" "Light/Dark, accent and the menu bar stay"
   assert_eq "$(jq -r '.appearance | keys | join(",")' "$CONFIG/shell.json" 2>/dev/null || true)" "" "no shape or effects keys are written"
 }
 

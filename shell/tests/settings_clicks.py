@@ -167,11 +167,18 @@ toggle = "item.on !== undefined && item.Accessible.name === 'Menu bar background
 search(toggle, "(function() { for (var up = item; up; up = up.parent) if (up.revealLater) up.revealLater(item) })()")
 QTest.qWait(80)
 check(harness.click(window(), toggle), "the menu bar background toggle is in reach and takes a click")
-check(idle() and mine()["appearance"]["menu_bar_background"] is False, "and is saved")
-check(harness.click(window(), toggle), "and turns back on")
-check(idle() and mine()["appearance"]["menu_bar_background"] is True, "with the toggle again")
+check(idle() and mine()["appearance"]["menu_bar_background"] is True, "and is saved")
+check(harness.click(window(), toggle), "and turns back off")
+check(idle() and mine()["appearance"]["menu_bar_background"] is False, "with the toggle again")
 js("settings.reset('appearance.menu-bar-background')")
 check(idle() and "menu_bar_background" not in mine().get("appearance", {}), "and resets to its default")
+battery = "item.on !== undefined && item.Accessible.name === 'Show battery percentage'"
+search(battery, "(function() { for (var up = item; up; up = up.parent) if (up.revealLater) up.revealLater(item) })()")
+QTest.qWait(80)
+check(harness.click(window(), battery), "the battery percentage toggle is in reach and takes a click")
+check(idle() and mine()["appearance"]["menu_bar_battery_percent"] is True, "and is saved")
+js("settings.reset('appearance.menu-bar-battery-percent')")
+check(idle() and "menu_bar_battery_percent" not in mine().get("appearance", {}), "and resets to hidden")
 
 # --- what cannot be saved is said in sight ------------------------------------
 bring("appearance.mode")

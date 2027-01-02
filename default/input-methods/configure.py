@@ -91,6 +91,18 @@ def without_ctrl_space(text):
   return text[:section.start(1)] + body + text[section.end(1):]
 
 
+def with_share_input_state(text):
+  # Existing user configs keep explicit values; only a missing key is added.
+  match = re.search(r"(?ms)^\[Behavior\][ \t]*\n(.*?)(?=^\[|\Z)", text)
+  if not match:
+    return text.rstrip() + ("\n\n" if text.strip() else "") + "[Behavior]\nShareInputState=All\n"
+  body = match.group(1)
+  if re.search(r"(?m)^\s*ShareInputState\s*=", body):
+    return text
+  core, tail = body.rstrip("\n"), body[len(body.rstrip("\n")):]
+  return text[:match.start(1)] + core + ("\n" if core else "") + "ShareInputState=All\n" + tail + text[match.end(1):]
+
+
 def defaults(config_home, fresh=False):
   changed = False
   files = ["config", "conf/quickphrase.conf", "conf/wayland.conf", "conf/xcb.conf", "conf/pinyin.conf", "conf/unikey.conf"]
@@ -123,6 +135,8 @@ def defaults(config_home, fresh=False):
           additions.append(f"[{section}]\n" + "".join(f"{key}={value}\n" for key, value in entries.items()))
       if additions:
         original = original.rstrip() + ("\n\n" if original.strip() else "") + "\n".join(additions)
+      if name == "config":
+        original = with_share_input_state(original)
       changed |= atomic_write(target, original)
     elif name == "conf/pinyin.conf":
       # Suppress the first-use cloud prompt while preserving any explicit
@@ -358,8 +372,12 @@ def wait_ready(method):
 def configure(args):
   config_home = Path(os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config"))
   running = fcitx_running()
-  # Finalization can be retried after login. A live daemon owns its profile.
+  # Finalization can be retried after login. A live daemon owns its profile,
+  # but missing defaults such as ShareInputState still apply to its configs.
   if args.seed and running:
+    with transaction(config_home):
+      defaults(config_home, fresh=False)
+      activation_default()
     return
   with transaction(config_home):
     configure_inner(args, config_home, running)
@@ -370,12 +388,13 @@ def configure_inner(args, config_home, running):
   profile = config_home / "fcitx5/profile"
   original = read(profile)
   if args.seed:
-    if not stock_profile(original):
+    stock = stock_profile(original)
+    defaults(config_home, fresh=stock)
+    activation_default()
+    if not stock:
       return
     extra = ("unikey",) if region_is_vietnam(current_region()) and method == "none" else ()
     atomic_write(profile, profile_text(layout, method, extra=extra))
-    defaults(config_home, fresh=True)
-    activation_default()
     font_default(config_home, method)
     return
 

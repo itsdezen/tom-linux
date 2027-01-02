@@ -28,7 +28,7 @@ var DEFAULTS = {
       base: { window: 22, panel: 22, card: 16, menu: 16, control: 10, field: 12, item: 8, badge: 6, dock: 26 },
       overrides: {}
     },
-    effects: { transparency: true, blur: true, shadows: true, motion: "full", glass: 50, menu_bar_background: true },
+    effects: { transparency: true, blur: true, shadows: true, motion: "full", glass: 50, menu_bar_background: false },
     opacity: { bar: 0.62, panel: 0.80, dock: 0.70 },
     motion: { scale: 1, move: true }
   },
@@ -40,7 +40,7 @@ var DEFAULTS = {
       start: ["menu", "app-menu"], center: [],
       end: ["workspaces", "recording", "updates", "microphone", "tray", "keyboard-layout", "battery", "bluetooth", "network", "search", "action-center", "clock"]
     },
-    dock: { enabled: true, position: "bottom", autohide: true, icon_size: 52, launcher: "off", indicator: "dot", magnification: 100 },
+    dock: { enabled: true, position: "bottom", autohide: true, icon_size: 52, launcher: "start", indicator: "dot", magnification: 100 },
     launcher: "grid",
     switcher: { group: "apps", show: "icons" },
     search: { position: "upper", layout: "spacious" },
