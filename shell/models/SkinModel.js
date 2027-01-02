@@ -25,7 +25,7 @@ var DEFAULTS = {
   source: {
     shape: {
       roundness: 100,
-      base: { window: 22, panel: 22, card: 16, menu: 16, control: 10, field: 12, item: 8, badge: 6, dock: 26 },
+      base: { window: 14, panel: 14, card: 10, menu: 12, control: 8, field: 8, item: 6, badge: 5, dock: 18 },
       overrides: {}
     },
     effects: { transparency: true, blur: true, shadows: true, motion: "full", glass: 50, menu_bar_background: false },

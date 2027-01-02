@@ -104,12 +104,18 @@ for (const style of ["classic", "sleek"]) for (const theme of ["tom-dark", "tom-
 })
 
 const radius = own => Skin.resolve("", changes(own), false).radius
-assert.deepEqual(radius({}), { window: 22, panel: 22, card: 16, menu: 16, control: 10, field: 12, item: 8, badge: 6, dock: 26, icon: 0.225, pill: true })
+assert.deepEqual(radius({}), { window: 14, panel: 14, card: 10, menu: 12, control: 8, field: 8, item: 6, badge: 5, dock: 18, icon: 0.225, pill: true })
+const defaults = radius({})
+assert.ok(defaults.dock <= 18 && defaults.window <= 14 && defaults.panel <= 14 && defaults.menu <= 12 && defaults.card <= 10,
+  "the default corners stay restrained")
+assert.equal(defaults.menu, defaults.item + 6, "the menu radius is its row radius plus the popup padding")
+assert.ok(defaults.panel > defaults.card && defaults.card > defaults.item && defaults.field > defaults.item,
+  "outer surfaces are rounder than the rows inside them")
 const square = radius({ roundness: 0 })
 assert(Object.values(square).every(value => !value), "0 is square everywhere")
 const own = radius({ radius: { control: 12 } })
-assert.deepEqual([own.control, own.field, own.item, own.badge, own.window], [12, 14, 10, 7, 22], "a group keeps its proportions")
-assert.equal(radius({ roundness: 200 }).window, 44)
+assert.deepEqual([own.control, own.field, own.item, own.badge, own.window], [12, 12, 9, 8, 14], "a group keeps its proportions")
+assert.equal(radius({ roundness: 200 }).window, 28)
 
 // The built-in values are the classic style. Damage costs only the damaged part.
 assert.deepEqual(Skin.resolve("", {}, false), JSON.parse(read("classic.tom-dark.0")), "no file")
@@ -120,7 +126,7 @@ damaged.layout.bar.start = "menu"
 damaged.source.shape.base.window = "big"
 damaged.future = { a: 1 }
 const repaired = Skin.resolve(JSON.stringify(damaged), {}, false)
-assert.deepEqual([repaired.layout.bar.start, repaired.radius.window, repaired.layout.launcher], [["menu", "app-menu"], 22, "grid"])
+assert.deepEqual([repaired.layout.bar.start, repaired.radius.window, repaired.layout.launcher], [["menu", "app-menu"], 14, "grid"])
 assert.equal(repaired.future, undefined)
 
 // The fixed default layout still describes the single default desktop.
@@ -179,7 +185,10 @@ pass "text on see-through surfaces keeps its contrast"
 # --- the files a session reads --------------------------------------------------
 tom style set sleek >/dev/null
 rules=$(grep -c 'hl.layer_rule' "$CURRENT/hyprland.lua")
-assert_eq "$rules" "2" "blur rules for the dock and the panels; the bar is clear by default"
+assert_eq "$rules" "3" "blur rules for the clear bar's popups, the dock and the panels"
+bar_rule=$(grep -F 'namespace = "^tom-bar$"' "$CURRENT/hyprland.lua")
+assert_contains "$bar_rule" 'blur_popups = true' "the clear bar still blurs its popups"
+assert_not_contains "$bar_rule" 'blur = true' "the clear bar surface itself is not blurred"
 echo '{"appearance": {"roundness": 0, "blur": false, "motion": "none", "radius": {"dock": 9}}, "terminal": "foot"}' >"$HOME/.config/tom/shell.json"
 tom theme apply >/dev/null
 out=$(cat "$CURRENT/hyprland.lua")
@@ -200,11 +209,15 @@ tom theme apply >/dev/null
 assert_eq "$(jq -c '[.source.effects.menu_bar_background, .material.bar.opacity, .material.bar.blur]' "$CURRENT/skin.json")" \
   '[true,0.62,true]' "an explicit background restores the bar material"
 assert_eq "$(grep -c 'hl.layer_rule' "$CURRENT/hyprland.lua")" "3" "with its blur rule, alongside the dock and panels"
-assert_contains "$(cat "$CURRENT/hyprland.lua")" 'namespace = "^tom-bar$"' "the bar asks for blur when it has a background"
+bar_rule=$(grep -F 'namespace = "^tom-bar$"' "$CURRENT/hyprland.lua")
+assert_contains "$bar_rule" 'blur = true, blur_popups = true' "the bar asks for surface and popup blur when it has a background"
 rm "$HOME/.config/tom/shell.json"
 tom theme apply >/dev/null
 assert_eq "$(jq -c '[.source.effects.menu_bar_background, .material.bar.opacity, .material.bar.blur]' "$CURRENT/skin.json")" \
   '[false,0,false]' "removing it returns to the clear default"
+bar_rule=$(grep -F 'namespace = "^tom-bar$"' "$CURRENT/hyprland.lua")
+assert_contains "$bar_rule" 'blur_popups = true' "removing it keeps popup blur"
+assert_not_contains "$bar_rule" 'blur = true' "and clears the bar surface blur"
 
 # --- a style in the older form ---------------------------------------------------
 mkdir -p "$TMP/styles/older" "$TMP/styles/broken"
@@ -220,6 +233,8 @@ jq '.window.rounding = "theme"' "$TMP/styles/older/style.json" >"$TMP/new.json" 
 TOM_STYLES_DIR="$TMP/styles" tom style set older >/dev/null
 assert_eq "$(jq -c '.radius | [.window, .control, .dock]' "$CURRENT/skin.json")" \
   "$(jq -c '.geometry | [.radius, .radius_small, .radius_large]' themes/tom-light/theme.json)" "and takes its radii from the theme"
+assert_eq "$(jq -c '.radius | [.window, .panel, .card, .menu, .control, .field, .item, .badge, .dock]' "$CURRENT/skin.json")" \
+  '[14,14,10,12,8,8,6,5,18]' "and derives concentric roles for a style without radius tokens"
 
 for change in '.tokens.roundness = 300' '.tokens.radius.window = 65' '.tokens.opacity.bar = 0.1' '.tokens.corner = 1' ".${OLD_TITLEBAR} = {}"; do
   jq ".id = \"broken\" | $change" styles/sleek/style.json >"$TMP/styles/broken/style.json"

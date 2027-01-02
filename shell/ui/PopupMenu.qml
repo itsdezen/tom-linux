@@ -24,7 +24,15 @@ PopupWindow {
   signal wentBack()
   signal walked(int step)
 
-  function toggle() { visible = !visible }
+  // Only keyboard-opened menus hand the keyboard back on close; a pointer-opened
+  // menu would otherwise leave a focus ring on its opener.
+  property bool restoreFocus: false
+
+  function toggle(keyboard) {
+    if (visible) { visible = false; return }
+    restoreFocus = keyboard === true || (keyboard === undefined && !!returnTo && returnTo.activeFocus)
+    visible = true
+  }
   function close() { visible = false }
 
   anchor.window: host
@@ -41,8 +49,13 @@ PopupWindow {
   color: "transparent"
   grabFocus: true
   onVisibleChanged: {
-    if (visible) Qt.callLater(function() { menu.forceActiveFocus() })
-    else if (returnTo) returnTo.forceActiveFocus()
+    if (visible) {
+      Qt.callLater(function() { menu.forceActiveFocus() })
+    } else {
+      var back = restoreFocus ? returnTo : null
+      restoreFocus = false
+      if (back) Qt.callLater(function() { back.forceActiveFocus() })
+    }
   }
 
   Card {

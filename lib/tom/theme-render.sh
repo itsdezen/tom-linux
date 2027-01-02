@@ -58,8 +58,13 @@ TOM_SKIN='
       shape: {
         roundness: ($own.roundness | whole(0; 200) | fallback($tokens.roundness)
           | fallback(if $s.window.rounding == "none" then 0 else 100 end)),
-        base: (($t.geometry | {window: .radius, panel: .radius, card: .radius, menu: .radius, control: .radius_small,
-          field: .radius_small, item: .radius_small, badge: .radius_small, dock: .radius_large}) + ($tokens.radius | object)),
+        base: (($t.geometry | {
+          window: .radius, panel: .radius,
+          card: ([.radius - 4, 0] | max), menu: ([.radius - 2, 0] | max),
+          control: .radius_small, field: .radius_small,
+          item: ([.radius_small - 2, 0] | max), badge: ([.radius_small - 3, 0] | max),
+          dock: .radius_large
+        }) + ($tokens.radius | object)),
         overrides: ($own.radius | object | {window, panel, control, dock}
           | map_values(whole(0; 32)) | with_entries(select(.value != null)))
       },
@@ -111,11 +116,15 @@ tom_skin_resolve() {
 # the see-through parts of the shell, and less movement.
 tom_skin_hyprland() {
   jq -r '
-    def blur($names; $popups): "hl.layer_rule({ match = { namespace = \"^tom-\($names)$\" }, blur = true, "
+    def blur($names; $surface; $popups):
+      "hl.layer_rule({ match = { namespace = \"^tom-\($names)$\" }, "
+      + (if $surface then "blur = true, " else "" end)
       + (if $popups then "blur_popups = true, " else "" end) + "ignore_alpha = 0.3 })";
-    (if .material.bar.blur then blur("bar"; true) else empty end),
-    (if .material.dock.blur then blur("dock"; true) else empty end),
-    (if .material.panel.blur then blur("(menu|launcher|search|action-center|notification-center|calendar|confirm|shortcuts|emoji|clipboard|capture|toasts|osd|switcher|overview)"; false) else empty end),
+    # The bar itself only blurs when its background is on, but its xdg popups
+    # use the panel material and need blur_popups even over a clear bar.
+    (if .material.bar.blur or .material.panel.blur then blur("bar"; .material.bar.blur; true) else empty end),
+    (if .material.dock.blur then blur("dock"; true; true) else empty end),
+    (if .material.panel.blur then blur("(menu|launcher|search|action-center|notification-center|calendar|confirm|shortcuts|emoji|clipboard|capture|toasts|osd|switcher|overview)"; true; false) else empty end),
     (if .source.effects.motion == "none" then "hl.config({ animations = { enabled = false } })"
      elif .source.effects.motion == "reduced" then
        (("windowsIn", "windowsOut", "windowsMove") | "hl.animation({ leaf = \"\(.)\", enabled = false })"),

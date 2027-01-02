@@ -273,7 +273,8 @@ record.commands = {} record.events["hyprland.start"]() print(#record.commands)')
   "rgb($border)	$(jq .window.gaps_out "$PROJECT_ROOT/styles/sleek/style.json")	us,vn	false	25
 altwin:swap_lalt_lwin	1.5	Focus the window on the left
 5" "theme, style, settings, Super position and preset"
-assert_eq "$(hypr 'print(#record.layers, record.layers[1].match.namespace, record.layers[1].blur)')" "2	^tom-dock$	true" "blur behind the shell of a see-through style; the bar is clear by default"
+assert_eq "$(hypr 'print(#record.layers, record.layers[1].match.namespace, record.layers[1].blur == true, record.layers[1].blur_popups == true, record.layers[2].match.namespace, record.layers[2].blur == true)')" \
+  "3	^tom-bar$	false	true	^tom-dock$	true" "bar popups, dock and panels blur behind a see-through style; the clear bar surface does not"
 
 # The user's own files come last, except for the Super position.
 cat >"$HYPR/input.lua" <<'EOL'

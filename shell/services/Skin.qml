@@ -6,7 +6,9 @@ import "../models/SkinModel.js" as Model
 // skin.material, skin.motion, skin.size, skin.window and skin.layout.
 // Components read these fixed default values and never ask which style is
 // active. A bar without a background has no material: its surface stays clear
-// and no blur is asked for.
+// and no blur is asked for, while its popups still blur with the panel.
+// Corner roles nest concentrically: outer - inset for inner surfaces, capped
+// by height, with pills only for switches, sliders and status indicators.
 Scope {
   id: root
 

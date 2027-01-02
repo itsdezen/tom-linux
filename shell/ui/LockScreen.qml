@@ -116,7 +116,7 @@ Rectangle {
       Rectangle {
         width: parent.width
         height: 44
-        radius: root.shell.skin.pill(height)
+        radius: Math.min(root.shell.skin.radius.panel, height / 2)
         color: root.colors.background
         border.width: field.activeFocus || root.lock.failures > 0 && field.text === "" ? 1 : 0
         border.color: root.lock.failures > 0 && field.text === "" ? root.colors.red : root.colors.accent

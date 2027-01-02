@@ -23,13 +23,20 @@ Item {
   readonly property int rows: Math.max(Math.floor(pages.height / cellHeight), 1)
   readonly property int pageCount: GridModel.pages(apps.length, columns * rows)
   property int selected: 0
+  // The highlight appears only after a key or the context menu chooses a cell.
+  property bool navigating: false
   readonly property int page: Math.floor(selected / (columns * rows))
   property string query: field.text
+  Component.onCompleted: { selected = 0; navigating = false }
   onQueryChanged: {
     selected = 0
+    navigating = false
     if (host && host.query !== undefined) host.query = query
   }
-  onAppsChanged: selected = Math.min(selected, Math.max(apps.length - 1, 0))
+  onAppsChanged: {
+    selected = Math.min(selected, Math.max(apps.length - 1, 0))
+    navigating = false
+  }
   onPageChanged: pages.currentIndex = page
 
   // --- dragging an app to the dock, which lies behind this window ---
@@ -59,8 +66,14 @@ Item {
   function start(app) {
     if (app && shell.apps.launch(app.id)) shell.surfaces.close()
   }
-  function move(key) { selected = GridModel.move(selected, apps.length, columns, rows, key) }
-  function turn(to) { selected = Math.min(Math.max(to, 0) * columns * rows, Math.max(apps.length - 1, 0)) }
+  function move(key) {
+    selected = GridModel.move(selected, apps.length, columns, rows, key)
+    navigating = apps.length > 0
+  }
+  function turn(to) {
+    selected = Math.min(Math.max(to, 0) * columns * rows, Math.max(apps.length - 1, 0))
+    navigating = false
+  }
 
   SearchField {
     id: field
@@ -224,8 +237,8 @@ Item {
     objectName: "app-" + app.id
     width: root.cellWidth - 8
     height: root.cellHeight - 8
-    radius: shell.skin.radius.control
-    highlighted: position === root.selected
+    radius: shell.skin.radius.card
+    highlighted: root.navigating && position === root.selected
     Accessible.name: app.name
     onClicked: root.start(app)
     draggable: root.dock.enabled
@@ -236,6 +249,7 @@ Item {
     onScrolled: function(steps) { if (Math.abs(steps) >= 1) root.turn(root.page + (steps < 0 ? 1 : -1)) }
     onRightClicked: {
       root.selected = position
+      root.navigating = true
       root.asked = { id: app.id, name: app.name, pinned: root.shell.apps.pins.indexOf(app.id) >= 0 }
       menu.target = cell
       menu.toggle()

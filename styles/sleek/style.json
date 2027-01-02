@@ -67,15 +67,15 @@
   "tokens": {
     "roundness": 100,
     "radius": {
-      "window": 22,
-      "panel": 22,
-      "card": 16,
-      "menu": 16,
-      "control": 10,
-      "field": 12,
-      "item": 8,
-      "badge": 6,
-      "dock": 26
+      "window": 14,
+      "panel": 14,
+      "card": 10,
+      "menu": 12,
+      "control": 8,
+      "field": 8,
+      "item": 6,
+      "badge": 5,
+      "dock": 18
     },
     "transparency": true,
     "opacity": {

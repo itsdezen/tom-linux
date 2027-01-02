@@ -216,5 +216,7 @@ if popup:
     shoot("a11y-app-menu")
     press(popup, Qt.Key.Key_Escape)
     check(wait(lambda: "popup" not in names()), "Escape closes the app menu")
+    check(search(bar, "item.objectName === 'bar-app'", "!item.activeFocus && item.border.width === 0") is True,
+          "a pointer-opened menu leaves no focus ring on its opener")
 
 finish()
